@@ -209,10 +209,23 @@ The look is a card table: green felt, cream ticket stubs (`.cv-panel`), Archivo
 set wide for numbers and IBM Plex Mono for labels, all in `covered.css`. A
 ticket redefines the colour variables for its paper, so components read
 `var(--cv-win)` and the like and get the right ink on either surface. Green is
-up and red is down everywhere, always next to a sign or a word. Chips are drawn
-in SVG (`Chips.tsx`); a bet's stack height comes from `chipStack` in
-`src/lib/covered/visual.ts`, where one chip is a tenth of the starting stack and
-a bigger amount is never a shorter stack (tested).
+up and red is down everywhere, always next to a sign or a word. Shapes are flat with hard
+edges: no gradients, fades or blur.
+
+Chips are drawn in SVG (`Chips.tsx`) and come in real values, one colour each:
+250, 100, 50 and 25 (the slip's buttons), with 5s and 1s for change, scaled up
+in bigger leagues. A stack is exactly the chips that make the amount
+(`chipStack` in `src/lib/covered/visual.ts`, tested to add up), and in the slip
+it is exactly the chips that were tapped (`tappedStack`). A column past eight
+chips is drawn at eight with its count beside it.
+
+The home screen is the dashboard for your first league: stack and trend, games
+you have not picked (each side links to `/covered/l/<code>?bet=<game>&side=`,
+which opens the slip), bets riding, standings and the latest finals. League
+numbers come from `server/view.ts` so home and the league page agree. Both pages
+refresh themselves (`LiveRefresh`, every 90 seconds, 30 while a game is live,
+and on returning to the tab), and each refresh syncs and settles, so a final
+lands without a reload.
 
 Team logos are served from this site, at `public/covered/logos/<espn id>.png`,
 copied from the Full Data Stack Lab's mirror by

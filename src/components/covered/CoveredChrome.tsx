@@ -10,7 +10,7 @@ import { ChipMark } from "./ChipMark";
  */
 export function CoveredChrome({ user, admin = false }: { user: User | null; admin?: boolean }) {
   return (
-    <header className="sticky top-0 z-40 bg-[color-mix(in_srgb,var(--cv-felt)_82%,transparent)] pt-[env(safe-area-inset-top)] backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[var(--cv-line)] bg-[var(--cv-felt)] pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href={user ? "/covered/home" : "/covered"} className="flex items-center gap-2" aria-label={copy.name}>
           <ChipMark size={26} />

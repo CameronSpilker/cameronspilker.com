@@ -5,41 +5,65 @@
  */
 import type { BetStatus, Side } from "./types.ts";
 
-/** Chip colours in a stack: whole chips, and the one on top for what is left over. */
-export type Denom = "big" | "mid" | "small";
+/**
+ * Chips come in real values, the same ones you tap in the bet slip. In a
+ * 1,000 chip league they are 250, 100, 50 and 25, with 5s and 1s for change;
+ * bigger leagues scale them up (a 5,000 chip league has 1,250 chips). Each
+ * value has its own colour, so a stack can be read like a real one.
+ */
+export type Denom = "c250" | "c100" | "c50" | "c25" | "c5" | "c1";
 
-/** One whole chip is a tenth of the starting stack, so a full stack is always ten tall. */
-export function chipUnit(startingChips: number): number {
-  return Math.max(1, Math.round(startingChips / 10));
+const STEPS: { denom: Denom; per1000: number }[] = [
+  { denom: "c250", per1000: 250 },
+  { denom: "c100", per1000: 100 },
+  { denom: "c50", per1000: 50 },
+  { denom: "c25", per1000: 25 },
+  { denom: "c5", per1000: 5 },
+  { denom: "c1", per1000: 1 },
+];
+
+/** Every chip value in a league, largest first. The 1 is always there, so any whole amount can be made. */
+export function chipValues(startingChips: number): { denom: Denom; value: number }[] {
+  const k = Math.max(1, startingChips / 1000);
+  const out = STEPS.map((s) => ({ denom: s.denom, value: s.denom === "c1" ? 1 : Math.round(s.per1000 * k) }));
+  return out.filter((c, i) => out.findIndex((d) => d.value === c.value) === i);
 }
 
-export type Stack = { columns: Denom[][]; overflow: number };
+/** The chips you tap to build a bet: the four biggest values (25, 50, 100, 250 in a 1,000 chip league). */
+export function slipChips(startingChips: number): { denom: Denom; value: number }[] {
+  return chipValues(startingChips).slice(0, 4).reverse();
+}
+
+/** One column of a stack: chips of a single value. */
+export type StackColumn = { denom: Denom; value: number; count: number };
 
 /**
- * An amount as a pile of chips, ten to a column. Each whole unit is one big
- * chip, and whatever is left over sits on top as one smaller chip, coloured by
- * how much it is. So the count only ever grows with the amount: a small bet is
- * a short stack and a big one is a tall pile, and size reads before the number
- * does. Past `maxColumns` the rest is counted in `overflow` rather than drawn.
+ * An amount as real chips, the fewest it takes: 400 is a 250, a 100 and a 50.
+ * Columns run largest value first, one value per column.
  */
-export function chipStack(amount: number, startingChips: number, maxColumns = 4, perColumn = 10): Stack {
-  const unit = chipUnit(startingChips);
-  const a = Math.max(0, Math.floor(amount));
-  const chips: Denom[] = Array.from({ length: Math.floor(a / unit) }, () => "big" as const);
-  const rest = a % unit;
-  if (rest > 0) chips.push(rest * 4 >= unit ? "mid" : "small");
-  const columns: Denom[][] = [];
-  for (let i = 0; i < chips.length && columns.length < maxColumns; i += perColumn) columns.push(chips.slice(i, i + perColumn));
-  const drawn = columns.reduce((n, c) => n + c.length, 0);
-  return { columns, overflow: chips.length - drawn };
+export function chipStack(amount: number, startingChips: number): StackColumn[] {
+  let left = Math.max(0, Math.floor(amount));
+  const out: StackColumn[] = [];
+  for (const c of chipValues(startingChips)) {
+    const count = Math.floor(left / c.value);
+    if (count > 0) out.push({ ...c, count });
+    left -= count * c.value;
+  }
+  return out;
 }
 
 /**
- * The chips you tap to build a bet in the slip: 2.5, 5, 10 and 25 percent of
- * the starting stack (25, 50, 100, 250 in a 1,000 chip league).
+ * The chips someone actually tapped, grouped into columns. Two 25s stay two
+ * 25s rather than becoming a 50, so the stack is exactly what was put down.
  */
-export function slipChips(startingChips: number): number[] {
-  return [0.025, 0.05, 0.1, 0.25].map((f) => Math.max(1, Math.round(startingChips * f)));
+export function tappedStack(taps: number[], startingChips: number): StackColumn[] {
+  const values = chipValues(startingChips);
+  const out: StackColumn[] = [];
+  for (const c of values) {
+    const count = taps.filter((t) => t === c.value).length;
+    if (count > 0) out.push({ ...c, count });
+  }
+  return out;
 }
 
 /**

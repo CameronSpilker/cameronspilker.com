@@ -4,16 +4,15 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { covered as copy } from "@/content/covered";
 import { chips, coverRule, formatLine, sideLine } from "@/lib/covered/lines";
-import { marginStrip, slipChips } from "@/lib/covered/visual";
+import { chipStack, marginStrip, slipChips, tappedStack } from "@/lib/covered/visual";
 import type { Game, Side, Team } from "@/lib/covered/types";
 import { placeBetAction } from "@/app/covered/actions";
 import { TeamLogo } from "./TeamLogo";
 import { LocalTime } from "./LocalTime";
 import { Countdown } from "./Countdown";
-import { Chip3D, ChipStack, type ChipColor } from "./Chips";
+import { Chip3D, ChipStack, chipLabel } from "./Chips";
 import { teamHex } from "./BetStub";
 
-const CHIP_COLORS: ChipColor[] = ["mid", "small", "big", "purple"];
 const SPAN = 21;
 
 /**
@@ -43,6 +42,10 @@ export function BetSlip({
   const [side, setSide] = useState<Side>(initialSide);
   const [homeLine, setHomeLine] = useState(game.homeLine ?? 0);
   const [stake, setStake] = useState(() => Math.min(balance, Math.max(1, Math.round(startingChips / 10))));
+  // The chips tapped onto the slip, in order, so the stack shows exactly
+  // those. Typing a number, dragging the slider or going all in clears it,
+  // and the stack falls back to the fewest chips that make the amount.
+  const [taps, setTaps] = useState<number[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<number | null>(null);
   const [pending, start] = useTransition();
@@ -65,6 +68,26 @@ export function BetSlip({
   const pick = `${team.abbr || team.short} ${formatLine(line)}`;
   const shown = valid ? stake : 0;
   const values = slipChips(startingChips);
+  const stack = taps ? tappedStack(taps, startingChips) : chipStack(shown, startingChips);
+
+  function setAmount(n: number) {
+    setTaps(null);
+    setStake(n);
+  }
+
+  function tap(v: number) {
+    const now = valid ? stake : 0;
+    if (now + v > balance) return;
+    const before = taps ?? chipStack(now, startingChips).flatMap((c) => Array<number>(c.count).fill(c.value));
+    setTaps([...before, v]);
+    setStake(now + v);
+  }
+
+  function undo() {
+    if (!taps || taps.length === 0) return;
+    setTaps(taps.slice(0, -1));
+    setStake(stake - taps[taps.length - 1]);
+  }
 
   function place() {
     setError(null);
@@ -87,7 +110,7 @@ export function BetSlip({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={s.title}>
-      <button aria-label={s.cancel} className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" onClick={onClose} />
+      <button aria-label={s.cancel} className="absolute inset-0 bg-black/60" onClick={onClose} />
       <div className="cv-panel relative max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-t-[1.5rem] rounded-b-none px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-[1.5rem] sm:px-5 sm:pt-5">
         <div aria-hidden="true" className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[#d6c9a6] sm:hidden" />
         <div className="flex items-center justify-between gap-2">
@@ -105,7 +128,7 @@ export function BetSlip({
         {done !== null ? (
           <div className="py-6 text-center">
             <div className="flex justify-center">
-              <ChipStack amount={stake} startingChips={startingChips} scale={1.2} />
+              <ChipStack columns={stack} startingChips={startingChips} scale={1.2} labels />
             </div>
             <p className="cv-wordmark mt-4 text-3xl">{s.placed}</p>
             <p className="cv-num mt-2 font-bold">{s.placedLine(chips(stake), pick)}</p>
@@ -164,26 +187,26 @@ export function BetSlip({
                   inputMode="numeric"
                   value={Number.isFinite(stake) && stake > 0 ? chips(stake) : ""}
                   placeholder="0"
-                  onChange={(e) => setStake(Number(e.target.value.replace(/[^\d]/g, "")) || 0)}
+                  onChange={(e) => setAmount(Number(e.target.value.replace(/[^\d]/g, "")) || 0)}
                   className={`cv-wide mt-1 w-full bg-transparent text-[3.25rem] leading-none outline-none ${stake > balance ? "text-[var(--cv-loss)]" : ""}`}
                 />
               </div>
-              <ChipStack amount={shown} startingChips={startingChips} rows={10} scale={1.05} maxColumns={3} className="pb-1" />
+              <ChipStack columns={stack} startingChips={startingChips} rows={8} scale={1.05} labels className="pb-1 text-[var(--cv-dim)]" />
             </div>
 
             <div className="mt-3 grid grid-cols-5 gap-1.5">
-              {values.map((v, i) => (
+              {values.map((c) => (
                 <button
-                  key={v}
-                  onClick={() => setStake((x) => Math.min(balance, (valid ? x : 0) + v))}
-                  disabled={stake >= balance}
+                  key={c.value}
+                  onClick={() => tap(c.value)}
+                  disabled={(valid ? stake : 0) + c.value > balance}
                   className="cv-chip-btn grid place-items-center"
-                  aria-label={`+${chips(v)}`}
+                  aria-label={`+${chips(c.value)}`}
                 >
-                  <Chip3D color={CHIP_COLORS[i]} size={60} label={compact(v)} />
+                  <Chip3D color={c.denom} size={60} label={chipLabel(c.value)} />
                 </button>
               ))}
-              <button onClick={() => setStake(balance)} className="cv-chip-btn grid place-items-center" aria-label={s.all}>
+              <button onClick={() => setAmount(balance)} className="cv-chip-btn grid place-items-center" aria-label={s.all}>
                 <Chip3D color="gold" size={60} label={s.all.toUpperCase()} />
               </button>
             </div>
@@ -195,11 +218,22 @@ export function BetSlip({
                 max={Math.max(1, balance)}
                 step={1}
                 value={Math.min(Math.max(stake, 0), balance)}
-                onChange={(e) => setStake(Number(e.target.value))}
+                onChange={(e) => setAmount(Number(e.target.value))}
                 className="cv-range"
                 aria-label={s.stake}
               />
-              <button onClick={() => setStake(0)} className="cv-label shrink-0 rounded-full px-2 py-1 hover:text-[var(--cv-text)]">
+              {taps && taps.length > 0 && (
+                <button onClick={undo} className="cv-label shrink-0 rounded-full px-2 py-1 hover:text-[var(--cv-text)]">
+                  {s.undo}
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setTaps([]);
+                  setStake(0);
+                }}
+                className="cv-label shrink-0 rounded-full px-2 py-1 hover:text-[var(--cv-text)]"
+              >
                 {s.clear}
               </button>
             </div>
@@ -222,13 +256,6 @@ export function BetSlip({
       </div>
     </div>
   );
-}
-
-/** 250 stays 250; 1,250 becomes 1.2K, so it fits on a chip. */
-function compact(n: number): string {
-  if (n < 1000) return String(n);
-  const k = n / 1000;
-  return `${Number.isInteger(k) ? k : k.toFixed(1)}K`;
 }
 
 function Check() {

@@ -191,26 +191,36 @@ test("playoff teams use this site's own logos", async () => {
   assert.equal(localLogo(null), null);
 });
 
-test("chips stack by size: a bigger bet is never a shorter stack", async () => {
-  const { chipStack, chipUnit, slipChips } = await import("./visual.ts");
-  assert.equal(chipUnit(1000), 100);
-  assert.equal(chipUnit(10000), 1000);
-  assert.deepEqual(chipStack(130, 1000).columns, [["big", "mid"]]);
-  assert.deepEqual(chipStack(110, 1000).columns, [["big", "small"]]);
-  assert.deepEqual(chipStack(5, 1000).columns, [["small"]], "never an empty table");
-  assert.deepEqual(chipStack(0, 1000).columns, []);
-  assert.deepEqual(chipStack(1300, 1000).columns.map((c) => c.length), [10, 3]);
-  const huge = chipStack(5000, 1000);
-  assert.equal(huge.columns.length, 4);
-  assert.equal(huge.overflow, 10);
-  let last = 0;
-  for (let a = 0; a <= 2000; a += 7) {
-    const n = chipStack(a, 1000, 99).columns.flat().length;
-    assert.ok(n >= last, `stack shrank at ${a}`);
-    last = n;
-  }
-  assert.deepEqual(slipChips(1000), [25, 50, 100, 250]);
-  assert.deepEqual(slipChips(5000), [125, 250, 500, 1250]);
+test("a stack is made of real chips that add up to the amount", async () => {
+  const { chipStack, chipValues, slipChips, tappedStack } = await import("./visual.ts");
+  assert.deepEqual(
+    chipValues(1000).map((c) => c.value),
+    [250, 100, 50, 25, 5, 1],
+  );
+  assert.deepEqual(
+    chipValues(5000).map((c) => c.value),
+    [1250, 500, 250, 125, 25, 1],
+  );
+  assert.deepEqual(
+    slipChips(1000).map((c) => c.value),
+    [25, 50, 100, 250],
+  );
+  const short = (a: number, start = 1000) => chipStack(a, start).map((c) => `${c.count}x${c.value}`);
+  assert.deepEqual(short(400), ["1x250", "1x100", "1x50"]);
+  assert.deepEqual(short(25), ["1x25"]);
+  assert.deepEqual(short(1300), ["5x250", "1x50"]);
+  assert.deepEqual(short(37), ["1x25", "2x5", "2x1"]);
+  assert.deepEqual(short(0), []);
+  for (const start of [1000, 5000, 10000])
+    for (let a = 0; a <= 3 * start; a += 13) {
+      const total = chipStack(a, start).reduce((n, c) => n + c.count * c.value, 0);
+      assert.equal(total, a, `${a} in a ${start} league`);
+    }
+  // Two 25s tapped stay two 25s, not one 50.
+  assert.deepEqual(
+    tappedStack([25, 25, 100], 1000).map((c) => `${c.count}x${c.value}`),
+    ["1x100", "2x25"],
+  );
 });
 
 test("where a final landed against the line", async () => {

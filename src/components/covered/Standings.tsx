@@ -50,7 +50,7 @@ export function Podium({ league, rows }: { league: string; rows: StandingRow[] }
             <span className={`cv-num text-xs font-bold ${tone(r.profit)}`}>{signedChips(r.profit)}</span>
             <span
               className={`cv-wide mt-2 grid w-full place-items-center rounded-t-xl text-3xl text-[var(--cv-ink)] ${p.height}`}
-              style={{ background: `linear-gradient(180deg, ${p.ring}, color-mix(in srgb, ${p.ring} 70%, #000))` }}
+              style={{ backgroundColor: p.ring }}
             >
               {r.rank}
             </span>

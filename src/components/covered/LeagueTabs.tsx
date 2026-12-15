@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { covered as copy } from "@/content/covered";
 
-type Tab = "games" | "standings" | "bets";
+export type Tab = "games" | "standings" | "bets";
 
 /**
  * On a phone, a league is three screens behind a tab bar at the bottom, where
@@ -16,14 +16,16 @@ export function LeagueTabs({
   standings,
   bets,
   openBets,
+  initial = "games",
 }: {
   games: React.ReactNode;
   standings: React.ReactNode;
   bets: React.ReactNode;
   /** A count on the Bets tab, so an open bet is never out of mind. */
   openBets: number;
+  initial?: Tab;
 }) {
-  const [tab, setTab] = useState<Tab>("games");
+  const [tab, setTab] = useState<Tab>(initial);
   const t = copy.league.tabs;
   const pane = (name: Tab) => (tab === name ? "block" : "hidden lg:block");
   const pick = (name: Tab) => {
@@ -42,7 +44,7 @@ export function LeagueTabs({
       </div>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--cv-line)] bg-[color-mix(in_srgb,var(--cv-felt-deep)_94%,transparent)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--cv-line)] bg-[var(--cv-felt-deep)] pb-[env(safe-area-inset-bottom)] lg:hidden"
         aria-label={copy.league.games}
       >
         <div className="mx-auto grid max-w-md grid-cols-3">

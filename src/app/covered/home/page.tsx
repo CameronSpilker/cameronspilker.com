@@ -3,104 +3,181 @@ import { covered as copy } from "@/content/covered";
 import { chips, signedChips } from "@/lib/covered/lines";
 import { findSlate } from "@/lib/covered/slates";
 import { isAdminEmail } from "@/lib/covered/server/db";
-import { freshen } from "@/lib/covered/server/sync";
-import { games as loadGames, isOpen, myLeagues } from "@/lib/covered/server/store";
+import { freshen, renderTime } from "@/lib/covered/server/sync";
+import { isOpen, leagueForMember, myLeagues } from "@/lib/covered/server/store";
+import { leagueView } from "@/lib/covered/server/view";
 import { CoveredChrome } from "@/components/covered/CoveredChrome";
-import { Avatar } from "@/components/covered/Avatar";
 import { Chip3D } from "@/components/covered/Chips";
-import { LocalTime } from "@/components/covered/LocalTime";
-import { TeamLogo } from "@/components/covered/TeamLogo";
+import { LeagueHero } from "@/components/covered/LeagueHero";
+import { LiveRefresh } from "@/components/covered/LiveRefresh";
+import { BetStub } from "@/components/covered/BetStub";
+import { LatestFinals, PickList } from "@/components/covered/HomeSections";
+import { Standings } from "@/components/covered/Standings";
 import { requireProfile } from "../session";
 
 export const dynamic = "force-dynamic";
 
-/** Your own page: every league you are in, and what kicks off next. */
+/**
+ * The first thing you see: how your chips are doing, the games you can still
+ * pick (one tap into the slip), what you have riding, where everyone stands
+ * and how the latest games ended. It refreshes itself, so a game that ends
+ * while it is open settles and shows up here.
+ */
 export default async function CoveredHome() {
   const user = await requireProfile();
   const leagues = await myLeagues(user.id);
-  const slates = [...new Set(leagues.map((l) => l.slate))];
-  await Promise.all(slates.map((s) => freshen(s)));
-  const upcoming = (await Promise.all(slates.map((s) => loadGames(s))))
-    .flat()
-    .filter((g) => isOpen(g))
-    .slice(0, 4);
   const t = copy.home;
+  const primary = leagues[0] ? await leagueForMember(leagues[0].code, user.id) : null;
+
+  if (primary) await freshen(primary.slate);
+  const view = primary ? await leagueView(primary, user.id) : null;
+  const now = renderTime();
+
+  const live = view?.games.some((g) => g.state === "in") ?? false;
+  const picked = new Set(view?.myBets.filter((b) => b.status !== "void").map((b) => b.gameId));
+  const open = view?.games.filter((g) => isOpen(g, now)) ?? [];
+  const toPick = open.filter((g) => !picked.has(g.id));
+  const riding = view?.myBets.filter((b) => b.status === "open") ?? [];
+  const finals = (view?.games.filter((g) => g.state === "post") ?? []).slice(-3).reverse();
+  const gameById = new Map(view?.games.map((g) => [g.id, g]));
+
+  // The top five, and you, wherever you are.
+  const top = view ? view.ranked.slice(0, 5) : [];
+  const meRow = view?.ranked.find((r) => r.me);
+  const rows = meRow && !top.includes(meRow) ? [...top, meRow] : top;
 
   return (
     <>
       <CoveredChrome user={user} admin={isAdminEmail(user.email)} />
-      <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
-        <div className="flex items-center gap-4">
-          <Avatar userId={user.id} avatarAt={user.avatarAt} name={user.displayName} color={user.favTeamColor} size={56} />
-          <div>
-            <h1 className="cv-wordmark text-3xl sm:text-4xl">{t.greeting(user.displayName.split(" ")[0])}</h1>
-            <p className="cv-num text-sm text-[var(--cv-dim)]">@{user.username}</p>
-          </div>
-        </div>
-
-        <div className="mt-10 flex items-center justify-between">
-          <h2 className="text-xl font-bold">{t.leagues}</h2>
-          <Link href="/covered/new" className="cv-btn-ghost">
-            {t.newLeague}
-          </Link>
-        </div>
-
-        {leagues.length === 0 ? (
-          <p className="cv-panel mt-4 p-5 text-[var(--cv-dim)]">{t.noLeagues}</p>
+      <LiveRefresh seconds={live ? 30 : 90} />
+      <main className="mx-auto w-full max-w-2xl px-4 pt-3 pb-16 sm:px-6 sm:pt-8">
+        {!primary || !view ? (
+          <>
+            <h1 className="cv-wide text-3xl uppercase">{t.greeting(user.displayName.split(" ")[0])}</h1>
+            <p className="cv-panel mt-4 p-5 text-[var(--cv-dim)]">{t.noLeagues}</p>
+            <Link href="/covered/new" className="cv-btn mt-4 w-full py-3">
+              {t.newLeague}
+            </Link>
+          </>
         ) : (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-            {leagues.map((l) => (
-              <li key={l.code}>
-                <Link href={`/covered/l/${l.code}`} className="cv-panel block p-5 transition-colors hover:border-[var(--cv-accent)]">
-                  <p className="cv-label">
-                    {findSlate(l.slate)?.short} · {t.players(l.members)}
-                  </p>
-                  <p className="cv-wide mt-1 text-2xl">{l.name}</p>
-                  <div className="mt-4 flex items-end justify-between">
-                    <div>
-                      <p className="cv-label">{t.balance}</p>
-                      <p className="mt-1 flex items-center gap-2">
-                        <Chip3D size={30} />
-                        <span className="cv-wide text-3xl leading-none">{chips(l.balance)}</span>
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="cv-label">{t.profit}</p>
-                      <p className={`cv-wide text-xl ${l.profit > 0 ? "cv-up" : l.profit < 0 ? "cv-down" : ""}`}>
-                        {signedChips(l.profit)}
-                      </p>
-                    </div>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+          <>
+            <Link href={`/covered/l/${primary.code}`} className="cv-label flex items-center justify-between gap-3 hover:text-[var(--cv-text)]">
+              <span className="truncate">
+                {primary.name} · {findSlate(primary.slate)?.short}
+              </span>
+              <span className="shrink-0">{t.openLeague} →</span>
+            </Link>
+            <div className="mt-2">
+              <LeagueHero
+                balance={view.me.balance}
+                profit={view.me.profit}
+                rank={view.myRank}
+                players={view.people.length}
+                inPlay={view.me.inPlay}
+                wins={view.me.wins}
+                losses={view.me.losses}
+                streak={view.myStreak}
+                startingChips={primary.startingChips}
+                spark={view.spark}
+              />
+            </div>
 
-        {upcoming.length > 0 && (
-          <section className="mt-10">
-            <h2 className="text-xl font-bold">{t.upNext}</h2>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-              {upcoming.map((g) => (
-                <li key={g.id}>
-                  <Link
-                    href={`/covered/l/${leagues.find((l) => l.slate === g.slate)?.code ?? ""}`}
-                    className="cv-panel flex items-center gap-3 p-4 transition-colors hover:border-[var(--cv-accent)]"
-                  >
-                    <TeamLogo team={g.away} size={36} />
-                    <span className="text-[var(--cv-dim)]">{t.at}</span>
-                    <TeamLogo team={g.home} size={36} />
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{t.matchup(g.away?.short ?? "", g.home?.short ?? "")}</p>
-                      <LocalTime iso={g.kickoff} className="text-xs text-[var(--cv-dim)]" />
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
+            <Section title={t.makePicks} count={toPick.length} more={{ href: `/covered/l/${primary.code}`, label: t.allGames }}>
+              {toPick.length > 0 ? (
+                <PickList league={primary.code} games={toPick.slice(0, 4)} now={now} />
+              ) : (
+                <p className="cv-tile p-4 text-sm text-[var(--cv-dim)]">{open.length > 0 ? t.allPicked : t.noOpenGames}</p>
+              )}
+            </Section>
+
+            {riding.length > 0 && (
+              <Section title={t.riding} count={riding.length}>
+                <ul className="space-y-3">
+                  {riding.map((b) => {
+                    const g = gameById.get(b.gameId);
+                    return g ? <BetStub key={b.id} bet={b} game={g} startingChips={primary.startingChips} /> : null;
+                  })}
+                </ul>
+              </Section>
+            )}
+
+            <Section title={t.standings} more={{ href: `/covered/l/${primary.code}?tab=standings`, label: t.fullStandings }}>
+              <div className="cv-panel p-4 pt-3">
+                <Standings league={primary.code} rows={rows} />
+              </div>
+            </Section>
+
+            {finals.length > 0 && (
+              <Section title={t.finals}>
+                <LatestFinals games={finals} myBets={view.myBets} />
+              </Section>
+            )}
+
+            {leagues.length > 1 && (
+              <Section title={t.otherLeagues}>
+                <ul className="grid gap-3">
+                  {leagues.slice(1).map((l) => (
+                    <li key={l.code}>
+                      <Link href={`/covered/l/${l.code}`} className="cv-panel flex items-center gap-3 p-4">
+                        <Chip3D size={34} />
+                        <span className="min-w-0 flex-1">
+                          <span className="cv-label block truncate">
+                            {findSlate(l.slate)?.short} · {t.players(l.members)}
+                          </span>
+                          <span className="cv-wide block truncate text-lg">{l.name}</span>
+                        </span>
+                        <span className="text-right">
+                          <span className="cv-wide block text-xl">{chips(l.balance)}</span>
+                          <span className={`cv-num block text-xs font-bold ${l.profit > 0 ? "cv-up" : l.profit < 0 ? "cv-down" : "text-[var(--cv-dim)]"}`}>
+                            {l.profit === 0 ? "0" : signedChips(l.profit)}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
+
+            <Link href="/covered/new" className="cv-btn-ghost mt-8 w-full py-3">
+              {t.newLeague}
+            </Link>
+          </>
         )}
       </main>
     </>
+  );
+}
+
+function Section({
+  title,
+  count,
+  more,
+  children,
+}: {
+  title: string;
+  count?: number;
+  more?: { href: string; label: string };
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="mt-8">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="cv-label flex items-center gap-2">
+          {title}
+          {count !== undefined && count > 0 && (
+            <span className="cv-num grid h-5 min-w-5 place-items-center rounded-full bg-[var(--cv-gold)] px-1.5 text-[0.6875rem] tracking-normal text-[var(--cv-ink)]">
+              {count}
+            </span>
+          )}
+        </h2>
+        {more && (
+          <Link href={more.href} className="cv-label shrink-0 hover:text-[var(--cv-text)]">
+            {more.label} →
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
   );
 }

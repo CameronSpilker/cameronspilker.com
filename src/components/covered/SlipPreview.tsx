@@ -17,7 +17,7 @@ export function SlipPreview({ game }: { game?: Game | null }) {
   const rule = coverRule(team.short, line);
   const s = copy.slip;
   return (
-    <div className="cv-panel relative mx-auto w-full max-w-sm rotate-[1.5deg] p-5 shadow-[0_30px_80px_rgba(0,0,0,0.5)]" aria-hidden="true">
+    <div className="cv-panel relative mx-auto w-full max-w-sm rotate-[1.5deg] p-5 shadow-[0_6px_0_rgba(0,0,0,0.3)]" aria-hidden="true">
       <p className="cv-label">{s.title}</p>
       <div className="cv-side mt-3 flex items-center gap-3 p-3" data-picked="true" style={{ ["--team" as string]: teamHex(team) }}>
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white">
@@ -34,7 +34,7 @@ export function SlipPreview({ game }: { game?: Game | null }) {
           <p className="cv-label">{s.stake}</p>
           <p className="cv-wide text-5xl leading-none">{chips(stake)}</p>
         </div>
-        <ChipStack amount={stake} startingChips={1000} scale={1.1} />
+        <ChipStack amount={stake} startingChips={1000} scale={1.1} labels className="text-[var(--cv-dim)]" />
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2">
         <div className="rounded-xl border-2 border-[var(--cv-loss-solid)] p-2.5">

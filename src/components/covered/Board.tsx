@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { covered as copy } from "@/content/covered";
 import { formatLine, sideLine } from "@/lib/covered/lines";
 import { pickSplit } from "@/lib/covered/visual";
@@ -13,7 +13,7 @@ import { Avatar } from "./Avatar";
 import { StatusTag } from "./StatusTag";
 import { Countdown } from "./Countdown";
 import { ChipStack } from "./Chips";
-import { BetAmount, teamHex } from "./BetStub";
+import { BetAmount, inkOn, teamHex } from "./BetStub";
 
 export type BoardBet = {
   id: string;
@@ -43,6 +43,7 @@ export function Board({
   balance,
   startingChips,
   now,
+  initialPick,
 }: {
   league: string;
   games: BoardGame[];
@@ -53,8 +54,20 @@ export function Board({
   startingChips: number;
   /** Server time, so open or closed reads the same on both sides of hydration. */
   now: number;
+  /** Open the slip on this game and side straight away (a link from the home screen). */
+  initialPick?: { gameId: string; side: Side };
 }) {
-  const [slip, setSlip] = useState<{ game: Game; side: Side } | null>(null);
+  const [slip, setSlip] = useState<{ game: Game; side: Side } | null>(() => {
+    const g = initialPick && games.find((x) => x.id === initialPick.gameId);
+    const open = g && g.home && g.away && g.state === "pre" && g.homeLine !== null && Date.parse(g.kickoff) > now;
+    return open && balance > 0 ? { game: g, side: initialPick.side } : null;
+  });
+
+  // Once the slip has opened from a link, drop the link's query, so a reload
+  // or a refresh does not open it again.
+  useEffect(() => {
+    if (initialPick) window.history.replaceState(null, "", window.location.pathname);
+  }, [initialPick]);
   const rounds: { name: string; games: BoardGame[] }[] = [];
   for (const g of games) {
     const key = g.round.split(" · ")[0];
@@ -236,7 +249,7 @@ function GameTicket({
                     {team.abbr || team.short} {formatLine(b.line)}
                   </span>
                   <span className="ml-auto flex items-center gap-2">
-                    {b.status === "open" && <ChipStack amount={b.stake} startingChips={startingChips} scale={0.42} maxColumns={3} />}
+                    {b.status === "open" && <ChipStack amount={b.stake} startingChips={startingChips} scale={0.45} />}
                     <BetAmount bet={b} />
                   </span>
                   {b.status === "open" && open && (
@@ -275,25 +288,23 @@ function Half({
   const home = side === "home";
   const hex = teamHex(team);
   return (
-    <div
-      className={`relative h-full p-3.5 pb-3 ${home ? "text-right" : ""}`}
-      style={{
-        background: `linear-gradient(${home ? 200 : 160}deg, color-mix(in srgb, ${hex} ${picked ? 95 : 80}%, transparent) 0%, transparent 72%)`,
-        boxShadow: picked ? "inset 0 0 0 3px var(--cv-gold)" : undefined,
-      }}
-    >
-      <div className={`flex items-start justify-between gap-2 ${home ? "flex-row-reverse" : ""}`}>
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.25)]">
+    <div className={`relative h-full ${home ? "text-right" : ""}`}>
+      {picked && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-[3px] ring-[var(--cv-gold)] ring-inset" />}
+      <div
+        className={`flex h-[4.25rem] items-center justify-between gap-2 px-3.5 ${home ? "flex-row-reverse" : ""}`}
+        style={{ backgroundColor: hex, color: inkOn(hex) }}
+      >
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white">
           <TeamLogo team={team} size={34} />
         </span>
         {score !== null ? (
-          <span className={`cv-wide text-[2.5rem] leading-none ${lost ? "opacity-45" : ""}`}>{score}</span>
+          <span className={`cv-wide text-[2.5rem] leading-none ${lost ? "opacity-50" : ""}`}>{score}</span>
         ) : line !== null ? (
-          <span className="cv-pill mt-1.5 bg-[var(--cv-ink)] text-[0.8125rem] text-[var(--cv-cream)]">{formatLine(line)}</span>
+          <span className="cv-pill bg-[var(--cv-cream)] text-[0.875rem] text-[var(--cv-ink)]">{formatLine(line)}</span>
         ) : null}
       </div>
-      <p className={`cv-wide mt-2.5 truncate text-lg leading-tight uppercase ${lost ? "opacity-55" : ""}`}>{team.short}</p>
-      <p className="cv-num mt-0.5 text-xs text-[var(--cv-dim)]">
+      <p className={`cv-wide truncate px-3.5 pt-2.5 text-lg leading-tight uppercase ${lost ? "opacity-55" : ""}`}>{team.short}</p>
+      <p className="cv-num mt-0.5 px-3.5 pb-3 text-xs text-[var(--cv-dim)]">
         {team.rank ? `#${team.rank}` : " "}
       </p>
     </div>

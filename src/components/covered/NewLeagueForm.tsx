@@ -8,7 +8,7 @@ import { SLATES } from "@/lib/covered/slates";
 import { createLeagueAction } from "@/app/covered/actions";
 import { Chip3D, type ChipColor } from "./Chips";
 
-const COLORS: ChipColor[] = ["gold", "purple", "big"];
+const COLORS: ChipColor[] = ["gold", "c250", "c100"];
 
 export function NewLeagueForm() {
   const t = copy.newLeague;

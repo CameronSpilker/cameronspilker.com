@@ -11,6 +11,13 @@ export function teamHex(team: Pick<Team, "color"> | null | undefined): string {
   return team?.color ? `#${team.color}` : "#3b372f";
 }
 
+/** Cream or ink, whichever reads on a team's colour. */
+export function inkOn(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return 0.299 * r + 0.587 * g + 0.114 * b > 170 ? "#1d1a14" : "#ffffff";
+}
+
 type StubBet = { id: string; side: Side; line: number; stake: number; status: BetStatus; paid: number | null };
 
 /**
@@ -97,7 +104,7 @@ export function BetStub({ bet, game, startingChips }: { bet: StubBet; game: Game
           {team?.abbr || team?.short} {formatLine(bet.line)}
         </span>
         <span className="flex items-end gap-2">
-          {bet.status === "open" && <ChipStack amount={bet.stake} startingChips={startingChips} scale={0.5} maxColumns={3} />}
+          {bet.status === "open" && <ChipStack amount={bet.stake} startingChips={startingChips} scale={0.55} />}
           <BetAmount bet={bet} size="lg" />
         </span>
       </div>
