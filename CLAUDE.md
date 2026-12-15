@@ -248,7 +248,8 @@ hotter: Warm at 3, Hot at 5, On fire at 10. The crown chip is the chip leader,
 the one player alone in first and up on the season (a tie at the top means
 nobody), and gold is kept for it alone. A badge sits on the corner of a
 player's picture (the crown wins the corner, and the leader's picture gets a
-turning gold ring), a streak shows as a pill in the standings, and a player's
+turning gold ring), a streak shows as a pill after the name in the standings
+(whose rows are two lines that wrap, so no name or number is ever cut), and a player's
 page shows theirs big. Badges are the one place that moves for show: flame
 tongues flicker, a light band sweeps, the crown flips and sparkles. Those are
 still flat, hard-edged shapes rather than glows, live in `covered.css` under

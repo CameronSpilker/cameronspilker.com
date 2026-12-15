@@ -138,7 +138,6 @@ export const covered = {
     chart: "Everyone, game by game",
     afterGames: (n: number) => (n === 1 ? "After 1 game" : `After ${n} games`),
     lastFive: "Last 5",
-    downUp: "Down · Up",
     net: "Net",
     summary: {
       record: (wins: number, losses: number) => `${wins}-${losses}`,

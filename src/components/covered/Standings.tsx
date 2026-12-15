@@ -72,22 +72,21 @@ export function Podium({ league, rows }: { league: string; rows: StandingRow[] }
 }
 
 /**
- * Everyone, ranked by chips won on settled bets. Each row shows recent form
- * as squares and how far up or down they are as a bar from the centre line,
- * all on one scale, so the gaps between people are as easy to read as the
- * order.
+ * Everyone, ranked by chips won on settled bets. Each row is two lines that
+ * wrap rather than cut anything off: the name (with a streak pill after it)
+ * beside the net, then recent form as squares, the stack, and how far up or
+ * down they are as a bar from the centre line, all on one scale. The bar has
+ * a fixed width on the right, so bars line up from row to row, and it moves
+ * to its own line rather than squeeze the numbers if a row runs out of room.
  */
 export function Standings({ league, rows }: { league: string; rows: StandingRow[] }) {
   const t = copy.league;
   const scale = Math.max(1, ...rows.map((r) => Math.abs(r.profit)));
   return (
     <div>
-      <div className="cv-label grid grid-cols-[1rem_2.25rem_1fr_3.5rem_4rem] max-[380px]:grid-cols-[1rem_2.25rem_1fr_4rem] gap-2.5 pb-1 text-[0.625rem]">
-        <span />
-        <span />
+      <div className="cv-label flex justify-between pb-1 pl-[4.75rem] text-[0.625rem]">
         <span>{t.lastFive}</span>
-        <span className="text-center tracking-normal whitespace-nowrap max-[380px]:hidden">{t.downUp}</span>
-        <span className="text-right">{t.net}</span>
+        <span>{t.net}</span>
       </div>
       <ol className="divide-y divide-[var(--cv-line)]">
         {rows.map((r) => {
@@ -96,57 +95,64 @@ export function Standings({ league, rows }: { league: string; rows: StandingRow[
             <li key={r.userId}>
               <Link
                 href={profileHref(league, r)}
-                className={`-mx-2 grid grid-cols-[1rem_2.25rem_1fr_3.5rem_4rem] max-[380px]:grid-cols-[1rem_2.25rem_1fr_4rem] items-center gap-2.5 rounded-lg px-2 py-2.5 hover:bg-[var(--cv-glass)] ${r.me ? "bg-[color-mix(in_srgb,var(--cv-gold)_14%,transparent)]" : ""}`}
+                className={`-mx-2 grid grid-cols-[1rem_2.25rem_minmax(0,1fr)] items-center gap-x-4 rounded-lg px-2 py-2.5 hover:bg-[var(--cv-glass)] ${r.me ? "bg-[color-mix(in_srgb,var(--cv-gold)_14%,transparent)]" : ""}`}
               >
                 <span className="cv-wide text-right text-base text-[var(--cv-dim)]">{r.rank}</span>
                 <BadgedAvatar badge={r.badge} userId={r.userId} avatarAt={r.avatarAt} name={r.displayName} color={r.favTeamColor} size={36} />
                 <span className="min-w-0">
-                  <span className="flex items-center gap-1.5">
-                    {/* The narrowest phones get the first name, which fits beside a badge. */}
-                    <span className="truncate font-extrabold max-[380px]:hidden">{r.displayName}</span>
-                    <span className="truncate font-extrabold min-[381px]:hidden">{first(r.displayName)}</span>
-                    {r.favTeamLogo && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={r.favTeamLogo} alt="" width={16} height={16} className="h-4 w-4 shrink-0 object-contain" />
-                    )}
-                  </span>
-                  <span className="mt-1 flex items-center gap-1">
-                    {/* On a streak, the pill says more than the squares, and fits where they were. */}
-                    {r.badge?.tier && <StreakPill badge={r.badge} />}
-                    {!r.badge?.tier && r.form.map((f, i) => (
-                      <span
-                        key={i}
-                        title={copy.bets[f]}
-                        className="h-2.5 w-2.5 rounded-[3px]"
-                        style={{
-                          backgroundColor: f === "won" ? "var(--cv-win-solid)" : f === "lost" ? "var(--cv-loss-solid)" : "var(--cv-push)",
-                        }}
-                      />
-                    ))}
-                    <span className={`cv-num ml-1 truncate text-[0.6875rem] text-[var(--cv-dim)] ${r.badge?.tier ? "max-sm:hidden" : ""}`}>
-                      {chips(r.balance + r.inPlay)}
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 leading-snug">
+                      <span className="font-extrabold break-words">{r.displayName}</span>
+                      {r.favTeamLogo && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={r.favTeamLogo} alt="" width={16} height={16} className="ml-1.5 inline-block h-4 w-4 object-contain align-[-3px]" />
+                      )}
+                      {r.badge?.tier && (
+                        <>
+                          {" "}
+                          <StreakPill badge={r.badge} className="ml-0.5 inline-block align-[1px]" />
+                        </>
+                      )}
                     </span>
+                    <span className={`cv-wide shrink-0 text-right text-base leading-snug ${tone(r.profit)}`}>
+                      {r.profit === 0 ? "0" : signedChips(r.profit)}
+                    </span>
+                  </span>
+                  <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                    {r.form.length > 0 && (
+                      <span className="flex items-center gap-1">
+                        {r.form.map((f, i) => (
+                          <span
+                            key={i}
+                            title={copy.bets[f]}
+                            className="h-2.5 w-2.5 rounded-[3px]"
+                            style={{
+                              backgroundColor: f === "won" ? "var(--cv-win-solid)" : f === "lost" ? "var(--cv-loss-solid)" : "var(--cv-push)",
+                            }}
+                          />
+                        ))}
+                      </span>
+                    )}
+                    <span className="cv-num text-[0.6875rem] whitespace-nowrap text-[var(--cv-dim)]">{chips(r.balance + r.inPlay)}</span>
                     {r.rebuys > 0 && (
                       <span className="cv-num shrink-0 rounded-full border border-[var(--cv-text)] px-1.5 text-[0.5625rem] font-bold uppercase">
                         {t.rebought}
                       </span>
                     )}
+                    <span className="relative ml-auto h-4 w-12 shrink-0 sm:w-20" aria-hidden="true">
+                      <span className="absolute inset-y-0 left-1/2 border-l border-[var(--cv-dim)]" />
+                      {r.profit !== 0 && (
+                        <span
+                          className={`absolute top-1 bottom-1 ${r.profit > 0 ? "left-1/2 rounded-r" : "right-1/2 rounded-l"}`}
+                          style={{
+                            width: `${Math.max(3, w)}%`,
+                            backgroundColor: r.profit > 0 ? "var(--cv-win-solid)" : "var(--cv-loss-solid)",
+                          }}
+                        />
+                      )}
+                    </span>
                   </span>
                 </span>
-                {/* The narrowest phones drop the bar: the number beside it says the same. */}
-                <span className="relative h-5 max-[380px]:hidden" aria-hidden="true">
-                  <span className="absolute inset-y-0 left-1/2 border-l border-[var(--cv-dim)]" />
-                  {r.profit !== 0 && (
-                    <span
-                      className={`absolute top-1 bottom-1 ${r.profit > 0 ? "left-1/2 rounded-r" : "right-1/2 rounded-l"}`}
-                      style={{
-                        width: `${Math.max(3, w)}%`,
-                        backgroundColor: r.profit > 0 ? "var(--cv-win-solid)" : "var(--cv-loss-solid)",
-                      }}
-                    />
-                  )}
-                </span>
-                <span className={`cv-wide text-right text-base ${tone(r.profit)}`}>{r.profit === 0 ? "0" : signedChips(r.profit)}</span>
               </Link>
             </li>
           );

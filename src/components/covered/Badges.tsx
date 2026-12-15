@@ -317,12 +317,12 @@ export function BadgedAvatar({
 }
 
 /** "12 in a row" in the flame chip's own red, for beside a name. */
-export function StreakPill({ badge }: { badge?: Badge }) {
+export function StreakPill({ badge, className = "" }: { badge?: Badge; className?: string }) {
   if (!badge?.tier) return null;
   const c = FLAME[badge.tier];
   return (
     <span
-      className="cv-num shrink-0 rounded-full px-1.5 text-[0.625rem] leading-[1.1rem] font-bold whitespace-nowrap uppercase"
+      className={`cv-num shrink-0 rounded-full px-1.5 text-[0.625rem] leading-[1.1rem] font-bold whitespace-nowrap uppercase ${className}`}
       style={{ backgroundColor: c.face, color: badge.tier === "warm" ? "#f4ead2" : "#ffffff" }}
     >
       {copy.badges.inRow(badge.streak)}
