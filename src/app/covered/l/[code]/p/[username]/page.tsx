@@ -5,7 +5,8 @@ import { chips, signedChips } from "@/lib/covered/lines";
 import { isAdminEmail } from "@/lib/covered/server/db";
 import { games as loadGames, leagueForMember, members as loadMembers, visibleBets } from "@/lib/covered/server/store";
 import { CoveredChrome } from "@/components/covered/CoveredChrome";
-import { Avatar } from "@/components/covered/Avatar";
+import { BadgedAvatar, LeaderChip, StreakChip } from "@/components/covered/Badges";
+import { leagueBadgeMap } from "@/lib/covered/server/view";
 import { BetStub, BetSummary } from "@/components/covered/BetStub";
 import { Chip3D } from "@/components/covered/Chips";
 import { requireProfile } from "../../../../session";
@@ -23,6 +24,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
   if (!p) notFound();
   const gameById = new Map(games.map((g) => [g.id, g]));
   const theirs = bets.filter((b) => b.userId === p.userId).reverse();
+  const badge = leagueBadgeMap(people, games, bets).get(p.userId);
   const t = copy.player;
 
   return (
@@ -32,9 +34,9 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
         <Link href={`/covered/l/${league.code}`} className="cv-label hover:text-[var(--cv-text)]">
           ← {t.back(league.name)}
         </Link>
-        <div className="mt-5 flex items-center gap-4">
+        <div className="mt-5 flex items-center gap-7">
           <span className="rounded-full p-[3px] ring-2 ring-[var(--cv-gold)]">
-            <Avatar userId={p.userId} avatarAt={p.avatarAt} name={p.displayName} size={72} />
+            <BadgedAvatar badge={badge} userId={p.userId} avatarAt={p.avatarAt} name={p.displayName} color={p.favTeamColor} size={72} />
           </span>
           <div className="min-w-0">
             <h1 className="cv-wide truncate text-3xl uppercase sm:text-4xl">{p.displayName}</h1>
@@ -63,6 +65,26 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
             {p.profit === 0 ? copy.league.even : signedChips(p.profit)}
           </span>
         </div>
+
+        {(badge?.leader || badge?.tier) && (
+          <section className="mt-6">
+            <h2 className="cv-label">{copy.badges.title}</h2>
+            <ul className="mt-3 flex flex-wrap gap-6">
+              {badge.leader && (
+                <li className="flex flex-col items-center gap-1">
+                  <LeaderChip size={130} />
+                  <span className="cv-wide text-sm">{copy.badges.leader}</span>
+                </li>
+              )}
+              {badge.tier && (
+                <li className="flex flex-col items-center gap-1">
+                  <StreakChip tier={badge.tier} n={badge.streak} size={130} />
+                  <span className="cv-wide text-sm">{copy.badges[badge.tier]}</span>
+                </li>
+              )}
+            </ul>
+          </section>
+        )}
 
         <section className="mt-6 space-y-4">
           <h2 className="cv-label">{t.bets}</h2>

@@ -138,7 +138,6 @@ export const covered = {
     chart: "Everyone, game by game",
     afterGames: (n: number) => (n === 1 ? "After 1 game" : `After ${n} games`),
     lastFive: "Last 5",
-    downUp: "Down · Up",
     net: "Net",
     summary: {
       record: (wins: number, losses: number) => `${wins}-${losses}`,
@@ -181,6 +180,22 @@ export const covered = {
     toWin: "to win",
     lineFrom: "Line from DraftKings via ESPN",
     manualLine: "Line set by hand",
+  },
+
+  badges: {
+    title: "Badges",
+    warm: "Warm",
+    hot: "Hot",
+    fire: "On fire",
+    leader: "Chip leader",
+    ribbon: "LEADER",
+    inRow: (n: number) => `${n} in a row`,
+    streakLabel: (tier: string, n: number) => `${tier}: ${n} covers in a row`,
+    keyWarm: "3 in a row",
+    keyHot: "5 in a row",
+    keyFire: "10 or more",
+    keyLeader: "Alone in first",
+    keyNote: "A streak counts games covered in a row. A push or a refund leaves it alone; a miss ends it. Ten bets on one game count once.",
   },
 
   slip: {

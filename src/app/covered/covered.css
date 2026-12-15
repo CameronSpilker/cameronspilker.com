@@ -404,3 +404,84 @@
     animation: none;
   }
 }
+
+/*
+ * Badge motion. The chips stay flat: what moves are hard-edged shapes
+ * (flame tongues, a light band, rays, sparkles), never a glow or blur. All of
+ * it stops for anyone whose phone asks for less motion.
+ */
+.cv-b-flicker,
+.cv-b-core {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: cv-b-flicker 0.9s ease-in-out infinite alternate;
+}
+.cv-b-core {
+  transform-origin: 50% 90%;
+  animation-duration: 1.3s;
+}
+@keyframes cv-b-flicker {
+  from { transform: scaleY(0.75) scaleX(1.05); }
+  to { transform: scaleY(1.15) scaleX(0.92); }
+}
+.cv-b-spin,
+.cv-b-rays,
+.cv-b-rays-back {
+  transform-origin: 50px 50px;
+  animation: cv-b-spin 14s linear infinite;
+}
+.cv-b-rays { animation-duration: 18s; }
+.cv-b-rays-back { animation-duration: 11s; animation-direction: reverse; }
+.cv-b-halo { animation: cv-b-spin 8s linear infinite; }
+@keyframes cv-b-spin {
+  to { transform: rotate(360deg); }
+}
+.cv-b-sweep { animation: cv-b-sweep 2.6s ease-in-out infinite; }
+@keyframes cv-b-sweep {
+  0%, 55% { transform: translateX(-40px); }
+  100% { transform: translateX(150px); }
+}
+.cv-b-spark {
+  transform-box: fill-box;
+  animation: cv-b-spark 1.6s linear infinite;
+}
+@keyframes cv-b-spark {
+  0% { transform: translateY(10px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(-22px); opacity: 0; }
+}
+.cv-b-twinkle {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: cv-b-twinkle 1.8s ease-in-out infinite;
+}
+@keyframes cv-b-twinkle {
+  0%, 100% { transform: scale(0.2); opacity: 0.2; }
+  50% { transform: scale(1); opacity: 1; }
+}
+.cv-b-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cv-b-pulse 2.2s ease-out infinite;
+}
+@keyframes cv-b-pulse {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(1.5); opacity: 0; }
+}
+.cv-b-flip {
+  transform-origin: 50px 52px;
+  animation: cv-b-flip 6s ease-in-out infinite;
+}
+@keyframes cv-b-flip {
+  0%, 80% { transform: scaleX(1); }
+  85% { transform: scaleX(0.05); }
+  90% { transform: scaleX(1); }
+  95% { transform: scaleX(0.05); }
+  100% { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-b-flicker, .cv-b-core, .cv-b-spin, .cv-b-rays, .cv-b-rays-back, .cv-b-halo,
+  .cv-b-sweep, .cv-b-spark, .cv-b-twinkle, .cv-b-pulse, .cv-b-flip {
+    animation: none;
+  }
+}
