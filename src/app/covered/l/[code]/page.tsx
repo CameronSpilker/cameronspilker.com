@@ -17,6 +17,7 @@ import { LeagueHero } from "@/components/covered/LeagueHero";
 import { LiveRefresh } from "@/components/covered/LiveRefresh";
 import { ProfitChart } from "@/components/covered/ProfitChart";
 import { Podium, Standings } from "@/components/covered/Standings";
+import { BadgeKey } from "@/components/covered/Badges";
 import { LeagueTabs, type Tab } from "@/components/covered/LeagueTabs";
 import { rebuyAction } from "../../actions";
 import { requireProfile } from "../../session";
@@ -118,6 +119,9 @@ export default async function LeaguePage({
                 <Podium league={league.code} rows={v.ranked} />
                 <section className="cv-panel -mt-5 p-4 pt-3 lg:mt-0">
                   <Standings league={league.code} rows={v.ranked} />
+                </section>
+                <section className="cv-panel p-4">
+                  <BadgeKey />
                 </section>
                 <section className="cv-panel p-4">
                   <h2 className="cv-label">{t.chart}</h2>

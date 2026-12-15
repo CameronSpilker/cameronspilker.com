@@ -183,6 +183,22 @@ export const covered = {
     manualLine: "Line set by hand",
   },
 
+  badges: {
+    title: "Badges",
+    warm: "Warm",
+    hot: "Hot",
+    fire: "On fire",
+    leader: "Chip leader",
+    ribbon: "LEADER",
+    inRow: (n: number) => `${n} in a row`,
+    streakLabel: (tier: string, n: number) => `${tier}: ${n} covers in a row`,
+    keyWarm: "3 in a row",
+    keyHot: "5 in a row",
+    keyFire: "10 or more",
+    keyLeader: "Alone in first",
+    keyNote: "A streak counts games covered in a row. A push or a refund leaves it alone; a miss ends it. Ten bets on one game count once.",
+  },
+
   slip: {
     title: "Bet slip",
     stake: "Stake",

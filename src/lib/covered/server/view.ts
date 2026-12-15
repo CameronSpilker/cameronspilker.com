@@ -1,6 +1,7 @@
 import { rankStandings } from "../rules.ts";
 import { profitSeries } from "../series.ts";
 import { form, streak } from "../visual.ts";
+import { leagueBadges, NO_BADGE } from "../badges.ts";
 import type { BetResult } from "../types.ts";
 import { findSlate, onBoard } from "../slates.ts";
 import { games as loadGames, members as loadMembers, ticketCounts, visibleBets, type League } from "./store.ts";
@@ -38,7 +39,14 @@ export async function leagueView(league: League, userId: string) {
   const results = new Map<string, BetResult[]>();
   for (const b of settledBets) results.set(b.userId, [...(results.get(b.userId) ?? []), b.status as BetResult]);
 
-  const ranked = rankStandings(people).map((p) => ({ ...p, me: p.userId === userId, form: form(results.get(p.userId) ?? []) }));
+  const standings = rankStandings(people);
+  const badges = badgesFrom(standings, settledBets);
+  const ranked = standings.map((p) => ({
+    ...p,
+    me: p.userId === userId,
+    form: form(results.get(p.userId) ?? []),
+    badge: badges.get(p.userId) ?? NO_BADGE,
+  }));
 
   const lines = profitSeries(
     settledBets.map((b) => ({ userId: b.userId, gameId: b.gameId, stake: b.stake, paid: b.paid ?? 0 })),
@@ -77,3 +85,31 @@ export async function leagueView(league: League, userId: string) {
 }
 
 export type LeagueView = Awaited<ReturnType<typeof leagueView>>;
+
+/** Badges from ranked standings and settled bets already in play order. */
+function badgesFrom(
+  standings: { userId: string; rank: number; profit: number }[],
+  settled: { userId: string; gameId: string; status: string }[],
+) {
+  return leagueBadges(
+    standings,
+    settled.map((b) => ({ userId: b.userId, gameId: b.gameId, status: b.status as BetResult })),
+  );
+}
+
+/**
+ * Every player's badge in a league, for a page that loaded its own members,
+ * games and bets rather than the whole view. Counts the same way the league
+ * page does.
+ */
+export function leagueBadgeMap(
+  people: Parameters<typeof rankStandings>[0],
+  games: { id: string; kickoff: string }[],
+  bets: { userId: string; gameId: string; status: string; placedAt: string }[],
+) {
+  const kickoffs = new Map(games.map((g) => [g.id, Date.parse(g.kickoff)]));
+  const settled = bets
+    .filter((b) => b.status !== "open")
+    .sort((a, b) => (kickoffs.get(a.gameId) ?? 0) - (kickoffs.get(b.gameId) ?? 0) || a.placedAt.localeCompare(b.placedAt));
+  return badgesFrom(rankStandings(people), settled);
+}

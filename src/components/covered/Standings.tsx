@@ -2,7 +2,8 @@ import Link from "next/link";
 import { covered as copy } from "@/content/covered";
 import { chips, signedChips } from "@/lib/covered/lines";
 import type { BetResult } from "@/lib/covered/types";
-import { Avatar } from "./Avatar";
+import type { Badge } from "@/lib/covered/badges";
+import { BadgedAvatar, StreakPill } from "./Badges";
 
 export type StandingRow = {
   rank: number;
@@ -21,6 +22,8 @@ export type StandingRow = {
   /** Results of the last few settled bets, oldest first. */
   form: BetResult[];
   me: boolean;
+  /** A flame chip for a run of covers, a crown for the chip leader. */
+  badge?: Badge;
 };
 
 const PODIUM = [
@@ -44,7 +47,14 @@ export function Podium({ league, rows }: { league: string; rows: StandingRow[] }
         return (
           <Link key={r.userId} href={profileHref(league, r)} className="flex w-1/3 max-w-36 flex-col items-center text-center">
             <span className="rounded-full p-[3px]" style={{ backgroundColor: p.ring }}>
-              <Avatar userId={r.userId} avatarAt={r.avatarAt} name={r.displayName} color={r.favTeamColor} size={r.rank === 1 ? 60 : 50} />
+              <BadgedAvatar
+                badge={r.badge}
+                userId={r.userId}
+                avatarAt={r.avatarAt}
+                name={r.displayName}
+                color={r.favTeamColor}
+                size={r.rank === 1 ? 60 : 50}
+              />
             </span>
             <span className={`mt-1.5 w-full truncate text-sm font-extrabold ${r.me ? "text-[var(--cv-gold)]" : ""}`}>{first(r.displayName)}</span>
             <span className={`cv-num text-xs font-bold ${tone(r.profit)}`}>{signedChips(r.profit)}</span>
@@ -72,11 +82,11 @@ export function Standings({ league, rows }: { league: string; rows: StandingRow[
   const scale = Math.max(1, ...rows.map((r) => Math.abs(r.profit)));
   return (
     <div>
-      <div className="cv-label grid grid-cols-[1rem_2.25rem_1fr_3.5rem_4rem] gap-2.5 pb-1 text-[0.625rem]">
+      <div className="cv-label grid grid-cols-[1rem_2.25rem_1fr_3.5rem_4rem] max-[380px]:grid-cols-[1rem_2.25rem_1fr_4rem] gap-2.5 pb-1 text-[0.625rem]">
         <span />
         <span />
         <span>{t.lastFive}</span>
-        <span className="text-center tracking-normal whitespace-nowrap">{t.downUp}</span>
+        <span className="text-center tracking-normal whitespace-nowrap max-[380px]:hidden">{t.downUp}</span>
         <span className="text-right">{t.net}</span>
       </div>
       <ol className="divide-y divide-[var(--cv-line)]">
@@ -86,20 +96,24 @@ export function Standings({ league, rows }: { league: string; rows: StandingRow[
             <li key={r.userId}>
               <Link
                 href={profileHref(league, r)}
-                className={`-mx-2 grid grid-cols-[1rem_2.25rem_1fr_3.5rem_4rem] items-center gap-2.5 rounded-lg px-2 py-2.5 hover:bg-[var(--cv-glass)] ${r.me ? "bg-[color-mix(in_srgb,var(--cv-gold)_14%,transparent)]" : ""}`}
+                className={`-mx-2 grid grid-cols-[1rem_2.25rem_1fr_3.5rem_4rem] max-[380px]:grid-cols-[1rem_2.25rem_1fr_4rem] items-center gap-2.5 rounded-lg px-2 py-2.5 hover:bg-[var(--cv-glass)] ${r.me ? "bg-[color-mix(in_srgb,var(--cv-gold)_14%,transparent)]" : ""}`}
               >
                 <span className="cv-wide text-right text-base text-[var(--cv-dim)]">{r.rank}</span>
-                <Avatar userId={r.userId} avatarAt={r.avatarAt} name={r.displayName} color={r.favTeamColor} size={36} />
+                <BadgedAvatar badge={r.badge} userId={r.userId} avatarAt={r.avatarAt} name={r.displayName} color={r.favTeamColor} size={36} />
                 <span className="min-w-0">
                   <span className="flex items-center gap-1.5">
-                    <span className="truncate font-extrabold">{r.displayName}</span>
+                    {/* The narrowest phones get the first name, which fits beside a badge. */}
+                    <span className="truncate font-extrabold max-[380px]:hidden">{r.displayName}</span>
+                    <span className="truncate font-extrabold min-[381px]:hidden">{first(r.displayName)}</span>
                     {r.favTeamLogo && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={r.favTeamLogo} alt="" width={16} height={16} className="h-4 w-4 shrink-0 object-contain" />
                     )}
                   </span>
                   <span className="mt-1 flex items-center gap-1">
-                    {r.form.map((f, i) => (
+                    {/* On a streak, the pill says more than the squares, and fits where they were. */}
+                    {r.badge?.tier && <StreakPill badge={r.badge} />}
+                    {!r.badge?.tier && r.form.map((f, i) => (
                       <span
                         key={i}
                         title={copy.bets[f]}
@@ -109,7 +123,9 @@ export function Standings({ league, rows }: { league: string; rows: StandingRow[
                         }}
                       />
                     ))}
-                    <span className="cv-num ml-1 truncate text-[0.6875rem] text-[var(--cv-dim)]">{chips(r.balance + r.inPlay)}</span>
+                    <span className={`cv-num ml-1 truncate text-[0.6875rem] text-[var(--cv-dim)] ${r.badge?.tier ? "max-sm:hidden" : ""}`}>
+                      {chips(r.balance + r.inPlay)}
+                    </span>
                     {r.rebuys > 0 && (
                       <span className="cv-num shrink-0 rounded-full border border-[var(--cv-text)] px-1.5 text-[0.5625rem] font-bold uppercase">
                         {t.rebought}
@@ -117,7 +133,8 @@ export function Standings({ league, rows }: { league: string; rows: StandingRow[
                     )}
                   </span>
                 </span>
-                <span className="relative h-5" aria-hidden="true">
+                {/* The narrowest phones drop the bar: the number beside it says the same. */}
+                <span className="relative h-5 max-[380px]:hidden" aria-hidden="true">
                   <span className="absolute inset-y-0 left-1/2 border-l border-[var(--cv-dim)]" />
                   {r.profit !== 0 && (
                     <span

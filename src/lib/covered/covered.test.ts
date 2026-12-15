@@ -451,3 +451,86 @@ test("all 32 NFL teams have a logo of their own", async () => {
   assert.equal(nflLogo("2"), "/covered/logos/nfl/2.png");
   assert.equal(nflLogo("252"), null, "a college id is not an NFL team");
 });
+
+// Badges ---------------------------------------------------------------
+
+import { chipLeader, coverStreak, gameResults, leagueBadges, streakTier } from "./badges.ts";
+
+test("flame chips start at 3, 5 and 10 covers", () => {
+  assert.equal(streakTier(0), null);
+  assert.equal(streakTier(2), null);
+  assert.equal(streakTier(3), "warm");
+  assert.equal(streakTier(4), "warm");
+  assert.equal(streakTier(5), "hot");
+  assert.equal(streakTier(9), "hot");
+  assert.equal(streakTier(10), "fire");
+  assert.equal(streakTier(31), "fire");
+});
+
+test("a game counts once in a streak, however many bets were on it", () => {
+  const bets = [
+    { gameId: "a", status: "won" as const },
+    { gameId: "a", status: "won" as const },
+    { gameId: "a", status: "won" as const },
+    { gameId: "b", status: "won" as const },
+  ];
+  assert.deepEqual(gameResults(bets), ["won", "won"]);
+  assert.equal(coverStreak(gameResults(bets)), 2);
+});
+
+test("both sides of one game is a loss, and a push or refund leaves a streak alone", () => {
+  assert.deepEqual(
+    gameResults([
+      { gameId: "a", status: "won" },
+      { gameId: "a", status: "lost" },
+    ]),
+    ["lost"],
+  );
+  assert.deepEqual(
+    gameResults([
+      { gameId: "a", status: "won" },
+      { gameId: "a", status: "void" },
+    ]),
+    ["won"],
+  );
+  assert.equal(coverStreak(["won", "won", "push", "won", "void"]), 3);
+  assert.equal(coverStreak(["won", "won", "lost"]), 0);
+  assert.equal(coverStreak(["lost", "won", "won", "won"]), 3);
+  assert.equal(coverStreak([]), 0);
+});
+
+test("the chip leader is alone in first and up on the season", () => {
+  assert.equal(
+    chipLeader([
+      { userId: "a", rank: 1, profit: 200 },
+      { userId: "b", rank: 2, profit: 50 },
+    ]),
+    "a",
+  );
+  // Tied at the top: nobody, until the tie breaks.
+  assert.equal(
+    chipLeader([
+      { userId: "a", rank: 1, profit: 200 },
+      { userId: "b", rank: 1, profit: 200 },
+    ]),
+    null,
+  );
+  // First, but not up: nobody.
+  assert.equal(chipLeader([{ userId: "a", rank: 1, profit: 0 }]), null);
+  assert.equal(chipLeader([]), null);
+});
+
+test("league badges give each player a streak, a tier and the crown", () => {
+  const rows = [
+    { userId: "a", rank: 1, profit: 300 },
+    { userId: "b", rank: 2, profit: 100 },
+  ];
+  const settled = [
+    ...["1", "2", "3", "4", "5"].map((g) => ({ userId: "b", gameId: g, status: "won" as const })),
+    { userId: "a", gameId: "1", status: "lost" as const },
+    { userId: "a", gameId: "2", status: "won" as const },
+  ];
+  const badges = leagueBadges(rows, settled);
+  assert.deepEqual(badges.get("a"), { streak: 1, tier: null, leader: true });
+  assert.deepEqual(badges.get("b"), { streak: 5, tier: "hot", leader: false });
+});
