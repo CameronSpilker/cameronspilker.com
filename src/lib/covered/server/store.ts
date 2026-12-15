@@ -310,6 +310,33 @@ export async function visibleBets(leagueId: string, viewerId: string): Promise<B
   return rows.map(toBet);
 }
 
+/** One of your bets anywhere, with its league and game, for lifetime stats. */
+export type MyBet = BetView & { leagueCode: string; leagueName: string; slate: string; startingChips: number; game: GameView };
+
+/**
+ * Every bet the signed in player has made, in every league they are in,
+ * newest first. Only their own bets, so nothing here is hidden from them.
+ */
+export async function myBets(userId: string): Promise<MyBet[]> {
+  const rows = await db()<(GameRow & { bet_id: string; side: Side; line: number; stake: number; status: BetStatus; paid: number | null; placed_at: Date; settled_at: Date | null; league_code: string; league_name: string; starting_chips: number })[]>`
+    select g.*, b.id as bet_id, b.side, b.line, b.stake, b.status, b.paid, b.placed_at, b.settled_at,
+      l.code as league_code, l.name as league_name, l.starting_chips
+    from covered.bets b
+      join covered.leagues l on l.id = b.league_id
+      join covered.members m on m.league_id = l.id and m.user_id = b.user_id
+      join covered.games g on g.id = b.game_id
+    where b.user_id = ${userId}
+    order by g.kickoff desc, b.placed_at desc`;
+  return rows.map((r) => ({
+    ...toBet({ ...r, id: r.bet_id, user_id: userId, game_id: r.id }),
+    leagueCode: r.league_code,
+    leagueName: r.league_name,
+    slate: r.slate,
+    startingChips: r.starting_chips,
+    game: toGame(r),
+  }));
+}
+
 /**
  * How many bets each game has in a league, with no names or sides. The board
  * shows this before kickoff, when the picks themselves stay hidden.

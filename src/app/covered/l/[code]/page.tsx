@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { covered as copy } from "@/content/covered";
 import { chips } from "@/lib/covered/lines";
@@ -130,7 +131,12 @@ export default async function LeaguePage({
             }
             bets={
               <section className="space-y-4">
-                <h2 className="cv-label">{t.yourBets}</h2>
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="cv-label">{t.yourBets}</h2>
+                  <Link href={`/covered/bets?league=${league.code}`} className="cv-label hover:text-[var(--cv-text)]">
+                    {copy.myBets.allTime} →
+                  </Link>
+                </div>
                 <BetSummary bets={v.myBets} />
                 {v.myBets.length === 0 ? (
                   <p className="cv-tile p-4 text-sm text-[var(--cv-dim)]">{t.noBets}</p>

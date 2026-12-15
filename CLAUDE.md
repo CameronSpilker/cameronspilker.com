@@ -230,6 +230,13 @@ refresh themselves (`LiveRefresh`, every 90 seconds, 30 while a game is live,
 and on returning to the tab), and each refresh syncs and settles, so a final
 lands without a reload.
 
+`/covered/bets` is My bets: every bet a player has made in every league,
+with lifetime stats (net, record, win rate, return, best and worst) and
+filters for league, sport, favourite or underdog, and result. Filters live in
+the query string. The maths is `src/lib/covered/stats.ts`, pure and tested;
+each slate names its sport (`SPORTS` in `slates.ts`), so a new sport is one
+line there.
+
 Team logos are served from this site, at `public/covered/logos/<espn id>.png`,
 copied from the Full Data Stack Lab's mirror by
 `node scripts/import-covered-logos.mjs <lab checkout>`, which also writes

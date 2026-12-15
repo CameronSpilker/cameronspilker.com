@@ -6,7 +6,8 @@ import { ChipMark } from "./ChipMark";
 
 /**
  * The bar across the top of every Covered page. Built for a phone first: the
- * mark, and your photo as the way to your profile (where sign out lives).
+ * mark, a way to your lifetime bets, and your photo as the way to your
+ * profile (where sign out lives).
  */
 export function CoveredChrome({ user, admin = false }: { user: User | null; admin?: boolean }) {
   return (
@@ -23,6 +24,9 @@ export function CoveredChrome({ user, admin = false }: { user: User | null; admi
                 {copy.nav.admin}
               </Link>
             )}
+            <Link href="/covered/bets" className="cv-label rounded-full px-3 py-2 hover:text-[var(--cv-text)]">
+              {copy.nav.myBets}
+            </Link>
             <Link href="/covered/profile" aria-label={copy.nav.profile} className="ml-1 rounded-full p-1">
               <Avatar userId={user.id} avatarAt={user.avatarAt} name={user.displayName} color={user.favTeamColor} size={32} />
             </Link>

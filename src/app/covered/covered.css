@@ -213,6 +213,28 @@
     background-color: var(--cv-glass);
   }
 
+  /* A filter you can tap. The one that is on is gold, so it reads at a glance. */
+  .cv-filter {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    border-radius: 9999px;
+    border: 1px solid var(--cv-line);
+    padding: 0.35rem 0.85rem;
+    font-family: var(--font-plex-mono), ui-monospace, monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .cv-filter:hover {
+    border-color: var(--cv-dim);
+  }
+  .cv-filter[aria-current="true"] {
+    background-color: var(--cv-gold);
+    border-color: var(--cv-gold);
+    color: var(--cv-ink);
+  }
+
   /* A side of a matchup you can pick, tinted with the team's own colour. */
   .cv-side {
     position: relative;
