@@ -40,6 +40,7 @@ src/
 ├── lib/            # Framework-free helpers (cron.ts drives the Lab countdown)
 │   ├── dbt/        # Parser, metrics and colour rules for the run results tool
 │   ├── debt/       # Month by month payoff simulation, in whole cents
+│   ├── covered/    # Covered: spread rules, ESPN reader, standings (pure, tested); server/ holds DB, sign in, sync
 │   ├── games/      # Pixel Football and Color Echo rules (pure, tested) and the Web Audio beeper
 │   └── gifts/      # Gift list: ids, prices, page reader, input checks; server/ holds the DB
 └── content/
@@ -49,7 +50,8 @@ src/
     ├── experience.ts  # three detailed roles plus the compact earlier list
     ├── lab.ts         # the Lab section: stats, the nightly countdown, links out
     ├── tools.ts       # copy for everything under /tools
-    └── games.ts       # copy for everything under /games
+    ├── games.ts       # copy for everything under /games
+    └── covered.ts     # copy for everything under /covered
 ```
 
 ## Tools
@@ -66,7 +68,8 @@ the other tools leave it unsaid.
 a link and claim gifts from has to live somewhere they can all reach, so it is
 kept in Postgres (Supabase in production) and its page says so plainly.
 
-It is the only tool allowed to store anything. **Before adding storage, an
+It is the only tool allowed to store anything. (Covered, below, also stores
+data, but it is its own app at `/covered`, not a tool.) **Before adding storage, an
 API route or any other server round trip to another tool, push back and ask
 Cameron first**, even if the request sounds like it needs one. Name what would
 be stored, who could read it, and whether a browser-only version (the URL
@@ -150,6 +153,55 @@ the playback timers, the press clock and the lights. Each pad has a shape as wel
 the only cue. Its notes go through the same beeper as Pixel Football, via
 `beeper.notes`, and its bests per round count live in `localStorage`. Its notes (C, D, E, G) are
 its own: keep them that way rather than copying any real handheld's tones.
+
+## Covered
+
+`/covered` is a spread betting game for friends, with play chips. It is not a
+tool or a game in the sections above: it has accounts and shared balances, so
+it stores data on purpose, like the gift list, and Cameron agreed to that.
+Anyone can see the one page landing; everything else needs a Google sign in
+and an invite.
+
+The rules, all in `src/lib/covered` and tested in `covered.test.ts`:
+
+- Point spreads only, even money. A win pays twice the stake, a loss pays
+  nothing, a push (landing on the number) or a called off game returns it.
+- A bet keeps the line it was placed at. If the line moved since the slip was
+  opened, the bet is refused and the slip shows the new line.
+- Betting on a game closes at kickoff, and a bet can be taken back until then.
+- Everyone starts with the league's chips (1,000 by default) and gets one
+  rebuy of the same amount, only once they are at 0 with nothing in play.
+  Standings rank by profit on settled bets, so a rebuy lifts no one.
+- Other people's bets on a game stay hidden until it kicks off.
+
+How it stays private and honest:
+
+- Sign in is Google's OpenID Connect code flow with PKCE, done by hand in
+  `server/auth.ts` (no passwords, no auth library). Someone new only gets an
+  account if they arrive through a working invite link, or their email is in
+  `COVERED_ADMINS`.
+- Sessions are a random cookie; the database keeps only its SHA-256.
+- Tables live in the `covered` schema, which Supabase's browser API does not
+  expose, with row level security on and no policies. Every read goes through
+  the server and checks league membership. Photos are only served to people
+  who share a league.
+- Lines, kickoffs and scores come from ESPN's public scoreboard
+  (`src/lib/covered/espn.ts`), which is undocumented. It is read defensively,
+  and `/covered/admin` can set a line or a final score by hand, which the feed
+  then leaves alone. A manual change does not regrade bets that already
+  settled.
+- There is no worker. Pages sync with ESPN at most once a minute per slate and
+  settle any final games; a daily Vercel cron (`vercel.json`) is the backstop.
+
+Setup: the schema in `db/covered.sql` (safe to run twice) on the same
+`DATABASE_URL` as the gift list, plus `GOOGLE_CLIENT_ID`,
+`GOOGLE_CLIENT_SECRET`, `COVERED_ADMINS` (comma separated emails) and
+`CRON_SECRET`. The Google client needs
+`https://cameronspilker.com/covered/auth/callback` as a redirect URI. Without
+these the landing page says sign in is not switched on.
+
+A new season or sport is a new slate in `src/lib/covered/slates.ts`, not a
+reset of an old one.
 
 ## Before pushing
 

@@ -1,0 +1,200 @@
+/*
+ * Covered's look: a night game. A dark field under the lights, chalk white
+ * text, numbers in a scoreboard mono, and one hot accent, the yellow of the
+ * first down line. Team colours come from ESPN and do the rest.
+ *
+ * Covered is always dark, whatever the rest of the site is set to: it is a
+ * scoreboard, and scoreboards are lit.
+ */
+.covered {
+  --cv-bg: #080c14;
+  --cv-panel: #0f1522;
+  --cv-panel-2: #141c2c;
+  --cv-line: #1f2a3e;
+  --cv-text: #eef2f8;
+  --cv-dim: #8592a8;
+  --cv-accent: #ffd23f;
+  --cv-accent-ink: #1a1400;
+  --cv-win: #34d27b;
+  --cv-loss: #ff5a5f;
+  --cv-push: #a3aec0;
+
+  /* The chart: you in the accent, everyone else in a quiet grey. */
+  --cv-grid: rgba(238, 242, 248, 0.07);
+
+  color-scheme: dark;
+  color: var(--cv-text);
+  background-color: var(--cv-bg);
+  background-image:
+    radial-gradient(60rem 26rem at 50% -8rem, rgba(255, 236, 170, 0.1), transparent 70%),
+    repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(255, 255, 255, 0.018) calc(10% - 1px) 10%);
+  min-height: 100dvh;
+}
+
+.covered ::selection {
+  background-color: color-mix(in srgb, var(--cv-accent) 40%, transparent);
+  color: var(--cv-text);
+}
+
+.covered :focus-visible {
+  outline: 2px solid var(--cv-accent);
+  outline-offset: 3px;
+}
+
+/*
+ * In the components layer, so a Tailwind utility on the same element (a pl-8
+ * on an input, say) still wins.
+ */
+@layer components {
+  .cv-panel {
+    background-color: var(--cv-panel);
+    border: 1px solid var(--cv-line);
+    border-radius: 1rem;
+  }
+
+  .cv-wordmark {
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: -0.04em;
+    text-transform: uppercase;
+  }
+
+  .cv-num {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cv-label {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--cv-dim);
+  }
+
+  .cv-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0.625rem 1.125rem;
+    font-weight: 700;
+    font-size: 0.9375rem;
+    background-color: var(--cv-accent);
+    color: var(--cv-accent-ink);
+    transition: filter 120ms ease, transform 120ms ease;
+  }
+  .cv-btn:hover {
+    filter: brightness(1.08);
+  }
+  .cv-btn:active {
+    transform: translateY(1px);
+  }
+  .cv-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .cv-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    border: 1px solid var(--cv-line);
+    color: var(--cv-text);
+    background-color: var(--cv-panel-2);
+    transition: border-color 120ms ease;
+  }
+  .cv-btn-ghost:hover {
+    border-color: var(--cv-dim);
+  }
+
+  .cv-input {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid var(--cv-line);
+    background-color: var(--cv-bg);
+    padding: 0.625rem 0.875rem;
+    color: var(--cv-text);
+  }
+  .cv-input:focus {
+    outline: none;
+    border-color: var(--cv-accent);
+  }
+
+  .cv-range {
+    width: 100%;
+    accent-color: var(--cv-accent);
+  }
+
+  /* A side of a matchup, tinted with the team's own colour. */
+  .cv-side {
+    position: relative;
+    border-radius: 0.875rem;
+    border: 1px solid var(--cv-line);
+    background:
+      linear-gradient(100deg, color-mix(in srgb, var(--team, #334) 38%, transparent), transparent 70%),
+      var(--cv-panel-2);
+    transition: border-color 120ms ease, transform 120ms ease;
+  }
+  button.cv-side:hover {
+    border-color: var(--cv-accent);
+  }
+  button.cv-side:active {
+    transform: translateY(1px);
+  }
+  .cv-side[data-picked="true"] {
+    border-color: var(--cv-accent);
+    box-shadow: 0 0 0 1px var(--cv-accent);
+  }
+
+  .cv-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 9999px;
+    padding: 0.125rem 0.5rem;
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .cv-tag[data-status="won"] {
+    background: color-mix(in srgb, var(--cv-win) 18%, transparent);
+    color: var(--cv-win);
+  }
+  .cv-tag[data-status="lost"] {
+    background: color-mix(in srgb, var(--cv-loss) 18%, transparent);
+    color: var(--cv-loss);
+  }
+  .cv-tag[data-status="push"],
+  .cv-tag[data-status="void"] {
+    background: color-mix(in srgb, var(--cv-push) 16%, transparent);
+    color: var(--cv-push);
+  }
+  .cv-tag[data-status="open"] {
+    background: color-mix(in srgb, var(--cv-accent) 16%, transparent);
+    color: var(--cv-accent);
+  }
+  .cv-tag[data-status="live"] {
+    background: color-mix(in srgb, var(--cv-loss) 22%, transparent);
+    color: #ff8a8e;
+  }
+
+  .cv-up {
+    color: var(--cv-win);
+  }
+  .cv-down {
+    color: var(--cv-loss);
+  }
+  .cv-tag[data-status="final"] {
+    background: color-mix(in srgb, var(--cv-text) 10%, transparent);
+    color: var(--cv-text);
+  }
+}

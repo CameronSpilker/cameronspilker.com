@@ -1,0 +1,182 @@
+/**
+ * Run with `npm test`.
+ *
+ * Covered's pure parts: lines from each side, grading a final score, even
+ * money payouts, the words on the bet slip, the ESPN reader (against a
+ * trimmed copy of the real feed), rebuys, stakes and standings.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { chips, coverRule, formatLine, grade, payout, sideLine, signedChips } from "./lines.ts";
+import { readHomeLine, readScoreboard, roundName } from "./espn.ts";
+import { canRebuy, checkStake, cleanStartingChips, cleanUsername, rankStandings } from "./rules.ts";
+import { SLATES } from "./slates.ts";
+
+test("a line reads from either side", () => {
+  assert.equal(sideLine(-1.5, "home"), -1.5);
+  assert.equal(sideLine(-1.5, "away"), 1.5);
+  assert.ok(Object.is(sideLine(0, "away"), 0), "never -0");
+  assert.equal(formatLine(-1.5), "−1.5");
+  assert.equal(formatLine(7), "+7");
+  assert.equal(formatLine(0), "PK");
+});
+
+test("grading: favourites must win by more than the line", () => {
+  // BYU -1.5 at home.
+  assert.equal(grade("home", -1.5, 24, 22), "won");
+  assert.equal(grade("home", -1.5, 24, 23), "lost");
+  assert.equal(grade("away", 1.5, 24, 23), "won", "Indiana +1.5 covers a one point loss");
+  assert.equal(grade("away", 1.5, 20, 24), "won");
+  // Whole numbers can push.
+  assert.equal(grade("home", -7, 31, 24), "push");
+  assert.equal(grade("away", 7, 31, 24), "push");
+  assert.equal(grade("home", -7, 32, 24), "won");
+  assert.equal(grade("away", 7, 32, 24), "lost");
+});
+
+test("even money payouts", () => {
+  assert.equal(payout(500, "won"), 1000);
+  assert.equal(payout(500, "lost"), 0);
+  assert.equal(payout(500, "push"), 500);
+  assert.equal(payout(500, "void"), 500);
+});
+
+test("the slip says what has to happen in words", () => {
+  assert.deepEqual(coverRule("BYU", -1.5), { win: "BYU wins by 2 or more", push: null });
+  assert.deepEqual(coverRule("Indiana", 1.5), { win: "Indiana wins, or loses by 1", push: null });
+  assert.equal(coverRule("Texas", -7).win, "Texas wins by 8 or more");
+  assert.equal(coverRule("Texas", -7).push, "If Texas wins by exactly 7, you get your chips back.");
+  assert.equal(coverRule("Boise State", 18.5).win, "Boise State wins, or loses by 18 or fewer");
+  assert.equal(coverRule("Iowa", 0.5).win, "Iowa wins");
+  assert.equal(coverRule("Iowa", 7).push, "If Iowa loses by exactly 7, you get your chips back.");
+});
+
+test("chips format the same everywhere", () => {
+  assert.equal(chips(1000), "1,000");
+  assert.equal(chips(1234567), "1,234,567");
+  assert.equal(chips(0), "0");
+  assert.equal(signedChips(250), "+250");
+  assert.equal(signedChips(-1500), "−1,500");
+});
+
+test("the ESPN reader, against the real feed", () => {
+  const json = JSON.parse(readFileSync(new URL("./espn.fixture.json", import.meta.url), "utf8"));
+  const slate = SLATES[0];
+  const games = readScoreboard(json, slate.key, slate.keep);
+  assert.equal(games.length, 2, "the Celebration Bowl is not a playoff game");
+
+  const [first, quarter] = games;
+  assert.equal(first.home?.short, "BYU");
+  assert.equal(first.away?.short, "Indiana");
+  assert.equal(first.homeLine, -1.5);
+  assert.equal(first.kickoff, "2026-12-19T01:00:00.000Z");
+  assert.equal(first.round, "First Round");
+  assert.equal(first.state, "pre");
+  assert.equal(first.homeScore, null);
+  assert.equal(first.home?.color, "0047ba");
+  assert.equal(first.home?.rank, 8);
+
+  assert.equal(quarter.away, null, "an unfilled bracket slot is no team");
+  assert.equal(quarter.homeLine, null);
+  assert.equal(quarter.round, "Quarterfinal · Cotton Bowl");
+});
+
+test("the line falls back to the summary text", () => {
+  assert.equal(readHomeLine({ details: "BYU -1.5" }, "BYU", "IU"), -1.5);
+  assert.equal(readHomeLine({ details: "IU -3" }, "BYU", "IU"), 3);
+  assert.equal(readHomeLine({ details: "EVEN" }, "BYU", "IU"), 0);
+  assert.equal(readHomeLine({ details: "XYZ -3" }, "BYU", "IU"), null);
+  assert.equal(readHomeLine(undefined, "BYU", "IU"), null);
+});
+
+test("round names lose their sponsors", () => {
+  assert.equal(roundName("College Football Playoff Semifinal at the Capital One Orange Bowl"), "Semifinal · Orange Bowl");
+  assert.equal(roundName("College Football Playoff National Championship Presented by AT&T"), "National Championship");
+});
+
+test("a rebuy is for someone who is out", () => {
+  assert.equal(canRebuy({ balance: 0, inPlay: 0, rebuys: 0 }), true);
+  assert.equal(canRebuy({ balance: 0, inPlay: 100, rebuys: 0 }), false, "a bet still riding");
+  assert.equal(canRebuy({ balance: 5, inPlay: 0, rebuys: 0 }), false);
+  assert.equal(canRebuy({ balance: 0, inPlay: 0, rebuys: 1 }), false, "only one");
+});
+
+test("stakes are whole chips within the balance", () => {
+  assert.deepEqual(checkStake("500", 1000), { ok: true, stake: 500 });
+  assert.deepEqual(checkStake("1,000", 1000), { ok: true, stake: 1000 });
+  assert.deepEqual(checkStake(0, 1000), { ok: false, reason: "too_small" });
+  assert.deepEqual(checkStake(1001, 1000), { ok: false, reason: "too_big" });
+  assert.deepEqual(checkStake(2.5, 1000), { ok: false, reason: "not_a_number" });
+  assert.deepEqual(checkStake("abc", 1000), { ok: false, reason: "not_a_number" });
+});
+
+test("standings rank by profit, so a rebuy lifts no one", () => {
+  const rows = rankStandings([
+    { userId: "a", balance: 1000, inPlay: 0, profit: 0 },
+    // Went broke, rebought: more chips than b, but down 1,000.
+    { userId: "b", balance: 1000, inPlay: 0, profit: -1000 },
+    { userId: "c", balance: 900, inPlay: 300, profit: 200 },
+    { userId: "d", balance: 1200, inPlay: 0, profit: 200 },
+  ]);
+  assert.deepEqual(
+    rows.map((r) => [r.userId, r.rank]),
+    [
+      ["c", 1],
+      ["d", 1],
+      ["a", 3],
+      ["b", 4],
+    ],
+  );
+});
+
+test("inputs", () => {
+  assert.equal(cleanUsername(" @Cam_S "), "cam_s");
+  assert.equal(cleanUsername("no spaces"), null);
+  assert.equal(cleanUsername("ab"), null);
+  assert.equal(cleanStartingChips("1000"), 1000);
+  assert.equal(cleanStartingChips("1234"), null);
+});
+
+test("the chart steps once per game, in kickoff order", async () => {
+  const { profitSeries } = await import("./series.ts");
+  const kick = new Map([
+    ["g1", 100],
+    ["g2", 200],
+  ]);
+  const s = profitSeries(
+    [
+      { userId: "a", gameId: "g2", stake: 100, paid: 0 },
+      { userId: "a", gameId: "g1", stake: 100, paid: 200 },
+      { userId: "a", gameId: "g1", stake: 50, paid: 50 },
+    ],
+    kick,
+    ["a", "b"],
+  );
+  assert.deepEqual(s.get("a"), [
+    { t: 100, profit: 100 },
+    { t: 200, profit: 0 },
+  ]);
+  assert.deepEqual(s.get("b"), []);
+});
+
+test("an ID token is only trusted with every claim right", async () => {
+  const { readIdToken, safeNext } = await import("./oidc.ts");
+  const now = Date.UTC(2026, 11, 15);
+  const token = (claims: Record<string, unknown>) =>
+    `x.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.y`;
+  const good = { iss: "https://accounts.google.com", aud: "client", exp: now / 1000 + 60, email_verified: true, sub: "123", email: "a@b.co", name: "Al" };
+  assert.deepEqual(readIdToken(token(good), "client", now), { sub: "123", email: "a@b.co", name: "Al" });
+  assert.equal(readIdToken(token({ ...good, aud: "other" }), "client", now), null, "another app's token");
+  assert.equal(readIdToken(token({ ...good, iss: "https://evil.example" }), "client", now), null);
+  assert.equal(readIdToken(token({ ...good, exp: now / 1000 - 1 }), "client", now), null, "expired");
+  assert.equal(readIdToken(token({ ...good, email_verified: false }), "client", now), null);
+  assert.equal(readIdToken("garbage", "client", now), null);
+  assert.equal(readIdToken(token(good), "", now), null, "no client id configured");
+
+  assert.equal(safeNext("/covered/join/abc"), "/covered/join/abc");
+  assert.equal(safeNext("//evil.com"), "/covered/home");
+  assert.equal(safeNext("https://evil.com/covered"), "/covered/home");
+  assert.equal(safeNext("/covered\\@evil.com"), "/covered/home");
+  assert.equal(safeNext(null), "/covered/home");
+});
