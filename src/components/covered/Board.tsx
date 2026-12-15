@@ -14,6 +14,7 @@ import { StatusTag } from "./StatusTag";
 import { Countdown } from "./Countdown";
 import { ChipStack } from "./Chips";
 import { BetAmount, inkOn, teamHex } from "./BetStub";
+import { Matchup } from "./Matchup";
 
 export type BoardBet = {
   id: string;
@@ -81,7 +82,10 @@ export function Board({
 
   return (
     <div className="space-y-8">
-      {span && <p className="text-sm text-[var(--cv-dim)]">{copy.game.window(span.back, span.ahead)}</p>}
+      <div className="space-y-1 text-sm text-[var(--cv-dim)]">
+        {span && <p>{copy.game.window(span.back, span.ahead)}</p>}
+        <p>{copy.game.chanceNote}</p>
+      </div>
       {rounds.length === 0 && <p className="cv-panel p-5 text-sm text-[var(--cv-dim)]">{copy.game.none}</p>}
       {rounds.map((r) => (
         <section key={r.name}>
@@ -199,20 +203,26 @@ function GameTicket({
     <article>
       {meta}
       <div className={`cv-panel overflow-hidden ${mine.length > 0 ? "rounded-b-none" : ""}`}>
-        <div className="grid grid-cols-2">
-          {(["away", "home"] as const).map((sd) => {
-            const team = game[sd]!;
-            const line = game.homeLine === null ? null : sideLine(game.homeLine, sd);
-            const score = scored ? (sd === "home" ? game.homeScore : game.awayScore) : null;
-            const other = scored ? (sd === "home" ? game.awayScore : game.homeScore) : null;
-            const lost = game.state === "post" && score !== null && other !== null && score < other;
-            const picked = mine.some((b) => b.side === sd && b.status !== "void");
-            return <Half key={sd} team={team} side={sd} line={line} score={score} lost={lost} picked={picked} />;
-          })}
-        </div>
+        {/* Before kickoff, the matchup and who the spread favours; after, the score. */}
+        {game.state === "pre" ? (
+          <Matchup game={game} picked={mine.filter((b) => b.status !== "void").map((b) => b.side)} />
+        ) : (
+          <div className="grid grid-cols-2">
+            {(["away", "home"] as const).map((sd) => {
+              const team = game[sd]!;
+              const line = game.homeLine === null ? null : sideLine(game.homeLine, sd);
+              const score = scored ? (sd === "home" ? game.homeScore : game.awayScore) : null;
+              const other = scored ? (sd === "home" ? game.awayScore : game.homeScore) : null;
+              const lost = game.state === "post" && score !== null && other !== null && score < other;
+              const picked = mine.some((b) => b.side === sd && b.status !== "void");
+              return <Half key={sd} team={team} side={sd} line={line} score={score} lost={lost} picked={picked} />;
+            })}
+          </div>
+        )}
 
+        {game.state === "pre" && !(open && canBet) && <div className="h-4" />}
         {open && canBet && (
-          <div className="px-3.5 pb-3.5">
+          <div className={`px-3.5 pb-3.5 ${game.state === "pre" ? "pt-4" : ""}`}>
             <button onClick={onBet} className="cv-bet min-h-12 text-base" data-more={mine.some((b) => b.status !== "void")}>
               {mine.some((b) => b.status !== "void") ? t.betMore : t.bet}
             </button>

@@ -1,19 +1,19 @@
 import Link from "next/link";
 import { covered as copy } from "@/content/covered";
-import { formatLine, sideLine } from "@/lib/covered/lines";
 import type { Game } from "@/lib/covered/types";
 import { TeamLogo } from "./TeamLogo";
+import { Matchup } from "./Matchup";
 import { LocalTime } from "./LocalTime";
 import { Countdown } from "./Countdown";
 import { StatusTag } from "./StatusTag";
-import { BetAmount, teamHex } from "./BetStub";
+import { BetAmount } from "./BetStub";
 
 type MyBet = { id: string; gameId: string; side: "home" | "away"; line: number; stake: number; status: "open" | "won" | "lost" | "push" | "void"; paid: number | null };
 
 /**
  * Games still open that you have not picked yet, soonest first. Each shows
- * both teams and their lines, and one Bet button that opens the slip for the
- * game, where you pick the team.
+ * the matchup with a gauge of who the spread favours, and one Bet button that
+ * opens the slip for the game, where you pick the team.
  */
 export function PickList({ league, games, now }: { league: string; games: Game[]; now: number }) {
   return (
@@ -27,28 +27,8 @@ export function PickList({ league, games, now }: { league: string; games: Game[]
             </span>
             <Countdown iso={g.kickoff} now={now} className="cv-pill shrink-0 bg-[var(--cv-loss-solid)] text-white" />
           </div>
-          <div className="mt-2 grid grid-cols-2 gap-2 px-2.5">
-            {(["away", "home"] as const).map((sd) => {
-              const t = g[sd]!;
-              const line = sideLine(g.homeLine ?? 0, sd);
-              return (
-                <div
-                  key={sd}
-                  className={`flex items-center gap-2 rounded-xl border-t-[5px] bg-[var(--cv-panel-2)] p-2.5 ${sd === "home" ? "flex-row-reverse text-right" : ""}`}
-                  style={{ borderTopColor: teamHex(t) }}
-                >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white">
-                    <TeamLogo team={t} size={28} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="cv-wide block truncate text-sm uppercase">{t.abbr || t.short}</span>
-                    <span className="cv-num block text-sm font-bold">{formatLine(line)}</span>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-          <div className="px-2.5 pt-2 pb-2.5">
+          <Matchup game={g} />
+          <div className="px-3 pt-4 pb-3">
             <Link href={`/covered/l/${league}?bet=${g.id}`} className="cv-bet min-h-11 text-base">
               {copy.game.bet}
             </Link>

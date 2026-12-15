@@ -255,6 +255,13 @@ tongues flicker, a light band sweeps, the crown flips and sparkles. Those are
 still flat, hard-edged shapes rather than glows, live in `covered.css` under
 `.cv-b-*`, and stop when the phone asks for less motion.
 
+A game before kickoff shows a gauge between its two teams (`Matchup.tsx`, on the
+board and the home cards): a half circle split in their colours at each side's
+chance to win, with the favourite's chance as the big number. The chance is an
+estimate from the spread, a normal model of the final margin with a spread per
+sport (`src/lib/covered/chance.ts`, pure and tested), and the page says so under
+the games. Either team keeps a sliver of the arc, so a long shot still shows.
+
 `/covered/bets` is My bets: every bet a player has made in every league,
 with lifetime stats (net, record, win rate, return, best and worst) and
 filters for league, sport, favourite or underdog, and result. Filters live in
