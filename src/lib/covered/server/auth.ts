@@ -14,6 +14,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { db } from "./db.ts";
+import { localLogo } from "../logos.ts";
 import { readIdToken, type GoogleIdentity } from "../oidc.ts";
 
 export { safeNext } from "../oidc.ts";
@@ -108,7 +109,7 @@ export function toUser(r: UserRow): User {
     username: r.username,
     favTeamId: r.fav_team_id,
     favTeamName: r.fav_team_name,
-    favTeamLogo: r.fav_team_logo,
+    favTeamLogo: localLogo(r.fav_team_id) ?? r.fav_team_logo,
     favTeamColor: r.fav_team_color,
     avatarAt: r.avatar_at ? r.avatar_at.toISOString() : null,
   };

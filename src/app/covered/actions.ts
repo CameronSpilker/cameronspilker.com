@@ -22,6 +22,7 @@ import {
 } from "@/lib/covered/server/store";
 import { checkStake, cleanStartingChips, cleanText, cleanUsername } from "@/lib/covered/rules";
 import { DEFAULT_SLATE, findSlate } from "@/lib/covered/slates";
+import { localLogo } from "@/lib/covered/logos";
 import { requireAdmin, requireProfile, requireUser } from "./session";
 
 export type FormState = { error?: string; ok?: boolean; games?: number; settled?: number } | null;
@@ -45,8 +46,8 @@ export async function saveProfileAction(_prev: FormState, form: FormData): Promi
       favTeam = {
         id: teamId,
         name,
-        // Only ESPN's own logo host, so a profile cannot point images anywhere.
-        logo: /^https:\/\/a\.espncdn\.com\/[\w./-]+$/.test(logo) ? logo : null,
+        // This site's copy, or else only ESPN's own host, so a profile cannot point images anywhere.
+        logo: localLogo(teamId) ?? (/^https:\/\/a\.espncdn\.com\/[\w./-]+$/.test(logo) ? logo : null),
         color: /^[0-9a-f]{6}$/.test(color) ? color : null,
       };
     }

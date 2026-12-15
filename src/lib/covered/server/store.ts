@@ -7,6 +7,7 @@
 import { randomCode } from "../../gifts/ids.ts";
 import { canRebuy } from "../rules.ts";
 import { sideLine } from "../lines.ts";
+import { localLogo } from "../logos.ts";
 import type { BetStatus, Game, GameState, Side, Team } from "../types.ts";
 import { db } from "./db.ts";
 
@@ -176,9 +177,9 @@ export type MemberRow = {
 };
 
 export async function members(leagueId: string): Promise<MemberRow[]> {
-  const rows = await db()<(Omit<MemberRow, "avatarAt"> & { avatarAt: Date | null })[]>`
+  const rows = await db()<(Omit<MemberRow, "avatarAt"> & { avatarAt: Date | null; favTeamId: string | null })[]>`
     select u.id as "userId", u.display_name as "displayName", u.username, u.avatar_at as "avatarAt",
-      u.fav_team_name as "favTeamName", u.fav_team_logo as "favTeamLogo",
+      u.fav_team_name as "favTeamName", u.fav_team_logo as "favTeamLogo", u.fav_team_id as "favTeamId",
       m.balance, m.rebuys,
       coalesce(sum(b.stake) filter (where b.status = 'open'), 0)::int as "inPlay",
       coalesce(sum(b.paid - b.stake) filter (where b.status <> 'open'), 0)::int as profit,
@@ -191,7 +192,12 @@ export async function members(leagueId: string): Promise<MemberRow[]> {
     where m.league_id = ${leagueId}
     group by u.id, m.balance, m.rebuys, m.joined_at
     order by m.joined_at`;
-  return rows.map((r) => ({ ...r, avatarAt: r.avatarAt ? r.avatarAt.toISOString() : null }));
+  return rows.map(({ favTeamId, ...r }) => ({
+    ...r,
+    avatarAt: r.avatarAt ? r.avatarAt.toISOString() : null,
+    // A team saved before logos were served from this site still gets the local copy.
+    favTeamLogo: localLogo(favTeamId) ?? r.favTeamLogo,
+  }));
 }
 
 export async function rebuy(leagueId: string, userId: string): Promise<void> {

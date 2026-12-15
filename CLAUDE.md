@@ -205,6 +205,13 @@ at the bottom (games, standings, your bets) and the bet slip is a bottom
 sheet; from the `lg` breakpoint up the tabs become games beside a sidebar.
 Check a change at 390 pixels wide before checking it on a desktop.
 
+Team logos are served from this site, at `public/covered/logos/<espn id>.png`,
+copied from the Full Data Stack Lab's mirror by
+`node scripts/import-covered-logos.mjs <lab checkout>`, which also writes
+`src/lib/covered/logos.ts`. A team without a file falls back to ESPN's logo URL,
+then to its abbreviation. Logos are a must on every game, so a new slate starts
+by checking its teams have files.
+
 A new season or sport is a new slate in `src/lib/covered/slates.ts`, not a
 reset of an old one.
 

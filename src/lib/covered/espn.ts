@@ -7,6 +7,7 @@
  * hand when the feed is wrong.
  */
 import type { Game, GameState, Team } from "./types.ts";
+import { localLogo } from "./logos.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Json = any;
@@ -35,7 +36,8 @@ function readTeam(c: Json): Team | null {
     short: str(t.shortDisplayName) ?? str(t.location) ?? str(t.abbreviation) ?? "TBD",
     name: str(t.displayName) ?? str(t.shortDisplayName) ?? "TBD",
     abbr: str(t.abbreviation) ?? "",
-    logo: str(t.logo) ?? str(t.logos?.[0]?.href),
+    // This site's own copy first, so a logo never waits on ESPN's image host.
+    logo: localLogo(id) ?? str(t.logo) ?? str(t.logos?.[0]?.href),
     color: /^[0-9a-f]{6}$/i.test(t.color ?? "") ? t.color.toLowerCase() : null,
     // ESPN ranks unranked teams 99.
     rank: rank && rank >= 1 && rank <= 25 ? rank : null,
@@ -138,7 +140,7 @@ export function readTeams(json: Json): TeamOption[] {
     .map((t) => ({
       id: String(t.id),
       name: String(t.displayName),
-      logo: str(t.logos?.[0]?.href),
+      logo: localLogo(String(t.id)) ?? str(t.logos?.[0]?.href),
       color: /^[0-9a-f]{6}$/i.test(t.color ?? "") ? String(t.color).toLowerCase() : null,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));

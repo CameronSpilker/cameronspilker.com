@@ -1,13 +1,15 @@
 import type { Team } from "@/lib/covered/types";
+import { localLogo } from "@/lib/covered/logos";
 
-/** A team's logo from ESPN, or its abbreviation when there is none. */
-export function TeamLogo({ team, size = 40 }: { team: Pick<Team, "logo" | "abbr" | "color"> | null; size?: number }) {
-  if (team?.logo) {
+/** A team's logo: this site's copy, then ESPN's, then its abbreviation. */
+export function TeamLogo({ team, size = 40 }: { team: (Pick<Team, "logo" | "abbr" | "color"> & { id?: string }) | null; size?: number }) {
+  const src = localLogo(team?.id) ?? team?.logo;
+  if (src) {
     return (
       // Logos and photos are already small; next/image would only add a hop.
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={team.logo}
+        src={src}
         alt=""
         width={size}
         height={size}

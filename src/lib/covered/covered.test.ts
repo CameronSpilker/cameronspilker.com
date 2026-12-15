@@ -76,6 +76,7 @@ test("the ESPN reader, against the real feed", () => {
   assert.equal(first.homeScore, null);
   assert.equal(first.home?.color, "0047ba");
   assert.equal(first.home?.rank, 8);
+  assert.equal(first.home?.logo, "/covered/logos/252.png", "the local copy wins");
 
   assert.equal(quarter.away, null, "an unfilled bracket slot is no team");
   assert.equal(quarter.homeLine, null);
@@ -179,4 +180,13 @@ test("an ID token is only trusted with every claim right", async () => {
   assert.equal(safeNext("https://evil.com/covered"), "/covered/home");
   assert.equal(safeNext("/covered\\@evil.com"), "/covered/home");
   assert.equal(safeNext(null), "/covered/home");
+});
+
+test("playoff teams use this site's own logos", async () => {
+  const { localLogo } = await import("./logos.ts");
+  for (const id of ["252", "84", "2294", "2633", "68", "251", "2641", "2390", "254", "87", "61", "154"]) {
+    assert.equal(localLogo(id), `/covered/logos/${id}.png`, id);
+  }
+  assert.equal(localLogo("-2"), null);
+  assert.equal(localLogo(null), null);
 });
