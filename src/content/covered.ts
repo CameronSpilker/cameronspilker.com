@@ -35,7 +35,6 @@ export const covered = {
     home: "Home",
     profile: "Profile",
     admin: "Admin",
-    signOut: "Sign out",
     back: "All leagues",
   },
 
@@ -74,6 +73,7 @@ export const covered = {
     noTeam: "No team",
     save: "Save profile",
     saved: "Saved.",
+    signOut: "Sign out",
   },
 
   newLeague: {
@@ -100,7 +100,8 @@ export const covered = {
   },
 
   league: {
-    invite: "Copy invite link",
+    invite: "Invite",
+    inviteCopy: "Copy invite link",
     copied: "Copied",
     inviteHint: "Anyone with this link can join.",
     balance: "Chips",
@@ -110,6 +111,7 @@ export const covered = {
     rebuy: (chips: string) => `Rebuy ${chips} chips`,
     rebuyHint: "You are out of chips. You get one rebuy for the season. It counts as chips to spend, not chips won.",
     rebought: "Rebought",
+    tabs: { games: "Games", standings: "Standings", bets: "Your bets" },
     chart: "Up or down, game by game",
     chartEmpty: "The chart starts once your first bet settles.",
     games: "Games",
@@ -127,7 +129,6 @@ export const covered = {
 
   game: {
     tbd: "TBD",
-    awaiting: "Matchup set when the round before it ends",
     noLine: "Waiting on a line",
     closed: "Betting closed",
     final: "Final",

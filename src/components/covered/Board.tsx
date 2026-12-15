@@ -113,7 +113,7 @@ function GameCard({
     ) : null;
 
   return (
-    <article className="cv-panel p-3 sm:p-4">
+    <article className={`cv-panel ${ready ? "p-3 sm:p-4" : "px-3 py-2.5 opacity-80 sm:px-4"}`}>
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[var(--cv-dim)]">
         <span>
           <LocalTime iso={game.kickoff} />
@@ -124,11 +124,14 @@ function GameCard({
       </div>
 
       {!ready ? (
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {(["away", "home"] as const).map((sd) => (
-            <SideBox key={sd} team={game[sd]} line={null} score={null} />
+        <div className="mt-2 flex items-center gap-3 px-1">
+          {(["away", "home"] as const).map((sd, i) => (
+            <span key={sd} className="flex min-w-0 items-center gap-2">
+              {i === 1 && <span className="text-xs text-[var(--cv-dim)]">{copy.home.at}</span>}
+              <TeamLogo team={game[sd]} size={24} />
+              <span className="truncate text-sm font-semibold">{game[sd]?.short ?? t.tbd}</span>
+            </span>
           ))}
-          <p className="col-span-2 px-1 text-xs text-[var(--cv-dim)]">{t.awaiting}</p>
         </div>
       ) : (
         <div className="mt-3 grid grid-cols-2 gap-2">
@@ -159,9 +162,7 @@ function GameCard({
                 <form action={cancelBetAction} className="ml-auto">
                   <input type="hidden" name="league" value={league} />
                   <input type="hidden" name="bet" value={b.id} />
-                  <button className="text-xs text-[var(--cv-dim)] underline-offset-2 hover:text-[var(--cv-text)] hover:underline">
-                    {copy.bets.takeBack}
-                  </button>
+                  <button className="cv-btn-ghost min-h-9 px-3 py-1 text-xs">{copy.bets.takeBack}</button>
                 </form>
               )}
             </li>

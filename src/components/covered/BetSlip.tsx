@@ -71,10 +71,11 @@ export function BetSlip({
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={s.title}>
       <button aria-label={s.cancel} className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="cv-panel relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-b-none p-5 sm:rounded-2xl">
+      <div className="cv-panel relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-b-none px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-2xl sm:pt-5">
+        <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--cv-line)] sm:hidden" />
         <div className="flex items-center justify-between">
           <p className="cv-label">{s.title}</p>
-          <button onClick={onClose} className="cv-label hover:text-[var(--cv-text)]">
+          <button onClick={onClose} className="cv-label -mr-2 rounded-full px-3 py-2 hover:text-[var(--cv-text)]">
             {s.cancel}
           </button>
         </div>
@@ -104,8 +105,18 @@ export function BetSlip({
                     className="cv-side flex items-center gap-2 p-3 text-left"
                     style={{ ["--team" as string]: t.color ? `#${t.color}` : undefined }}
                   >
-                    <TeamLogo team={t} size={32} />
-                    <span className="min-w-0 flex-1 truncate text-sm font-bold">{t.short}</span>
+                    <TeamLogo team={t} size={28} />
+                    <span className="min-w-0 flex-1 truncate text-sm font-bold">
+                      {/* Long names give way to the abbreviation on a phone, so the line always fits. */}
+                      {t.short.length > 7 && t.abbr ? (
+                        <>
+                          <span className="sm:hidden">{t.abbr}</span>
+                          <span className="hidden sm:inline">{t.short}</span>
+                        </>
+                      ) : (
+                        t.short
+                      )}
+                    </span>
                     <span className="cv-num font-bold">{formatLine(sideLine(homeLine, sd))}</span>
                   </button>
                 );
@@ -148,7 +159,7 @@ export function BetSlip({
                 <button
                   key={f}
                   onClick={() => setStake(Math.max(1, Math.floor(balance * f)))}
-                  className="cv-btn-ghost cv-num px-2 py-1.5 text-xs"
+                  className="cv-btn-ghost cv-num min-h-10 px-2 py-2 text-xs"
                 >
                   {s.quick[i]}
                 </button>

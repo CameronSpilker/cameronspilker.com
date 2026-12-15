@@ -159,6 +159,10 @@ export function ProfileForm({ user, teams, next }: { user: User; teams: TeamOpti
           {t.save}
         </button>
       </form>
+
+      <form action="/covered/auth/signout" method="post" className="border-t border-[var(--cv-line)] pt-6">
+        <button className="cv-btn-ghost w-full py-3">{t.signOut}</button>
+      </form>
     </div>
   );
 }

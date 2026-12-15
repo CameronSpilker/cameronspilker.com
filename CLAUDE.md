@@ -200,6 +200,11 @@ Setup: the schema in `db/covered.sql` (safe to run twice) on the same
 `https://cameronspilker.com/covered/auth/callback` as a redirect URI. Without
 these the landing page says sign in is not switched on.
 
+It is built for a phone first. On a phone a league is three tabs behind a bar
+at the bottom (games, standings, your bets) and the bet slip is a bottom
+sheet; from the `lg` breakpoint up the tabs become games beside a sidebar.
+Check a change at 390 pixels wide before checking it on a desktop.
+
 A new season or sport is a new slate in `src/lib/covered/slates.ts`, not a
 reset of an old one.
 
