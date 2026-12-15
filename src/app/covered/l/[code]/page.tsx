@@ -1,0 +1,152 @@
+import { notFound } from "next/navigation";
+import { covered as copy } from "@/content/covered";
+import { chips } from "@/lib/covered/lines";
+import { canRebuy } from "@/lib/covered/rules";
+import type { Side } from "@/lib/covered/types";
+import { findSlate } from "@/lib/covered/slates";
+import { isAdminEmail } from "@/lib/covered/server/db";
+import { freshen, renderTime } from "@/lib/covered/server/sync";
+import { leagueForMember } from "@/lib/covered/server/store";
+import { leagueView } from "@/lib/covered/server/view";
+import { CoveredChrome } from "@/components/covered/CoveredChrome";
+import { Board } from "@/components/covered/Board";
+import { BetStub, BetSummary } from "@/components/covered/BetStub";
+import { InviteButton } from "@/components/covered/InviteButton";
+import { LeagueHero } from "@/components/covered/LeagueHero";
+import { LiveRefresh } from "@/components/covered/LiveRefresh";
+import { ProfitChart } from "@/components/covered/ProfitChart";
+import { Podium, Standings } from "@/components/covered/Standings";
+import { LeagueTabs, type Tab } from "@/components/covered/LeagueTabs";
+import { rebuyAction } from "../../actions";
+import { requireProfile } from "../../session";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * A league. `?tab=standings` or `?tab=bets` opens on that tab, and
+ * `?bet=<game>&side=<home|away>` opens the bet slip, which is how the home
+ * screen's picks land here in one tap.
+ */
+export default async function LeaguePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ code: string }>;
+  searchParams: Promise<{ tab?: string; bet?: string; side?: string }>;
+}) {
+  const { code } = await params;
+  const query = await searchParams;
+  const user = await requireProfile(`/covered/l/${code}`);
+  const league = await leagueForMember(code, user.id);
+  if (!league) notFound();
+  await freshen(league.slate);
+
+  const v = await leagueView(league, user.id);
+  const t = copy.league;
+  const now = renderTime();
+  const gameById = new Map(v.games.map((g) => [g.id, g]));
+
+  const times = v.games.map((g) => Date.parse(g.kickoff));
+  const start = Math.min(...times) - 12 * 3600_000;
+  const lastSettled = Math.max(start + 86_400_000, ...v.series.flatMap((s) => s.points.map((p) => p.t)));
+  const end = Math.max(lastSettled, Math.min(now, Math.max(...times))) + 12 * 3600_000;
+
+  const openBets = v.myBets.filter((b) => b.status === "open").length;
+  const live = v.games.some((g) => g.state === "in");
+  const tab: Tab = query.tab === "standings" || query.tab === "bets" ? query.tab : "games";
+  const side: Side | null = query.side === "home" || query.side === "away" ? query.side : null;
+  const initialPick = query.bet && side ? { gameId: query.bet, side } : undefined;
+
+  return (
+    <>
+      <CoveredChrome user={user} admin={isAdminEmail(user.email)} />
+      <LiveRefresh seconds={live ? 30 : 90} />
+      <main className="mx-auto w-full max-w-5xl px-4 pt-3 pb-28 sm:px-6 sm:pt-6 lg:pb-12">
+        <section>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <p className="cv-label min-w-0 truncate">
+              {league.name} · {findSlate(league.slate)?.short}
+            </p>
+            <InviteButton path={`/covered/join/${league.inviteCode}`} />
+          </div>
+          <LeagueHero
+            balance={v.me.balance}
+            profit={v.me.profit}
+            rank={v.myRank}
+            players={v.people.length}
+            inPlay={v.me.inPlay}
+            wins={v.me.wins}
+            losses={v.me.losses}
+            streak={v.myStreak}
+            startingChips={league.startingChips}
+            spark={v.spark}
+          />
+        </section>
+
+        {canRebuy(v.me) && (
+          <form action={rebuyAction} className="cv-panel cv-ticket mt-4 space-y-3 p-4 px-5">
+            <p className="text-sm text-[var(--cv-dim)]">{t.rebuyHint}</p>
+            <input type="hidden" name="league" value={league.code} />
+            <button className="cv-btn w-full sm:w-auto">{t.rebuy(chips(league.startingChips))}</button>
+          </form>
+        )}
+
+        <div className="mt-6">
+          <LeagueTabs
+            initial={tab}
+            openBets={openBets}
+            games={
+              <Board
+                league={league.code}
+                games={v.games}
+                bets={v.boardBets}
+                tickets={Object.fromEntries(v.counts)}
+                balance={v.me.balance}
+                startingChips={league.startingChips}
+                now={now}
+                initialPick={initialPick}
+              />
+            }
+            standings={
+              <div className="space-y-5">
+                <h2 className="cv-label">
+                  {t.standings} · {t.afterGames(v.settledGames)}
+                </h2>
+                <Podium league={league.code} rows={v.ranked} />
+                <section className="cv-panel -mt-5 p-4 pt-3 lg:mt-0">
+                  <Standings league={league.code} rows={v.ranked} />
+                </section>
+                <section className="cv-panel p-4">
+                  <h2 className="cv-label">{t.chart}</h2>
+                  {v.settledBets.length > 0 ? (
+                    <div className="mt-3">
+                      <ProfitChart series={v.series} start={start} end={end} />
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-sm text-[var(--cv-dim)]">{t.chartEmpty}</p>
+                  )}
+                </section>
+              </div>
+            }
+            bets={
+              <section className="space-y-4">
+                <h2 className="cv-label">{t.yourBets}</h2>
+                <BetSummary bets={v.myBets} />
+                {v.myBets.length === 0 ? (
+                  <p className="cv-tile p-4 text-sm text-[var(--cv-dim)]">{t.noBets}</p>
+                ) : (
+                  <ul className="space-y-3">
+                    {v.myBets.map((b) => {
+                      const g = gameById.get(b.gameId);
+                      return g ? <BetStub key={b.id} bet={b} game={g} startingChips={league.startingChips} /> : null;
+                    })}
+                  </ul>
+                )}
+              </section>
+            }
+          />
+        </div>
+      </main>
+    </>
+  );
+}

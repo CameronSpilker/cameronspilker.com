@@ -1,0 +1,76 @@
+/**
+ * The betting rules, as pure functions.
+ *
+ * Covered pays even money on point spreads: win and you get your stake back
+ * twice, lose and you get nothing, land exactly on the number (a push) and you
+ * get your stake back.
+ */
+import type { BetResult, Side } from "./types.ts";
+
+/** The line from one side, given the line from the home side. Never -0. */
+export function sideLine(homeLine: number, side: Side): number {
+  const line = side === "home" ? homeLine : -homeLine;
+  return line === 0 ? 0 : line;
+}
+
+/**
+ * "-1.5", "+7", "PK". Written with a real minus sign, which lines up with the
+ * plus in a tabular font where a hyphen would not.
+ */
+export function formatLine(line: number): string {
+  if (line === 0) return "PK";
+  const n = Math.abs(line);
+  const text = Number.isInteger(n) ? String(n) : n.toFixed(1);
+  return line > 0 ? `+${text}` : `−${text}`;
+}
+
+/** How a bet on `side` at `line` ends, given a final score. */
+export function grade(side: Side, line: number, homeScore: number, awayScore: number): Exclude<BetResult, "void"> {
+  const margin = side === "home" ? homeScore - awayScore : awayScore - homeScore;
+  const against = margin + line;
+  if (against > 0) return "won";
+  if (against < 0) return "lost";
+  return "push";
+}
+
+/** Chips back when a bet settles. Even money, so a win doubles the stake. */
+export function payout(stake: number, result: BetResult): number {
+  if (result === "won") return stake * 2;
+  if (result === "push" || result === "void") return stake;
+  return 0;
+}
+
+/**
+ * What has to happen for a bet to win, in words, so the slip never asks
+ * anyone to do arithmetic with a half point.
+ *
+ *   BYU -1.5    BYU wins by 2 or more
+ *   IU +1.5     Indiana wins, or loses by 1
+ *   TEX -7      Texas wins by 8 or more (push if exactly 7)
+ */
+export function coverRule(team: string, line: number): { win: string; push: string | null } {
+  if (line === 0) return { win: `${team} wins`, push: `If it ends in a tie, you get your chips back.` };
+  const whole = Number.isInteger(line);
+  if (line < 0) {
+    const need = Math.floor(-line) + 1;
+    return {
+      win: `${team} wins by ${need} or more`,
+      push: whole ? `If ${team} wins by exactly ${-line}, you get your chips back.` : null,
+    };
+  }
+  const most = Math.ceil(line) - 1;
+  const win = most === 0 ? `${team} wins` : most === 1 ? `${team} wins, or loses by 1` : `${team} wins, or loses by ${most} or fewer`;
+  return { win, push: whole ? `If ${team} loses by exactly ${line}, you get your chips back.` : null };
+}
+
+/** 1234567 to "1,234,567". Written out so server and browser always agree. */
+export function chips(n: number): string {
+  const sign = n < 0 ? "−" : "";
+  return sign + String(Math.abs(Math.trunc(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+/** "+250", "−100", "0": a change in chips. */
+export function signedChips(n: number): string {
+  if (n > 0) return `+${chips(n)}`;
+  return chips(n);
+}

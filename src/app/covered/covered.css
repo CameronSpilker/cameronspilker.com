@@ -1,0 +1,326 @@
+/*
+ * Covered's look: a card table. Green felt underneath, cream ticket stubs on
+ * top, team colours doing the loud part, and gold chips. Numbers are set wide
+ * and heavy in Archivo; labels are a typewriter mono, like a printed ticket.
+ *
+ * Every colour is a variable, and a ticket (.cv-panel) redefines them for its
+ * cream paper. So a component reads var(--cv-text) or var(--cv-win) and gets
+ * the right ink on whichever surface it lands on.
+ *
+ * Green means up and red means down, everywhere. Neither is ever the only
+ * signal: a sign, a word or a position always comes with it.
+ */
+.covered {
+  /* On the felt. */
+  --cv-felt: #0f3a2c;
+  --cv-felt-deep: #0a2a20;
+  --cv-bg: #0f3a2c;
+  --cv-panel-2: rgba(247, 240, 221, 0.08);
+  --cv-glass: rgba(247, 240, 221, 0.09);
+  --cv-line: rgba(247, 240, 221, 0.14);
+  --cv-text: #f7f0dd;
+  --cv-dim: #a9c3b6;
+  --cv-accent: #e8b84a;
+  --cv-accent-ink: #1d1a14;
+  --cv-btn: #e8b84a;
+  --cv-btn-ink: #1d1a14;
+  --cv-win: #7fe0a5;
+  --cv-loss: #ff8f93;
+  --cv-push: #c9c2ad;
+  --cv-me: #e8b84a;
+  --cv-grid: rgba(247, 240, 221, 0.08);
+
+  /* The same on every surface. */
+  --cv-cream: #f7f0dd;
+  --cv-cream-2: #efe5cb;
+  --cv-ink: #1d1a14;
+  --cv-gold: #e8b84a;
+  --cv-win-solid: #1f9d55;
+  --cv-loss-solid: #d1323f;
+  --cv-gold-solid: #c9952b;
+
+  color-scheme: dark;
+  color: var(--cv-text);
+  background-color: var(--cv-felt);
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  min-height: 100dvh;
+}
+
+.covered ::selection {
+  background-color: color-mix(in srgb, var(--cv-gold) 45%, transparent);
+}
+
+.covered :focus-visible {
+  outline: 2px solid var(--cv-gold);
+  outline-offset: 3px;
+}
+
+/*
+ * In the components layer, so a Tailwind utility on the same element (a pl-8
+ * on an input, say) still wins.
+ */
+@layer components {
+  /* A ticket: cream paper, ink type, and the colours that go with it. */
+  .cv-panel {
+    --cv-bg: #fffbf0;
+    --cv-panel-2: #efe5cb;
+    --cv-glass: rgba(29, 26, 20, 0.05);
+    --cv-line: #e2d6b6;
+    --cv-text: #1d1a14;
+    --cv-dim: #7a705d;
+    --cv-accent: #a87a12;
+    --cv-accent-ink: #f7f0dd;
+    --cv-btn: #1d1a14;
+    --cv-btn-ink: #f7f0dd;
+    --cv-win: #1b8a4b;
+    --cv-loss: #c42c39;
+    --cv-push: #8b826c;
+    --cv-me: #b8860b;
+    --cv-grid: rgba(29, 26, 20, 0.08);
+    color-scheme: light;
+    color: var(--cv-text);
+    background-color: var(--cv-cream);
+    border-radius: 0.875rem;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22);
+  }
+
+  /* Half circle notches in both sides, where a stub would tear off. */
+  .cv-ticket {
+    --cut: 50%;
+    -webkit-mask:
+      radial-gradient(circle 9px at 0 var(--cut), #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 9px at 100% var(--cut), #0000 98%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle 9px at 0 var(--cut), #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 9px at 100% var(--cut), #0000 98%, #000) right / 51% 100% no-repeat;
+  }
+
+  .cv-perf {
+    border-top: 2px dashed #d3c6a2;
+  }
+
+  /* A frosted tile straight on the felt. */
+  .cv-tile {
+    background-color: var(--cv-glass);
+    border: 1px solid var(--cv-line);
+    border-radius: 0.875rem;
+  }
+
+  .cv-wordmark {
+    font-family: var(--font-archivo), system-ui, sans-serif;
+    font-weight: 900;
+    font-stretch: 125%;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+
+  /* Big numbers and team names: wide and heavy, like a scoreboard. */
+  .cv-wide {
+    font-family: var(--font-archivo), system-ui, sans-serif;
+    font-weight: 900;
+    font-stretch: 118%;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cv-num {
+    font-family: var(--font-plex-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cv-label {
+    font-family: var(--font-plex-mono), ui-monospace, monospace;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--cv-dim);
+  }
+
+  .cv-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0.7rem 1.25rem;
+    font-weight: 800;
+    font-stretch: 112%;
+    font-size: 0.9375rem;
+    background-color: var(--cv-btn);
+    color: var(--cv-btn-ink);
+    box-shadow: 0 -2px 0 rgba(0, 0, 0, 0.18) inset;
+    transition: filter 120ms ease, transform 120ms ease;
+  }
+  .cv-btn:hover {
+    filter: brightness(1.08);
+  }
+  .cv-btn:active {
+    transform: translateY(1px);
+  }
+  .cv-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .cv-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 9999px;
+    padding: 0.5rem 1rem;
+    font-weight: 700;
+    font-size: 0.875rem;
+    border: 1px solid var(--cv-line);
+    color: var(--cv-text);
+    background-color: var(--cv-glass);
+    transition: border-color 120ms ease;
+  }
+  .cv-btn-ghost:hover {
+    border-color: var(--cv-dim);
+  }
+
+  .cv-input {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid var(--cv-line);
+    background-color: var(--cv-bg);
+    padding: 0.625rem 0.875rem;
+    color: var(--cv-text);
+  }
+  .cv-input:focus {
+    outline: none;
+    border-color: var(--cv-accent);
+  }
+
+  .cv-range {
+    width: 100%;
+    accent-color: var(--cv-gold-solid);
+  }
+
+  /* A pill: rank, streak, spread, anything short. */
+  .cv-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 9999px;
+    padding: 0.2rem 0.6rem;
+    font-family: var(--font-plex-mono), ui-monospace, monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+    background-color: var(--cv-glass);
+  }
+
+  /* A side of a matchup you can pick, tinted with the team's own colour. */
+  .cv-side {
+    position: relative;
+    border-radius: 0.875rem;
+    border: 2px solid transparent;
+    background-color: var(--cv-panel-2);
+    transition: border-color 120ms ease, transform 120ms ease, background-color 120ms ease;
+  }
+  button.cv-side:hover {
+    border-color: color-mix(in srgb, var(--team, #888) 60%, transparent);
+  }
+  button.cv-side:active {
+    transform: translateY(1px);
+  }
+  .cv-side[data-picked="true"] {
+    background-color: var(--team, var(--cv-ink));
+    color: #fff;
+    border-color: var(--cv-gold);
+  }
+
+  /* Status: always a word on a solid colour. */
+  .cv-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 9999px;
+    padding: 0.15rem 0.55rem;
+    font-family: var(--font-plex-mono), ui-monospace, monospace;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    background: var(--cv-panel-2);
+    color: var(--cv-text);
+  }
+  .cv-tag[data-status="won"] {
+    background: var(--cv-win-solid);
+    color: #fff;
+  }
+  .cv-tag[data-status="lost"] {
+    background: var(--cv-loss-solid);
+    color: #fff;
+  }
+  .cv-tag[data-status="open"] {
+    background: var(--cv-gold-solid);
+    color: #fff;
+  }
+  .cv-tag[data-status="live"] {
+    background: var(--cv-loss-solid);
+    color: #fff;
+  }
+  .cv-tag[data-status="live"]::before {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 9999px;
+    background: currentColor;
+    animation: cv-blink 1.2s ease-in-out infinite;
+  }
+  .cv-tag[data-status="final"] {
+    background: var(--cv-ink);
+    color: var(--cv-cream);
+  }
+
+  .cv-up {
+    color: var(--cv-win);
+  }
+  .cv-down {
+    color: var(--cv-loss);
+  }
+
+  /* A chip you tap: it lifts a little, and sinks when pressed. */
+  .cv-chip-btn {
+    transition: transform 120ms ease, filter 120ms ease;
+  }
+  .cv-chip-btn:hover {
+    transform: translateY(-2px);
+  }
+  .cv-chip-btn:active {
+    transform: translateY(2px) scale(0.97);
+  }
+  .cv-chip-btn:disabled {
+    opacity: 0.35;
+    transform: none;
+  }
+}
+
+@keyframes cv-blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* A chip landing on the stack. */
+@keyframes cv-drop {
+  from {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+}
+.covered .cv-drop {
+  animation: cv-drop 180ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .covered .cv-drop,
+  .covered .cv-tag[data-status="live"]::before {
+    animation: none;
+  }
+}
