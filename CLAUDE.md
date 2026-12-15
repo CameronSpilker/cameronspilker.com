@@ -241,12 +241,27 @@ line there.
 Team logos are served from this site, at `public/covered/logos/<espn id>.png`,
 copied from the Full Data Stack Lab's mirror by
 `node scripts/import-covered-logos.mjs <lab checkout>`, which also writes
-`src/lib/covered/logos.ts`. A team without a file falls back to ESPN's logo URL,
-then to its abbreviation. Logos are a must on every game, so a new slate starts
-by checking its teams have files.
+`src/lib/covered/logos.ts`. ESPN gives a school one id in every sport, so the
+script matches both its football and its basketball team lists, and one file
+serves a school in both. A team without a file falls back to ESPN's logo URL,
+then to its abbreviation. NFL team ids clash with college ones (NFL 2 is
+Buffalo, college 2 is Auburn), so an NFL slate says `logos: "espn"` and uses the
+logo the feed sends; the feed reader picks the logo once and `TeamLogo` never
+looks an id up again. Logos are a must on every game, so a new slate starts by
+checking its teams have files.
 
 A new season or sport is a new slate in `src/lib/covered/slates.ts`, not a
-reset of an old one.
+reset of an old one, and a league plays exactly one slate. There are two kinds.
+A short slate (a playoff) names one `feed` for every game and shows them all. A
+long one (a regular season) names a `daily` feed, and a sync reads only
+yesterday to a few days ahead plus the days of any game still not final
+(`syncDays`), so a season of college basketball costs a handful of calls a
+minute, not thousands; its board shows the days in its `window` (`onBoard`),
+and bets on older games still find them. `linesOnly` keeps out games no book
+priced, which is most of a basketball night. The slates now are the 2026
+College Football Playoff, the NFL 2026 regular season and playoffs, men's
+college basketball 2026-27 (conference tournaments included) and the 2027 NCAA
+Tournament. A league can be made for a slate until its last day.
 
 ## Before pushing
 

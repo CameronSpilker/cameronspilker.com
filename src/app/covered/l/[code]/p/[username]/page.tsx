@@ -18,7 +18,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
   const user = await requireProfile();
   const league = await leagueForMember(code, user.id);
   if (!league) notFound();
-  const [people, games, bets] = await Promise.all([loadMembers(league.id), loadGames(league.slate), visibleBets(league.id, user.id)]);
+  const [people, games, bets] = await Promise.all([loadMembers(league.id), loadGames(league.slate, league.id), visibleBets(league.id, user.id)]);
   const p = people.find((m) => m.username === username);
   if (!p) notFound();
   const gameById = new Map(games.map((g) => [g.id, g]));

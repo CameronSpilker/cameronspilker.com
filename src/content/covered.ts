@@ -94,6 +94,8 @@ export const covered = {
     namePlaceholder: "Saturday Degenerates",
     nameBad: "Give it a name of 2 to 40 characters.",
     slate: "Games",
+    slateHint: "A league plays one slate. For another sport or season, start another league; the same friends can join both.",
+    dates: (from: string, to: string) => `${from} to ${to}`,
     chips: "Starting chips",
     chipsHint: "Everyone starts with this, and gets one rebuy of the same amount if they go broke.",
     create: "Start the league",
@@ -161,6 +163,9 @@ export const covered = {
   },
 
   game: {
+    none: "No games on the board yet. They show up here once ESPN schedules them.",
+    window: (back: number, ahead: number) =>
+      `Games from the last ${back} days and the next ${ahead}. Bets on older games stay on your bets tab.`,
     tbd: "TBD",
     noLine: "Waiting on a line",
     closed: "Betting closed",
@@ -276,6 +281,7 @@ export const covered = {
   },
 
   admin: {
+    slates: "Slates",
     title: "Admin",
     body: "Fix a line or a score when ESPN gets it wrong. A manual value stays until you clear it.",
     sync: "Sync with ESPN now",

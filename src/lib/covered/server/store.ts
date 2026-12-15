@@ -7,6 +7,7 @@
 import { randomCode } from "../../gifts/ids.ts";
 import { canRebuy } from "../rules.ts";
 import { sideLine } from "../lines.ts";
+import { findSlate } from "../slates.ts";
 import { localLogo } from "../logos.ts";
 import type { BetStatus, Game, GameState, Side, Team } from "../types.ts";
 import { db } from "./db.ts";
@@ -256,8 +257,23 @@ const toGame = (r: GameRow): GameView => ({
   resultManual: r.result_manual,
 });
 
-export async function games(slate: string): Promise<GameView[]> {
-  const rows = await db()<GameRow[]>`select * from covered.games where slate = ${slate} order by kickoff, id`;
+/**
+ * A slate's games. A long slate gives only the days around now (see
+ * `onBoard`), plus, with a league, every game it has a bet on, so old bets
+ * still find their game.
+ */
+export async function games(slate: string, leagueId?: string): Promise<GameView[]> {
+  const sql = db();
+  const window = findSlate(slate)?.window;
+  const rows = window
+    ? await sql<GameRow[]>`
+        select * from covered.games
+        where slate = ${slate} and (
+          state = 'in'
+          or (kickoff >= now() - make_interval(days => ${window.back + 1}) and kickoff <= now() + make_interval(days => ${window.ahead + 1}))
+          or id in (select game_id from covered.bets where league_id = ${leagueId ?? null}::uuid))
+        order by kickoff, id`
+    : await sql<GameRow[]>`select * from covered.games where slate = ${slate} order by kickoff, id`;
   return rows.map(toGame);
 }
 

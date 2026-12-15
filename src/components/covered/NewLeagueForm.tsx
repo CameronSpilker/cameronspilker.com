@@ -4,16 +4,23 @@ import { useActionState, useState } from "react";
 import { covered as copy } from "@/content/covered";
 import { chips } from "@/lib/covered/lines";
 import { DEFAULT_STARTING_CHIPS, STARTING_CHIPS } from "@/lib/covered/rules";
-import { SLATES } from "@/lib/covered/slates";
 import { createLeagueAction } from "@/app/covered/actions";
 import { Chip3D, type ChipColor } from "./Chips";
 
 const COLORS: ChipColor[] = ["gold", "c250", "c100"];
 
-export function NewLeagueForm() {
+type SlateOption = { key: string; label: string; note: string | null; from: string; to: string };
+
+/** "2026-12-18" to "Dec 18", read as a calendar day wherever the reader is. */
+function short(day: string): string {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+}
+
+export function NewLeagueForm({ slates }: { slates: SlateOption[] }) {
   const t = copy.newLeague;
   const [state, action, pending] = useActionState(createLeagueAction, null);
   const [amount, setAmount] = useState<number>(DEFAULT_STARTING_CHIPS);
+  const [slate, setSlate] = useState(slates[0]?.key ?? "");
   return (
     <form action={action} className="mt-6 space-y-6">
       <label className="block">
@@ -22,16 +29,22 @@ export function NewLeagueForm() {
         {state?.error === "name" && <span className="mt-1 block text-sm text-[var(--cv-loss)]">{t.nameBad}</span>}
       </label>
 
-      <label className="block">
-        <span className="cv-label">{t.slate}</span>
-        <select name="slate" className="cv-input mt-2">
-          {SLATES.map((s) => (
-            <option key={s.key} value={s.key}>
-              {s.label}
-            </option>
+      <fieldset>
+        <legend className="cv-label">{t.slate}</legend>
+        <div className="mt-2 space-y-2">
+          {slates.map((s) => (
+            <label key={s.key} data-picked={slate === s.key} className="cv-side flex cursor-pointer items-center justify-between gap-3 p-3">
+              <input type="radio" name="slate" value={s.key} checked={slate === s.key} onChange={() => setSlate(s.key)} className="sr-only" />
+              <span className="min-w-0">
+                <span className="block font-bold">{s.label}</span>
+                {s.note && <span className="block text-xs opacity-80">{s.note}</span>}
+              </span>
+              <span className="cv-num shrink-0 text-xs opacity-80">{t.dates(short(s.from), short(s.to))}</span>
+            </label>
           ))}
-        </select>
-      </label>
+        </div>
+        <p className="mt-2 text-sm text-[var(--cv-dim)]">{t.slateHint}</p>
+      </fieldset>
 
       <fieldset>
         <legend className="cv-label">{t.chips}</legend>

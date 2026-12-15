@@ -1,9 +1,12 @@
 import type { Team } from "@/lib/covered/types";
-import { localLogo } from "@/lib/covered/logos";
 
-/** A team's logo: this site's copy, then ESPN's, then its abbreviation. */
+/**
+ * A team's logo as the feed reader chose it (this site's copy for a college,
+ * ESPN's for a pro team), then its abbreviation. It never looks the id up
+ * again: NFL and college ids overlap, so an id alone can name the wrong team.
+ */
 export function TeamLogo({ team, size = 40 }: { team: (Pick<Team, "logo" | "abbr" | "color"> & { id?: string }) | null; size?: number }) {
-  const src = localLogo(team?.id) ?? team?.logo;
+  const src = team?.logo;
   if (src) {
     return (
       // Logos and photos are already small; next/image would only add a hop.

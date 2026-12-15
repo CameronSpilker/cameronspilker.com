@@ -47,7 +47,8 @@ export default async function LeaguePage({
   const now = renderTime();
   const gameById = new Map(v.games.map((g) => [g.id, g]));
 
-  const times = v.games.map((g) => Date.parse(g.kickoff));
+  // A slate with no games yet (a playoff not set) still draws a chart around today.
+  const times = v.games.length ? v.games.map((g) => Date.parse(g.kickoff)) : [now];
   const start = Math.min(...times) - 12 * 3600_000;
   const lastSettled = Math.max(start + 86_400_000, ...v.series.flatMap((s) => s.points.map((p) => p.t)));
   const end = Math.max(lastSettled, Math.min(now, Math.max(...times))) + 12 * 3600_000;
@@ -99,13 +100,14 @@ export default async function LeaguePage({
             games={
               <Board
                 league={league.code}
-                games={v.games}
+                games={v.board}
                 bets={v.boardBets}
                 tickets={Object.fromEntries(v.counts)}
                 balance={v.me.balance}
                 startingChips={league.startingChips}
                 now={now}
                 initialPick={initialPick}
+                span={findSlate(league.slate)?.window}
               />
             }
             standings={

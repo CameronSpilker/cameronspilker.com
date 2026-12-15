@@ -5,10 +5,14 @@
  * There is no always-on worker. Pages call `freshen`, which runs a sync at most
  * once a minute per slate (whoever loads a page first after a minute pays a
  * few hundred milliseconds), and a daily cron calls `syncSlate` as a backstop.
+ *
+ * A short slate is one call for every game. A long one reads only the days
+ * around today, plus the days of earlier games that are still not final, so a
+ * season of college basketball costs a handful of calls, not thousands.
  */
 import { readScoreboard } from "../espn.ts";
 import { grade, payout } from "../lines.ts";
-import { findSlate } from "../slates.ts";
+import { easternDay, findSlate, SLATES, syncDays, type Slate } from "../slates.ts";
 import type { BetResult, Game, Side } from "../types.ts";
 import { db } from "./db.ts";
 
@@ -34,21 +38,77 @@ export async function freshen(slate: string): Promise<void> {
 export async function syncSlate(slateKey: string): Promise<{ games: number; settled: number }> {
   const slate = findSlate(slateKey);
   if (!slate) throw new Error(`unknown slate ${slateKey}`);
-  const res = await fetch(slate.feed, { cache: "no-store", signal: AbortSignal.timeout(6000) });
-  if (!res.ok) throw new Error(`ESPN answered ${res.status}`);
-  const games = readScoreboard(await res.json(), slate.key, slate.keep);
-  for (const g of games) await upsertGame(g);
+  const urls = slate.feed ? (isCurrent(slate) ? [slate.feed] : []) : syncDays(slate, Date.now(), await unfinishedDays(slate.key)).map(slate.daily!);
+  const pages = await Promise.all(
+    urls.map(async (url) => {
+      const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(6000) });
+      if (!res.ok) throw new Error(`ESPN answered ${res.status}`);
+      return readScoreboard(await res.json(), slate);
+    }),
+  );
+  // A game can show on two days' pages; the last read wins.
+  const games = [...new Map(pages.flat().map((g) => [g.id, g])).values()];
+  await upsertGames(games, slate.linesOnly ?? false);
   const settled = await settleFinished(slate.key);
   return { games: games.length, settled };
 }
 
-async function upsertGame(g: Game): Promise<void> {
+/** Every slate in one go, for the cron and the admin button. */
+export async function syncAll(): Promise<{ games: number; settled: number }> {
+  let games = 0;
+  let settled = 0;
+  for (const slate of SLATES) {
+    const r = await syncSlate(slate.key);
+    games += r.games;
+    settled += r.settled;
+  }
+  return { games, settled };
+}
+
+/** A whole slate feed is worth reading from a month before it starts to a few days after. */
+function isCurrent(slate: Slate, now = Date.now()): boolean {
+  const today = easternDay(now);
+  return today >= easternDay(Date.parse(`${slate.from}T12:00:00Z`) - 30 * 86_400_000) && today <= easternDay(Date.parse(`${slate.to}T12:00:00Z`) + 3 * 86_400_000);
+}
+
+/** Eastern days of games that have started but are not final, oldest first. */
+async function unfinishedDays(slate: string): Promise<string[]> {
+  const rows = await db()<{ day: string }[]>`
+    select distinct to_char(kickoff at time zone 'America/New_York', 'YYYY-MM-DD') as day
+    from covered.games
+    where slate = ${slate} and state in ('pre', 'in') and kickoff < now() - interval '3 hours'
+    order by day`;
+  return rows.map((r) => r.day);
+}
+
+/**
+ * Writes a batch of games in one statement. With `linesOnly`, a game the
+ * table does not have yet is added only once it has a line.
+ */
+async function upsertGames(games: Game[], linesOnly: boolean): Promise<void> {
+  if (!games.length) return;
   const sql = db();
+  const rows = games.map((g) => ({
+    id: g.id,
+    slate: g.slate,
+    kickoff: g.kickoff,
+    round: g.round,
+    venue: g.venue,
+    network: g.network,
+    home: g.home,
+    away: g.away,
+    home_line: g.homeLine,
+    state: g.state,
+    home_score: g.homeScore,
+    away_score: g.awayScore,
+  }));
   await sql`
     insert into covered.games (id, slate, kickoff, round, venue, network, home, away, home_line, state, home_score, away_score)
-    values (${g.id}, ${g.slate}, ${g.kickoff}, ${g.round}, ${g.venue}, ${g.network},
-            ${g.home ? sql.json(g.home) : null}, ${g.away ? sql.json(g.away) : null},
-            ${g.homeLine}, ${g.state}, ${g.homeScore}, ${g.awayScore})
+    select s.id, s.slate, s.kickoff, s.round, s.venue, s.network, s.home, s.away, s.home_line, s.state, s.home_score, s.away_score
+    from jsonb_to_recordset(${sql.json(rows)}) as s(
+      id text, slate text, kickoff timestamptz, round text, venue text, network text, home jsonb, away jsonb,
+      home_line numeric, state text, home_score integer, away_score integer)
+    where not ${linesOnly}::boolean or s.home_line is not null or exists (select 1 from covered.games g where g.id = s.id)
     on conflict (id) do update set
       kickoff    = excluded.kickoff,
       round      = excluded.round,

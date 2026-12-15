@@ -44,6 +44,7 @@ export function Board({
   startingChips,
   now,
   initialPick,
+  span,
 }: {
   league: string;
   games: BoardGame[];
@@ -56,6 +57,8 @@ export function Board({
   now: number;
   /** Open the slip on this game and side straight away (a link from the home screen). */
   initialPick?: { gameId: string; side: Side };
+  /** For a long slate, the days the board covers, said above it. */
+  span?: { back: number; ahead: number };
 }) {
   const [slip, setSlip] = useState<{ game: Game; side: Side } | null>(() => {
     const g = initialPick && games.find((x) => x.id === initialPick.gameId);
@@ -78,6 +81,8 @@ export function Board({
 
   return (
     <div className="space-y-8">
+      {span && <p className="text-sm text-[var(--cv-dim)]">{copy.game.window(span.back, span.ahead)}</p>}
+      {rounds.length === 0 && <p className="cv-panel p-5 text-sm text-[var(--cv-dim)]">{copy.game.none}</p>}
       {rounds.map((r) => (
         <section key={r.name}>
           <h3 className="cv-label mb-3 flex items-center gap-3">

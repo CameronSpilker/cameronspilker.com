@@ -1,6 +1,7 @@
 import { covered as copy } from "@/content/covered";
 import { formatLine } from "@/lib/covered/lines";
-import { DEFAULT_SLATE } from "@/lib/covered/slates";
+import Link from "next/link";
+import { DEFAULT_SLATE, findSlate, SLATES } from "@/lib/covered/slates";
 import { games as loadGames } from "@/lib/covered/server/store";
 import { CoveredChrome } from "@/components/covered/CoveredChrome";
 import { LocalTime } from "@/components/covered/LocalTime";
@@ -11,9 +12,10 @@ import { requireAdmin } from "../session";
 export const dynamic = "force-dynamic";
 
 /** For the people in COVERED_ADMINS: fix what the feed gets wrong. */
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ slate?: string }> }) {
   const user = await requireAdmin();
-  const games = await loadGames(DEFAULT_SLATE);
+  const slate = findSlate((await searchParams).slate ?? "")?.key ?? DEFAULT_SLATE;
+  const games = await loadGames(slate);
   const t = copy.admin;
   return (
     <>
@@ -24,6 +26,14 @@ export default async function AdminPage() {
         <div className="mt-4">
           <SyncButton />
         </div>
+        <nav className="mt-6 flex flex-wrap gap-2" aria-label={t.slates}>
+          {SLATES.map((s) => (
+            <Link key={s.key} href={`/covered/admin?slate=${s.key}`} className="cv-filter" aria-current={s.key === slate ? "true" : undefined}>
+              {s.short}
+            </Link>
+          ))}
+        </nav>
+        {games.length === 0 && <p className="mt-6 text-sm text-[var(--cv-dim)]">{copy.game.none}</p>}
         <ul className="mt-8 space-y-3">
           {games.map((g) => (
             <li key={g.id} className="cv-panel space-y-3 p-4 text-sm">
