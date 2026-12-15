@@ -211,6 +211,13 @@ set `COVERED_DATABASE_URL` to that project's transaction pooler as
 `https://cameronspilker.com/covered/auth/callback` as a redirect URI. Without
 these the landing page says sign in is not switched on.
 
+The landing page (`src/app/covered/page.tsx`) shows the app with its own
+components rather than describing it: a sample league with badges, one bet
+from game card to slip to settled ticket, and the badges at full size. The
+league and the bet are made up and labelled Example; their data lives in
+`landing` in `src/content/covered.ts`. Only the next game on the board, when
+there is one, is real.
+
 It is built for a phone first. On a phone a league is three tabs behind a bar
 at the bottom (games, standings, your bets) and the bet slip is a bottom
 sheet; from the `lg` breakpoint up the tabs become games beside a sidebar.

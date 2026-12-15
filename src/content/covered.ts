@@ -12,23 +12,70 @@ export const covered = {
   metaDescription: "Bet the spread against your friends with play chips. Invite only.",
 
   landing: {
-    kicker: "Invite only",
+    kicker: "Invite only · Play chips",
     title: "Did they cover?",
     lede: "Bet the spread against your friends. Everyone starts with the same stack of chips. Most chips at the end of the season wins.",
     signIn: "Sign in with Google",
     open: "Open Covered",
-    steps: [
-      { n: "1", title: "Get an invite", body: "A friend sends you a league link. That is the only way in." },
-      { n: "2", title: "Pick sides", body: "Take a team against the spread before kickoff. Your line is locked the moment you bet." },
-      { n: "3", title: "Win chips", body: "Cover and you double your bet. Miss and you lose it. Land on the number and you get it back." },
+    inviteNote: "Got an invite link? Open it, then sign in.",
+    /** The sample league beside the title. Made up, and labelled as such. */
+    table: {
+      label: "A league, mid season",
+      example: "Example",
+      rows: [
+        { name: "Jordan Reyes", profit: 2350, form: ["won", "won", "won", "won", "won"], badge: { leader: true, streak: 6 } },
+        { name: "Sam Okafor", profit: 1475, form: ["won", "won", "won", "won", "won"], badge: { leader: false, streak: 10 } },
+        { name: "Riley Chen", profit: 600, form: ["lost", "won", "won", "won", "won"], badge: { leader: false, streak: 4 } },
+        { name: "Alex Moreno", profit: 150, form: ["lost", "won", "push", "won", "won"], badge: { leader: false, streak: 3 } },
+        { name: "Casey Patel", profit: -825, form: ["lost", "won", "lost", "lost", "won"], badge: { leader: false, streak: 1 } },
+      ],
+    },
+    /** One bet from pick to payout, on a made up final. */
+    example: {
+      title: "One bet, start to finish",
+      intro: "This is the real board, slip and ticket, on an example game.",
+      game: {
+        id: "example",
+        slate: "cfp-2026",
+        kickoff: "2027-01-01T20:00:00Z",
+        round: "Example game",
+        venue: null,
+        network: null,
+        away: { id: "2483", short: "Oregon", name: "Oregon Ducks", abbr: "ORE", logo: "/covered/logos/2483.png", color: "154733", rank: null },
+        home: { id: "194", short: "Ohio State", name: "Ohio State Buckeyes", abbr: "OSU", logo: "/covered/logos/194.png", color: "ba0c2f", rank: null },
+        homeLine: -6.5,
+      },
+      final: { home: 31, away: 21 },
+      stake: 200,
+      steps: [
+        { n: "1", title: "Pick a side", body: "Every open game shows the spread and each team's chance to win. Tap Bet before kickoff." },
+        { n: "2", title: "Lock it", body: "Stack your chips. Your line is locked the moment you bet, and you can take it back until kickoff." },
+        { n: "3", title: "Did they cover?", body: "Ohio State won by 10, more than the 6.5 they gave. The ticket pays twice the stake." },
+      ],
+    },
+    badges: {
+      title: "Earn your chips",
+      intro: "Badges come from your settled bets. Nobody hands them out, and a miss takes a streak away.",
+      items: [
+        { key: "warm", name: "Warm", rule: "Cover 3 games in a row." },
+        { key: "hot", name: "Hot", rule: "Cover 5 in a row." },
+        { key: "fire", name: "On fire", rule: "Cover 10 in a row. It burns brighter the longer it runs." },
+        { key: "leader", name: "Chip leader", rule: "Alone in first and up on the season. Gold is kept for this one." },
+      ],
+    },
+    rules: [
+      { title: "Spreads only, even money", body: "Cover and you double your bet. Miss and you lose it. Land on the number and you get it back." },
+      { title: "One stack each", body: "A league starts everyone on 1,000, 5,000 or 10,000 chips, with one rebuy. Standings rank by profit, so a rebuy lifts no one." },
+      { title: "Picks stay secret", body: "Nobody sees anyone else's bets on a game until it kicks off." },
     ],
-    leagues: "Leagues",
-    leaguesTitle: "Your friends, one stack each",
-    leaguesBody: "A league starts everyone on 1,000, 5,000 or 10,000 chips. Standings rank by profit, so a rebuy lifts no one.",
+    sports: "On the board",
+    finalTitle: "Bring your group chat.",
+    finalBody: "Start a league, send the link, and settle every argument in chips.",
     playMoney: "Chips are play money. Nothing here costs or pays real money.",
     denied: "Covered is invite only. Ask a friend in a league for their invite link, then sign in from it.",
     signInFailed: "That sign in did not go through. Try again.",
     notSetUp: "Sign in is not switched on yet.",
+    upNext: "Next on the board",
   },
 
   nav: {
