@@ -2,18 +2,19 @@ import Link from "next/link";
 import { covered as copy } from "@/content/covered";
 import { chips, signedChips } from "@/lib/covered/lines";
 import { findSlate, SPORTS } from "@/lib/covered/slates";
-import { betStats, breakdown, filterBets, netSeries, type BetFilter, type Pick, type Stats } from "@/lib/covered/stats";
+import { betStats, breakdown, filterBets, netSeries, newestFirst, runningNet, type BetFilter, type Pick, type Stats } from "@/lib/covered/stats";
 import type { BetStatus } from "@/lib/covered/types";
 import { isAdminEmail } from "@/lib/covered/server/db";
 import { myBets } from "@/lib/covered/server/store";
 import { CoveredChrome } from "@/components/covered/CoveredChrome";
 import { BetStub } from "@/components/covered/BetStub";
+import { BetLog } from "@/components/covered/BetLog";
 import { Sparkline } from "@/components/covered/Sparkline";
 import { requireProfile } from "../session";
 
 export const dynamic = "force-dynamic";
 
-type Query = { league?: string; sport?: string; pick?: string; result?: string };
+type Query = { league?: string; sport?: string; pick?: string; result?: string; view?: string };
 
 const PICKS: Pick[] = ["fav", "dog"];
 const RESULTS: BetStatus[] = ["won", "lost", "push", "open"];
@@ -44,8 +45,12 @@ export default async function MyBetsPage({ searchParams }: { searchParams: Promi
   const active = Object.values(filter).some(Boolean);
   const sizes = new Set(shown.map((b) => b.startingChips));
 
-  const href = (change: Partial<BetFilter>) => {
-    const next = { ...filter, ...change };
+  const view: "log" | "tickets" = query.view === "tickets" ? "tickets" : "log";
+  const running = runningNet(shown);
+  const note = (b: (typeof all)[number]) => (leagues.length > 1 ? `${b.leagueName} · ${findSlate(b.slate)?.short ?? ""}` : undefined);
+
+  const href = (change: Partial<BetFilter> & { view?: string }) => {
+    const next = { ...filter, view: view === "log" ? undefined : view, ...change };
     const qs = new URLSearchParams(Object.entries(next).filter((e): e is [string, string] => Boolean(e[1])));
     return qs.size ? `/covered/bets?${qs}` : "/covered/bets";
   };
@@ -86,7 +91,7 @@ export default async function MyBetsPage({ searchParams }: { searchParams: Promi
             </div>
           ))}
           {active && (
-            <Link href="/covered/bets" className="cv-label inline-block pt-1 underline hover:text-[var(--cv-text)]" scroll={false}>
+            <Link href={href({ league: undefined, sport: undefined, pick: undefined, result: undefined })} className="cv-label inline-block pt-1 underline hover:text-[var(--cv-text)]" scroll={false}>
               {f.clear}
             </Link>
           )}
@@ -132,19 +137,26 @@ export default async function MyBetsPage({ searchParams }: { searchParams: Promi
         )}
 
         <section className="mt-8">
-          <h2 className="cv-label">{t.list(shown.filter((b) => b.status !== "void").length)}</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="cv-label">{t.list(shown.filter((b) => b.status !== "void").length)}</h2>
+            <div className="flex gap-1.5">
+              {(["log", "tickets"] as const).map((v) => (
+                <Link key={v} href={href({ view: v === "log" ? undefined : v })} aria-current={view === v ? "true" : undefined} className="cv-filter" scroll={false}>
+                  {t.views[v]}
+                </Link>
+              ))}
+            </div>
+          </div>
           {shown.length === 0 ? (
             <p className="cv-tile mt-3 p-4 text-sm text-[var(--cv-dim)]">{active ? t.emptyFiltered : t.empty}</p>
+          ) : view === "log" ? (
+            <div className="mt-3">
+              <BetLog rows={newestFirst(shown).map((b) => ({ ...b, note: note(b), running: running.get(b.id) }))} />
+            </div>
           ) : (
             <ul className="mt-3 space-y-3">
               {shown.map((b) => (
-                <BetStub
-                  key={b.id}
-                  bet={b}
-                  game={b.game}
-                  startingChips={b.startingChips}
-                  note={leagues.length > 1 ? `${b.leagueName} · ${findSlate(b.slate)?.short ?? ""}` : undefined}
-                />
+                <BetStub key={b.id} bet={b} game={b.game} startingChips={b.startingChips} note={note(b)} />
               ))}
             </ul>
           )}

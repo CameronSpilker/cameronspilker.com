@@ -89,6 +89,11 @@ export function betStats(bets: StatBet[]): Stats {
   };
 }
 
+/** Newest first, in exactly the reverse of the order running totals are counted in. */
+export function newestFirst<T extends StatBet>(bets: T[]): T[] {
+  return [...bets].sort((a, b) => byKickoff(b, a));
+}
+
 /** Running net after each settled bet, in the order the games were played. */
 export function netSeries(bets: StatBet[]): { value: number; delta: number }[] {
   let total = 0;
@@ -107,4 +112,19 @@ export function breakdown<T extends StatBet>(bets: T[], key: (b: T) => string): 
   const groups = new Map<string, T[]>();
   for (const b of bets) groups.set(key(b), [...(groups.get(key(b)) ?? []), b]);
   return [...groups].map(([k, g]) => ({ key: k, stats: betStats(g) })).sort((a, b) => b.stats.net - a.stats.net || a.key.localeCompare(b.key));
+}
+
+/**
+ * Your running net after each settled bet, by bet id, counted in the order
+ * the games were played. Open and refunded bets have no entry: they have not
+ * moved the total.
+ */
+export function runningNet(bets: StatBet[]): Map<string, number> {
+  const out = new Map<string, number>();
+  let total = 0;
+  for (const b of bets.filter(counted).sort(byKickoff)) {
+    total += netOf(b);
+    out.set(b.id, total);
+  }
+  return out;
 }

@@ -233,7 +233,8 @@ lands without a reload.
 `/covered/bets` is My bets: every bet a player has made in every league,
 with lifetime stats (net, record, win rate, return, best and worst) and
 filters for league, sport, favourite or underdog, and result. Filters live in
-the query string. The maths is `src/lib/covered/stats.ts`, pure and tested;
+the query string. Its default view is a log, one row per pick, tinted green for
+a win and red for a loss, with a running total; Tickets shows the stubs instead. The maths is `src/lib/covered/stats.ts`, pure and tested;
 each slate names its sport (`SPORTS` in `slates.ts`), so a new sport is one
 line there.
 

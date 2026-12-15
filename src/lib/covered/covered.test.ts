@@ -253,7 +253,7 @@ test("form and streaks", async () => {
 
 /* Lifetime stats --------------------------------------------------------- */
 
-import { betStats, breakdown, filterBets, netSeries, pickOf, type StatBet } from "./stats.ts";
+import { betStats, breakdown, filterBets, netSeries, newestFirst, pickOf, runningNet, type StatBet } from "./stats.ts";
 
 const sb = (over: Partial<StatBet>): StatBet => ({
   id: over.id ?? "x",
@@ -322,4 +322,19 @@ test("a breakdown has a row per league, best first, adding up to the whole", () 
   const rows = breakdown(ledger, (b) => b.leagueCode);
   assert.deepEqual(rows.map((r) => r.key), ["b", "a"]);
   assert.equal(rows.reduce((n, r) => n + r.stats.net, 0), betStats(ledger).net);
+});
+
+test("the log's running total follows kickoff order and skips open and refunded bets", () => {
+  const run = runningNet(ledger);
+  assert.deepEqual([...run.entries()], [["1", 100], ["2", 50], ["3", 50], ["4", 300]]);
+  assert.equal(run.has("5"), false);
+  assert.equal(run.has("6"), false);
+});
+
+test("read newest first, the running total steps back to the first bet without a jump", () => {
+  const tie = [sb({ id: "b", kickoff: "2026-12-19T00:00:00Z", paid: 0, status: "lost" }), sb({ id: "a", kickoff: "2026-12-19T00:00:00Z" }), sb({ id: "c", kickoff: "2026-12-20T00:00:00Z" })];
+  const run = runningNet(tie);
+  const totals = newestFirst(tie).map((b) => run.get(b.id)!);
+  const nets = newestFirst(tie).map((b) => (b.paid ?? 0) - b.stake);
+  for (let i = 0; i < totals.length - 1; i++) assert.equal(totals[i] - nets[i], totals[i + 1], "each total is the one below it plus this bet");
 });

@@ -250,6 +250,13 @@ export const covered = {
     emptyFiltered: "No bets match these filters.",
     mixed: "Chips add up across leagues of different sizes, so Return is the fairer comparison.",
     allTime: "Lifetime stats",
+    views: { log: "Log", tickets: "Tickets" },
+    log: {
+      vs: "vs",
+      stake: (n: string) => `${n} on`,
+      total: (n: string) => `total ${n}`,
+      pays: (n: string) => `pays ${n}`,
+    },
   },
 
   bets: {
