@@ -534,3 +534,41 @@ test("league badges give each player a streak, a tier and the crown", () => {
   assert.deepEqual(badges.get("a"), { streak: 1, tier: null, leader: true });
   assert.deepEqual(badges.get("b"), { streak: 5, tier: "hot", leader: false });
 });
+
+// Win chance from the spread ----------------------------------------------
+
+import { normalCdf, winChance } from "./chance.ts";
+
+test("the normal curve is right at the points that matter", () => {
+  assert.ok(Math.abs(normalCdf(0) - 0.5) < 1e-7);
+  assert.ok(Math.abs(normalCdf(1) - 0.8413447) < 1e-6);
+  assert.ok(Math.abs(normalCdf(-1.96) - 0.0249979) < 1e-6);
+});
+
+test("a pick'em is even and the minus side is the favourite", () => {
+  assert.deepEqual(winChance(0, "nfl"), { home: 50, away: 50, favourite: null });
+  const texas = winChance(-7.5, "cfb");
+  assert.equal(texas.favourite, "home");
+  assert.ok(texas.home > 65 && texas.home < 72, `got ${texas.home}`);
+  assert.equal(texas.home + texas.away, 100);
+  const road = winChance(1.5, "nfl");
+  assert.equal(road.favourite, "away");
+  assert.ok(road.away > 50 && road.away < 56);
+});
+
+test("bigger spreads mean bigger chances, the same either way round", () => {
+  let last = 50;
+  for (const line of [-1, -3, -7, -10, -14, -21]) {
+    const c = winChance(line, "nfl").home;
+    assert.ok(c > last, `${line}: ${c} after ${last}`);
+    last = c;
+    assert.equal(winChance(-line, "nfl").away, c);
+  }
+});
+
+test("basketball spreads mean more than football ones, and chances stay between 1 and 99", () => {
+  assert.ok(winChance(-7, "cbb").home > winChance(-7, "nfl").home);
+  assert.equal(winChance(-60, "cbb").home, 99);
+  assert.equal(winChance(60, "cbb").home, 1);
+  assert.equal(winChance(-7, "unknown").home, winChance(-7, "nfl").home);
+});

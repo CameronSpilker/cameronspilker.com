@@ -84,7 +84,10 @@ export default async function CoveredHome() {
 
             <Section title={t.makePicks} count={toPick.length} more={{ href: `/covered/l/${primary.code}`, label: t.allGames }}>
               {toPick.length > 0 ? (
-                <PickList league={primary.code} games={toPick.slice(0, 4)} now={now} />
+                <>
+                  <PickList league={primary.code} games={toPick.slice(0, 4)} now={now} />
+                  <p className="mt-2 text-xs text-[var(--cv-dim)]">{copy.game.chanceNote}</p>
+                </>
               ) : (
                 <p className="cv-tile p-4 text-sm text-[var(--cv-dim)]">{open.length > 0 ? t.allPicked : t.noOpenGames}</p>
               )}

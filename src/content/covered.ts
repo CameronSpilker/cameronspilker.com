@@ -178,6 +178,11 @@ export const covered = {
     tickets: (n: number) =>
       n === 0 ? "No tickets in yet" : `${n === 1 ? "1 ticket" : `${n} tickets`} in · picks show at kickoff`,
     toWin: "to win",
+    favToWin: (team: string) => `${team} to win`,
+    even: "Even",
+    chanceLabel: (away: string, awayPct: number, home: string, homePct: number) =>
+      `Chance to win, estimated from the spread: ${away} ${awayPct}%, ${home} ${homePct}%`,
+    chanceNote: "Chances to win are estimated from each spread, not taken from a book.",
     lineFrom: "Line from DraftKings via ESPN",
     manualLine: "Line set by hand",
   },
