@@ -136,3 +136,15 @@ begin
     execute 'revoke all on all tables in schema covered from anon, authenticated';
   end if;
 end $$;
+
+-- The site connects as its own role rather than as postgres. In production
+-- that is gift_app, which bypasses row level security and is the same login
+-- the gift list uses. It needs plain table rights here and nothing more.
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'gift_app') then
+    execute 'grant usage on schema covered to gift_app';
+    execute 'grant select, insert, update, delete on all tables in schema covered to gift_app';
+    execute 'alter default privileges in schema covered grant select, insert, update, delete on tables to gift_app';
+  end if;
+end $$;

@@ -65,9 +65,9 @@ export default async function CoveredLanding({ searchParams }: { searchParams: P
         <section className="cv-panel mt-4 flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
           <ChipMark size={44} />
           <div>
-            <p className="cv-label">{t.now}</p>
-            <p className="text-lg font-bold">{t.nowSlate}</p>
-            <p className="text-sm text-[var(--cv-dim)]">{t.nowBody}</p>
+            <p className="cv-label">{t.leagues}</p>
+            <p className="text-lg font-bold">{t.leaguesTitle}</p>
+            <p className="text-sm text-[var(--cv-dim)]">{t.leaguesBody}</p>
           </div>
         </section>
 
