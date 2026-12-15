@@ -206,7 +206,15 @@ these the landing page says sign in is not switched on.
 It is built for a phone first. On a phone a league is three tabs behind a bar
 at the bottom (games, standings, your bets) and the bet slip is a bottom
 sheet; from the `lg` breakpoint up the tabs become games beside a sidebar.
-Check a change at 390 pixels wide before checking it on a desktop.
+Check a change at 390 pixels wide before checking it on a desktop, and at 320
+for overflow.
+
+Anything you press looks like a button, not text: each half of a ticket has a
+gold Bet button (`.cv-bet`), close is a round ✕ (`.cv-icon-btn`), and take back,
+undo and clear are bordered pills. The slip fits a phone without scrolling: its
+middle can scroll on the smallest screens, but the Lock it button sits in a
+footer that never does. Text wraps rather than being cut off with an ellipsis,
+except where a line has an abbreviation to fall back on.
 
 The look is a card table: green felt, cream ticket stubs (`.cv-panel`), Archivo
 set wide for numbers and IBM Plex Mono for labels, all in `covered.css`. A

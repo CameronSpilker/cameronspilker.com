@@ -66,7 +66,7 @@ export default async function LeaguePage({
       <main className="mx-auto w-full max-w-5xl px-4 pt-3 pb-28 sm:px-6 sm:pt-6 lg:pb-12">
         <section>
           <div className="mb-2 flex items-center justify-between gap-3">
-            <p className="cv-label min-w-0 truncate">
+            <p className="cv-label min-w-0 leading-snug">
               {league.name} · {findSlate(league.slate)?.short}
             </p>
             <InviteButton path={`/covered/join/${league.inviteCode}`} />

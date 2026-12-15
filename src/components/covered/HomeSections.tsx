@@ -21,7 +21,7 @@ export function PickList({ league, games, now }: { league: string; games: Game[]
       {games.map((g) => (
         <li key={g.id} className="cv-panel overflow-hidden">
           <div className="flex items-center justify-between gap-2 px-3.5 pt-2.5">
-            <span className="cv-label truncate">
+            <span className="cv-label min-w-0 leading-snug">
               <LocalTime iso={g.kickoff} />
               {g.network ? ` · ${g.network}` : ""}
             </span>

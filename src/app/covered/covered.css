@@ -235,6 +235,62 @@
     color: var(--cv-ink);
   }
 
+  /*
+   * The button on each half of a ticket that opens the slip. Gold with a hard
+   * bottom edge like the main button, so it reads as something to press.
+   */
+  .cv-bet {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    width: 100%;
+    min-height: 2.5rem;
+    border-radius: 9999px;
+    padding: 0.45rem 0.75rem;
+    font-weight: 800;
+    font-stretch: 112%;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    background-color: var(--cv-gold);
+    color: var(--cv-ink);
+    box-shadow: 0 -3px 0 rgba(0, 0, 0, 0.22) inset;
+    transition: filter 120ms ease, transform 120ms ease;
+  }
+  button:hover .cv-bet {
+    filter: brightness(1.06);
+  }
+  button:active .cv-bet {
+    transform: translateY(1px);
+    box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.22) inset;
+  }
+  .cv-bet[data-more="true"] {
+    background-color: transparent;
+    color: var(--cv-text);
+    border: 2px solid var(--cv-gold-solid);
+    box-shadow: none;
+  }
+
+  /* A round button with one symbol in it, for close. Bordered, so it looks pressable. */
+  .cv-icon-btn {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    border: 2px solid var(--cv-line);
+    background-color: var(--cv-glass);
+    color: var(--cv-text);
+    transition: border-color 120ms ease, transform 120ms ease;
+  }
+  .cv-icon-btn:hover {
+    border-color: var(--cv-dim);
+  }
+  .cv-icon-btn:active {
+    transform: scale(0.95);
+  }
+
   /* A side of a matchup you can pick, tinted with the team's own colour. */
   .cv-side {
     position: relative;
