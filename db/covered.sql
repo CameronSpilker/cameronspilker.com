@@ -122,6 +122,83 @@ create table if not exists covered.sync_state (
   ran_at  timestamptz not null default 'epoch'
 );
 
+-- Every chip that moves, one row each, never changed or deleted. A member's
+-- balance is always the sum of their rows here, so this is the record to
+-- report from and to check balances against (covered.ledger_check, below).
+--   join      the starting chips, when someone makes or joins a league
+--   rebuy     the one rebuy
+--   stake     chips put on a bet (negative)
+--   take_back a bet taken back before kickoff (its stake returned)
+--   payout    a bet settled: twice the stake, the stake, or 0 for a loss
+-- A taken back bet is deleted from covered.bets, so bet_id has no foreign key
+-- and detail keeps what the bet was.
+create table if not exists covered.ledger (
+  id             bigint generated always as identity primary key,
+  league_id      uuid not null references covered.leagues (id) on delete cascade,
+  user_id        uuid not null references covered.users (id) on delete cascade,
+  kind           text not null check (kind in ('join', 'rebuy', 'stake', 'take_back', 'payout')),
+  -- Signed: what this row did to the balance.
+  amount         integer not null,
+  -- The balance just after. Null only on rows backfilled from older data.
+  balance_after  integer,
+  bet_id         uuid,
+  game_id        text,
+  -- side, line and stake for a bet; result and final score for a payout.
+  detail         jsonb not null default '{}',
+  at             timestamptz not null default now()
+);
+create index if not exists ledger_member on covered.ledger (league_id, user_id, at);
+create index if not exists ledger_bet on covered.ledger (bet_id) where bet_id is not null;
+
+-- Who changed a game by hand on /covered/admin, and what it was before.
+create table if not exists covered.admin_log (
+  id        bigint generated always as identity primary key,
+  user_id   uuid references covered.users (id) on delete set null,
+  email     text not null,
+  game_id   text not null,
+  action    text not null check (action in ('set_line', 'clear_line', 'set_result', 'void', 'clear_result')),
+  before    jsonb not null,
+  after     jsonb not null,
+  at        timestamptz not null default now()
+);
+create index if not exists admin_log_game on covered.admin_log (game_id, at);
+
+-- Rows from before the ledger existed, written once. Bets taken back before
+-- then were deleted and cannot be recovered; they netted to zero anyway.
+insert into covered.ledger (league_id, user_id, kind, amount, at, detail)
+select m.league_id, m.user_id, 'join', l.starting_chips, m.joined_at, '{"backfilled": true}'
+from covered.members m join covered.leagues l on l.id = m.league_id
+where not exists (select 1 from covered.ledger x where x.league_id = m.league_id and x.user_id = m.user_id and x.kind = 'join');
+
+-- When a rebuy happened was never kept, so these carry the backfill's time.
+insert into covered.ledger (league_id, user_id, kind, amount, detail)
+select m.league_id, m.user_id, 'rebuy', l.starting_chips, '{"backfilled": true, "time_unknown": true}'
+from covered.members m join covered.leagues l on l.id = m.league_id
+where m.rebuys > 0
+  and not exists (select 1 from covered.ledger x where x.league_id = m.league_id and x.user_id = m.user_id and x.kind = 'rebuy');
+
+insert into covered.ledger (league_id, user_id, kind, amount, bet_id, game_id, at, detail)
+select b.league_id, b.user_id, 'stake', -b.stake, b.id, b.game_id, b.placed_at,
+       jsonb_build_object('side', b.side, 'line', b.line, 'stake', b.stake, 'backfilled', true)
+from covered.bets b
+where not exists (select 1 from covered.ledger x where x.bet_id = b.id and x.kind = 'stake');
+
+insert into covered.ledger (league_id, user_id, kind, amount, bet_id, game_id, at, detail)
+select b.league_id, b.user_id, 'payout', b.paid, b.id, b.game_id, b.settled_at,
+       jsonb_build_object('result', b.status, 'stake', b.stake, 'backfilled', true)
+from covered.bets b
+where b.status <> 'open' and b.paid is not null and b.settled_at is not null
+  and not exists (select 1 from covered.ledger x where x.bet_id = b.id and x.kind = 'payout');
+
+-- One row per member whose balance does not match their ledger. Should be
+-- empty: select * from covered.ledger_check;
+create or replace view covered.ledger_check as
+select m.league_id, m.user_id, m.balance, coalesce(sum(x.amount), 0)::int as ledger_total
+from covered.members m
+left join covered.ledger x on x.league_id = m.league_id and x.user_id = m.user_id
+group by m.league_id, m.user_id, m.balance
+having m.balance <> coalesce(sum(x.amount), 0);
+
 alter table covered.users enable row level security;
 alter table covered.sessions enable row level security;
 alter table covered.leagues enable row level security;
@@ -129,6 +206,8 @@ alter table covered.members enable row level security;
 alter table covered.games enable row level security;
 alter table covered.bets enable row level security;
 alter table covered.sync_state enable row level security;
+alter table covered.ledger enable row level security;
+alter table covered.admin_log enable row level security;
 
 do $$
 begin
@@ -149,5 +228,9 @@ begin
     execute 'grant usage on schema covered to covered_app';
     execute 'grant select, insert, update, delete on all tables in schema covered to covered_app';
     execute 'alter default privileges in schema covered grant select, insert, update, delete on tables to covered_app';
+    -- The two records are append only, even for the site.
+    execute 'revoke update, delete on covered.ledger, covered.admin_log from covered_app';
+    execute 'revoke insert, update, delete on covered.ledger_check from covered_app';
+    execute 'grant select on covered.ledger_check to covered_app';
   end if;
 end $$;

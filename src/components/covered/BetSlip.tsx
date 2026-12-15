@@ -12,6 +12,7 @@ import { LocalTime } from "./LocalTime";
 import { Countdown } from "./Countdown";
 import { Chip3D, ChipStack, chipLabel } from "./Chips";
 import { teamHex } from "./BetStub";
+import { ArrowUp, Check, Cross, Undo } from "./Icons";
 
 const SPAN = 21;
 
@@ -175,7 +176,7 @@ export function BetSlip({
                         </span>
                         <span className="cv-wide block text-lg leading-tight opacity-80">{formatLine(sideLine(homeLine, sd))}</span>
                       </span>
-                      {side === sd && <Check />}
+                      {side === sd && <Check size={20} />}
                     </button>
                   );
                 })}
@@ -187,7 +188,7 @@ export function BetSlip({
                 // Same height as the strip, so picking a team does not make the slip jump.
                 <p className="cv-num mt-3 grid h-[4.25rem] place-items-center rounded-lg border-2 border-dashed border-[var(--cv-line)] px-3 text-center text-sm font-bold text-[var(--cv-dim)]">
                   <span>
-                    <span aria-hidden="true">↑</span> {s.pickSide}
+                    <ArrowUp size={14} /> {s.pickSide}
                   </span>
                 </p>
               )}
@@ -209,7 +210,7 @@ export function BetSlip({
                 <span className="flex shrink-0 flex-col gap-1.5">
                   {taps && taps.length > 0 && (
                     <button onClick={undo} className="cv-btn-ghost min-h-9 px-3 py-1 text-[0.8125rem]">
-                      <span aria-hidden="true">↩</span> {s.undo}
+                      <Undo size={13} /> {s.undo}
                     </button>
                   )}
                   <button
@@ -259,14 +260,6 @@ export function BetSlip({
   );
 }
 
-function Check() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
-      <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 /**
  * Every final margin from the away team by 21 to the home team by 21, split
  * at the line into the part where this bet wins and the part where it loses.
@@ -277,12 +270,12 @@ function MarginStrip({ game, homeLine, side, line }: { game: Game; homeLine: num
   const pct = cut * 100;
   const lose = (
     <span className="cv-num flex items-center justify-center gap-1 truncate text-xs font-bold">
-      ✕ {s.youLose.toUpperCase()}
+      <Cross size={11} /> {s.youLose.toUpperCase()}
     </span>
   );
   const win = (
     <span className="cv-num flex items-center justify-center gap-1 truncate text-xs font-bold">
-      ✓ {s.youWin.toUpperCase()}
+      <Check size={11} /> {s.youWin.toUpperCase()}
     </span>
   );
   const ticks = [-7, 0, 7];
@@ -344,7 +337,9 @@ function Outcomes({ stake, balance }: { stake: number; balance: number }) {
     <div className="mt-3 grid grid-cols-2 gap-2">
       <div className="rounded-xl border-2 border-[var(--cv-loss-solid)] bg-[color-mix(in_srgb,var(--cv-loss-solid)_8%,transparent)] px-3 py-2">
         <p className="flex items-baseline justify-between gap-2">
-          <span className="cv-label text-[var(--cv-loss)]">✕ {s.miss}</span>
+          <span className="cv-label text-[var(--cv-loss)]">
+            <Cross size={11} /> {s.miss}
+          </span>
           <span className="cv-wide cv-down text-xl leading-tight">{stake > 0 ? `−${chips(stake)}` : "0"}</span>
         </p>
         <Bar parts={[{ w: left / max, c: "#cdbf9c" }]} />
@@ -352,7 +347,9 @@ function Outcomes({ stake, balance }: { stake: number; balance: number }) {
       </div>
       <div className="rounded-xl border-2 border-[var(--cv-win-solid)] bg-[color-mix(in_srgb,var(--cv-win-solid)_8%,transparent)] px-3 py-2">
         <p className="flex items-baseline justify-between gap-2">
-          <span className="cv-label text-[var(--cv-win)]">✓ {s.coverShort}</span>
+          <span className="cv-label text-[var(--cv-win)]">
+            <Check size={11} /> {s.coverShort}
+          </span>
           <span className="cv-wide cv-up text-xl leading-tight">{stake > 0 ? `+${chips(stake)}` : "0"}</span>
         </p>
         <Bar

@@ -10,6 +10,7 @@ import { leagueBadgeMap } from "@/lib/covered/server/view";
 import { BetStub, BetSummary } from "@/components/covered/BetStub";
 import { Chip3D } from "@/components/covered/Chips";
 import { requireProfile } from "../../../../session";
+import { ArrowLeft } from "@/components/covered/Icons";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
       <CoveredChrome user={user} admin={isAdminEmail(user.email)} />
       <main className="mx-auto w-full max-w-2xl px-4 py-4 sm:px-6 sm:py-10">
         <Link href={`/covered/l/${league.code}`} className="cv-label hover:text-[var(--cv-text)]">
-          ← {t.back(league.name)}
+          <ArrowLeft size={11} /> {t.back(league.name)}
         </Link>
         <div className="mt-5 flex items-center gap-7">
           <span className="rounded-full p-[3px] ring-2 ring-[var(--cv-gold)]">

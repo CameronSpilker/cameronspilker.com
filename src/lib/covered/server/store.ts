@@ -4,6 +4,7 @@
  * Nothing here trusts its caller about membership: each league read takes the
  * signed in user's id and returns nothing unless they belong.
  */
+import type postgres from "postgres";
 import { randomCode } from "../../gifts/ids.ts";
 import { canRebuy } from "../rules.ts";
 import { sideLine } from "../lines.ts";
@@ -11,6 +12,7 @@ import { findSlate } from "../slates.ts";
 import { localLogo } from "../logos.ts";
 import type { BetStatus, Game, GameState, Side, Team } from "../types.ts";
 import { db } from "./db.ts";
+import { logAdmin, record, type AdminAction } from "./ledger.ts";
 
 export class CoveredError extends Error {
   constructor(
@@ -111,6 +113,7 @@ export async function createLeague(userId: string, name: string, slate: string, 
       values (${randomCode(8)}, ${randomCode(12)}, ${name}, ${slate}, ${startingChips}, ${userId})
       returning id, code`;
     await tx`insert into covered.members (league_id, user_id, balance) values (${rows[0].id}, ${userId}, ${startingChips})`;
+    await record(tx, { leagueId: rows[0].id, userId, kind: "join", amount: startingChips });
     return rows[0].code;
   });
 }
@@ -140,9 +143,13 @@ export async function isMember(leagueId: string, userId: string): Promise<boolea
 export async function joinLeague(inviteCode: string, userId: string): Promise<string> {
   const league = await leagueByInvite(inviteCode);
   if (!league) throw new CoveredError("not_found");
-  await db()`
-    insert into covered.members (league_id, user_id, balance) values (${league.id}, ${userId}, ${league.startingChips})
-    on conflict do nothing`;
+  await db().begin(async (tx) => {
+    const added = await tx`
+      insert into covered.members (league_id, user_id, balance) values (${league.id}, ${userId}, ${league.startingChips})
+      on conflict do nothing returning 1`;
+    // Following the invite link again is not a second join.
+    if (added.length) await record(tx, { leagueId: league.id, userId, kind: "join", amount: league.startingChips });
+  });
   return league.code;
 }
 
@@ -216,6 +223,7 @@ export async function rebuy(leagueId: string, userId: string): Promise<void> {
     if (!canRebuy({ balance: m.balance, inPlay: open[0].n, rebuys: m.rebuys })) throw new CoveredError("no_rebuy");
     await tx`update covered.members set balance = balance + ${m.starting}, rebuys = rebuys + 1
              where league_id = ${leagueId} and user_id = ${userId}`;
+    await record(tx, { leagueId, userId, kind: "rebuy", amount: m.starting });
   });
 }
 
@@ -388,11 +396,22 @@ export async function placeBet(input: {
     const line = sideLine(game.homeLine!, input.side);
     if (line !== input.line) throw new CoveredError("line_moved", line);
     if (input.stake > m[0].balance) throw new CoveredError("too_big");
-    await tx`insert into covered.bets (league_id, user_id, game_id, side, line, stake)
-             values (${input.leagueId}, ${input.userId}, ${input.gameId}, ${input.side}, ${line}, ${input.stake})`;
+    const bet = await tx<{ id: string }[]>`
+      insert into covered.bets (league_id, user_id, game_id, side, line, stake)
+      values (${input.leagueId}, ${input.userId}, ${input.gameId}, ${input.side}, ${line}, ${input.stake})
+      returning id`;
     const after = await tx<{ balance: number }[]>`
       update covered.members set balance = balance - ${input.stake}
       where league_id = ${input.leagueId} and user_id = ${input.userId} returning balance`;
+    await record(tx, {
+      leagueId: input.leagueId,
+      userId: input.userId,
+      kind: "stake",
+      amount: -input.stake,
+      betId: bet[0].id,
+      gameId: input.gameId,
+      detail: { side: input.side, line, stake: input.stake },
+    });
     return { balance: after[0].balance };
   });
 }
@@ -401,29 +420,66 @@ export async function placeBet(input: {
 export async function cancelBet(leagueId: string, userId: string, betId: string): Promise<void> {
   await db().begin(async (tx) => {
     await tx`select 1 from covered.members where league_id = ${leagueId} and user_id = ${userId} for update`;
-    const rows = await tx<{ stake: number }[]>`
+    const rows = await tx<{ stake: number; game_id: string; side: Side; line: number; placed_at: Date }[]>`
       delete from covered.bets b using covered.games g
       where b.id = ${betId} and b.league_id = ${leagueId} and b.user_id = ${userId} and b.status = 'open'
         and g.id = b.game_id and g.state = 'pre' and g.kickoff > now()
-      returning b.stake`;
-    if (!rows[0]) throw new CoveredError("closed");
-    await tx`update covered.members set balance = balance + ${rows[0].stake}
+      returning b.stake, b.game_id, b.side, b.line, b.placed_at`;
+    const bet = rows[0];
+    if (!bet) throw new CoveredError("closed");
+    await tx`update covered.members set balance = balance + ${bet.stake}
              where league_id = ${leagueId} and user_id = ${userId}`;
+    // The bet row is gone, so the ledger keeps what it was.
+    await record(tx, {
+      leagueId,
+      userId,
+      kind: "take_back",
+      amount: bet.stake,
+      betId,
+      gameId: bet.game_id,
+      detail: { side: bet.side, line: Number(bet.line), stake: bet.stake, placedAt: bet.placed_at.toISOString() },
+    });
   });
 }
 
 /* Admin ------------------------------------------------------------------ */
 
-export async function setManualLine(gameId: string, homeLine: number | null): Promise<void> {
-  if (homeLine === null) await db()`update covered.games set line_manual = false where id = ${gameId}`;
-  else await db()`update covered.games set home_line = ${homeLine}, line_manual = true where id = ${gameId}`;
+/** The admin making a change by hand, for covered.admin_log. */
+export type Admin = { id: string; email: string };
+
+type GameSnapshot = { home_line: number | null; line_manual: boolean; state: GameState; home_score: number | null; away_score: number | null; result_manual: boolean };
+
+async function changeGame(admin: Admin, gameId: string, action: AdminAction, change: (tx: postgres.TransactionSql) => Promise<unknown>): Promise<void> {
+  await db().begin(async (tx) => {
+    const snap = () => tx<GameSnapshot[]>`
+      select home_line, line_manual, state, home_score, away_score, result_manual
+      from covered.games where id = ${gameId} for update`;
+    const before = await snap();
+    if (!before[0]) return;
+    await change(tx);
+    const after = await snap();
+    await logAdmin(tx, { userId: admin.id, email: admin.email, gameId, action, before: before[0], after: after[0] });
+  });
 }
 
-export async function setManualResult(gameId: string, result: { home: number; away: number } | "void" | null): Promise<void> {
-  const sql = db();
-  if (result === null) await sql`update covered.games set result_manual = false where id = ${gameId}`;
-  else if (result === "void") await sql`update covered.games set state = 'void', result_manual = true where id = ${gameId}`;
+export async function setManualLine(admin: Admin, gameId: string, homeLine: number | null): Promise<void> {
+  if (homeLine === null)
+    await changeGame(admin, gameId, "clear_line", (tx) => tx`update covered.games set line_manual = false where id = ${gameId}`);
   else
-    await sql`update covered.games set state = 'post', home_score = ${result.home}, away_score = ${result.away}, result_manual = true
-              where id = ${gameId}`;
+    await changeGame(admin, gameId, "set_line", (tx) => tx`update covered.games set home_line = ${homeLine}, line_manual = true where id = ${gameId}`);
+}
+
+export async function setManualResult(admin: Admin, gameId: string, result: { home: number; away: number } | "void" | null): Promise<void> {
+  if (result === null)
+    await changeGame(admin, gameId, "clear_result", (tx) => tx`update covered.games set result_manual = false where id = ${gameId}`);
+  else if (result === "void")
+    await changeGame(admin, gameId, "void", (tx) => tx`update covered.games set state = 'void', result_manual = true where id = ${gameId}`);
+  else
+    await changeGame(
+      admin,
+      gameId,
+      "set_result",
+      (tx) => tx`update covered.games set state = 'post', home_score = ${result.home}, away_score = ${result.away}, result_manual = true
+                 where id = ${gameId}`,
+    );
 }

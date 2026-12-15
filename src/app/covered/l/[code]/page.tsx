@@ -21,6 +21,7 @@ import { BadgeKey } from "@/components/covered/Badges";
 import { LeagueTabs, type Tab } from "@/components/covered/LeagueTabs";
 import { rebuyAction } from "../../actions";
 import { requireProfile } from "../../session";
+import { ArrowRight } from "@/components/covered/Icons";
 
 export const dynamic = "force-dynamic";
 
@@ -140,7 +141,7 @@ export default async function LeaguePage({
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="cv-label">{t.yourBets}</h2>
                   <Link href={`/covered/bets?league=${league.code}`} className="cv-label hover:text-[var(--cv-text)]">
-                    {copy.myBets.allTime} →
+                    {copy.myBets.allTime} <ArrowRight size={11} />
                   </Link>
                 </div>
                 <BetSummary bets={v.myBets} />

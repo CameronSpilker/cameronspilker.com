@@ -14,6 +14,7 @@ import { BetStub } from "@/components/covered/BetStub";
 import { LatestFinals, PickList } from "@/components/covered/HomeSections";
 import { Standings } from "@/components/covered/Standings";
 import { requireProfile } from "../session";
+import { ArrowRight } from "@/components/covered/Icons";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +66,9 @@ export default async function CoveredHome() {
               <span className="min-w-0 leading-snug">
                 {primary.name} · {findSlate(primary.slate)?.short}
               </span>
-              <span className="shrink-0">{t.openLeague} →</span>
+              <span className="shrink-0">
+                {t.openLeague} <ArrowRight size={11} />
+              </span>
             </Link>
             <div className="mt-2">
               <LeagueHero
@@ -176,7 +179,7 @@ function Section({
         </h2>
         {more && (
           <Link href={more.href} className="cv-label shrink-0 hover:text-[var(--cv-text)]">
-            {more.label} →
+            {more.label} <ArrowRight size={11} />
           </Link>
         )}
       </div>
