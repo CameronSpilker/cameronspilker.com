@@ -209,8 +209,9 @@ sheet; from the `lg` breakpoint up the tabs become games beside a sidebar.
 Check a change at 390 pixels wide before checking it on a desktop, and at 320
 for overflow.
 
-Anything you press looks like a button, not text: each half of a ticket has a
-gold Bet button (`.cv-bet`), close is a round ✕ (`.cv-icon-btn`), and take back,
+Anything you press looks like a button, not text: each open game has one gold
+Bet button (`.cv-bet`), which opens the slip with no team picked so the team is
+chosen there; close is a round ✕ (`.cv-icon-btn`), and take back,
 undo and clear are bordered pills. The slip fits a phone without scrolling: its
 middle can scroll on the smallest screens, but the Lock it button sits in a
 footer that never does. Text wraps rather than being cut off with an ellipsis,
@@ -231,8 +232,8 @@ it is exactly the chips that were tapped (`tappedStack`). A column past eight
 chips is drawn at eight with its count beside it.
 
 The home screen is the dashboard for your first league: stack and trend, games
-you have not picked (each side links to `/covered/l/<code>?bet=<game>&side=`,
-which opens the slip), bets riding, standings and the latest finals. League
+you have not picked (each Bet links to `/covered/l/<code>?bet=<game>`, which
+opens the slip; an added `&side=home|away` picks the team too), bets riding, standings and the latest finals. League
 numbers come from `server/view.ts` so home and the league page agree. Both pages
 refresh themselves (`LiveRefresh`, every 90 seconds, 30 while a game is live,
 and on returning to the tab), and each refresh syncs and settles, so a final

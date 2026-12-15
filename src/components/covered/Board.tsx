@@ -30,8 +30,8 @@ export type BoardBet = {
 type BoardGame = Game & { lineManual: boolean };
 
 /**
- * Every game in the slate as a ticket, grouped by round. Tap either half of a
- * ticket to open the bet slip on that side. Your own picks sit on the stub;
+ * Every game in the slate as a ticket, grouped by round. One Bet button under
+ * each open ticket opens the slip, where you pick the team. Your own picks sit on the stub;
  * everyone else's show as a split bar once the game kicks off, and only as a
  * count before then.
  */
@@ -55,12 +55,12 @@ export function Board({
   startingChips: number;
   /** Server time, so open or closed reads the same on both sides of hydration. */
   now: number;
-  /** Open the slip on this game and side straight away (a link from the home screen). */
-  initialPick?: { gameId: string; side: Side };
+  /** Open the slip on this game straight away (a link from the home screen), with a team already picked if it names one. */
+  initialPick?: { gameId: string; side: Side | null };
   /** For a long slate, the days the board covers, said above it. */
   span?: { back: number; ahead: number };
 }) {
-  const [slip, setSlip] = useState<{ game: Game; side: Side } | null>(() => {
+  const [slip, setSlip] = useState<{ game: Game; side: Side | null } | null>(() => {
     const g = initialPick && games.find((x) => x.id === initialPick.gameId);
     const open = g && g.home && g.away && g.state === "pre" && g.homeLine !== null && Date.parse(g.kickoff) > now;
     return open && balance > 0 ? { game: g, side: initialPick.side } : null;
@@ -100,7 +100,7 @@ export function Board({
                 startingChips={startingChips}
                 now={now}
                 canBet={balance > 0}
-                onPick={(side) => setSlip({ game: g, side })}
+                onBet={() => setSlip({ game: g, side: null })}
               />
             ))}
           </div>
@@ -129,7 +129,7 @@ function GameTicket({
   startingChips,
   now,
   canBet,
-  onPick,
+  onBet,
 }: {
   league: string;
   game: BoardGame;
@@ -138,7 +138,7 @@ function GameTicket({
   startingChips: number;
   now: number;
   canBet: boolean;
-  onPick: (side: Side) => void;
+  onBet: () => void;
 }) {
   const t = copy.game;
   const ready = game.home !== null && game.away !== null;
@@ -207,24 +207,17 @@ function GameTicket({
             const other = scored ? (sd === "home" ? game.awayScore : game.homeScore) : null;
             const lost = game.state === "post" && score !== null && other !== null && score < other;
             const picked = mine.some((b) => b.side === sd && b.status !== "void");
-            const betting = open && canBet;
-            const body = (
-              <Half team={team} side={sd} line={line} score={score} lost={lost} picked={picked} betting={betting} />
-            );
-            return betting ? (
-              <button
-                key={sd}
-                onClick={() => onPick(sd)}
-                className="block h-full text-left"
-                aria-label={`${team.short} ${line === null ? "" : formatLine(line)}`}
-              >
-                {body}
-              </button>
-            ) : (
-              <div key={sd}>{body}</div>
-            );
+            return <Half key={sd} team={team} side={sd} line={line} score={score} lost={lost} picked={picked} />;
           })}
         </div>
+
+        {open && canBet && (
+          <div className="px-3.5 pb-3.5">
+            <button onClick={onBet} className="cv-bet min-h-12 text-base" data-more={mine.some((b) => b.status !== "void")}>
+              {mine.some((b) => b.status !== "void") ? t.betMore : t.bet}
+            </button>
+          </div>
+        )}
 
         {showPicks && (
           <div className="px-4 pt-1 pb-3.5">
@@ -276,9 +269,9 @@ function GameTicket({
 }
 
 /**
- * One half of a ticket: the team's colour across the top, its name, and, while
- * betting is open, a Bet button. Long names wrap to a second line rather than
- * being cut off.
+ * One half of a ticket: the team's colour across the top with its line or
+ * score, then its name. Long names wrap to a second line rather than being cut
+ * off.
  */
 function Half({
   team,
@@ -287,7 +280,6 @@ function Half({
   score,
   lost,
   picked,
-  betting,
 }: {
   team: Team;
   side: Side;
@@ -295,7 +287,6 @@ function Half({
   score: number | null;
   lost: boolean;
   picked: boolean;
-  betting: boolean;
 }) {
   const home = side === "home";
   const hex = teamHex(team);
@@ -315,17 +306,10 @@ function Half({
           <span className="cv-pill bg-[var(--cv-cream)] text-[0.875rem] text-[var(--cv-ink)]">{formatLine(line)}</span>
         ) : null}
       </div>
-      <p className={`cv-wide line-clamp-2 px-3.5 pt-2.5 text-base leading-tight break-words uppercase sm:text-lg ${lost ? "opacity-55" : ""}`}>
+      <p className={`cv-wide line-clamp-2 px-3.5 pt-2.5 pb-3 text-base leading-tight break-words uppercase sm:text-lg ${lost ? "opacity-55" : ""}`}>
         {team.short}
         {team.rank && <span className="cv-num ml-1.5 align-middle text-xs font-normal normal-case text-[var(--cv-dim)]">#{team.rank}</span>}
       </p>
-      <div className="mt-auto px-3 pt-2.5 pb-3">
-        {betting && line !== null && (
-          <span className="cv-bet" data-more={picked}>
-            {picked ? copy.game.betMore : copy.game.bet(formatLine(line))}
-          </span>
-        )}
-      </div>
     </div>
   );
 }

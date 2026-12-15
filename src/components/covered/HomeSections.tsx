@@ -11,9 +11,9 @@ import { BetAmount, teamHex } from "./BetStub";
 type MyBet = { id: string; gameId: string; side: "home" | "away"; line: number; stake: number; status: "open" | "won" | "lost" | "push" | "void"; paid: number | null };
 
 /**
- * Games still open that you have not picked yet, soonest first. Each side is
- * a link straight into the bet slip for that side, so making a pick from the
- * home screen is one tap.
+ * Games still open that you have not picked yet, soonest first. Each shows
+ * both teams and their lines, and one Bet button that opens the slip for the
+ * game, where you pick the team.
  */
 export function PickList({ league, games, now }: { league: string; games: Game[]; now: number }) {
   return (
@@ -27,15 +27,14 @@ export function PickList({ league, games, now }: { league: string; games: Game[]
             </span>
             <Countdown iso={g.kickoff} now={now} className="cv-pill shrink-0 bg-[var(--cv-loss-solid)] text-white" />
           </div>
-          <div className="mt-2 grid grid-cols-2 gap-2 px-2.5 pb-2.5">
+          <div className="mt-2 grid grid-cols-2 gap-2 px-2.5">
             {(["away", "home"] as const).map((sd) => {
               const t = g[sd]!;
               const line = sideLine(g.homeLine ?? 0, sd);
               return (
-                <Link
+                <div
                   key={sd}
-                  href={`/covered/l/${league}?bet=${g.id}&side=${sd}`}
-                  className={`flex items-center gap-2 rounded-xl border-t-[5px] bg-[var(--cv-panel-2)] p-2.5 hover:brightness-95 active:translate-y-px ${sd === "home" ? "flex-row-reverse text-right" : ""}`}
+                  className={`flex items-center gap-2 rounded-xl border-t-[5px] bg-[var(--cv-panel-2)] p-2.5 ${sd === "home" ? "flex-row-reverse text-right" : ""}`}
                   style={{ borderTopColor: teamHex(t) }}
                 >
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white">
@@ -45,9 +44,14 @@ export function PickList({ league, games, now }: { league: string; games: Game[]
                     <span className="cv-wide block truncate text-sm uppercase">{t.abbr || t.short}</span>
                     <span className="cv-num block text-sm font-bold">{formatLine(line)}</span>
                   </span>
-                </Link>
+                </div>
               );
             })}
+          </div>
+          <div className="px-2.5 pt-2 pb-2.5">
+            <Link href={`/covered/l/${league}?bet=${g.id}`} className="cv-bet min-h-11 text-base">
+              {copy.game.bet}
+            </Link>
           </div>
         </li>
       ))}

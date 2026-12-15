@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * A league. `?tab=standings` or `?tab=bets` opens on that tab, and
- * `?bet=<game>&side=<home|away>` opens the bet slip, which is how the home
+ * `?bet=<game>` opens the bet slip (`&side=<home|away>` picks a team in it), which is how the home
  * screen's picks land here in one tap.
  */
 export default async function LeaguePage({
@@ -57,7 +57,7 @@ export default async function LeaguePage({
   const live = v.games.some((g) => g.state === "in");
   const tab: Tab = query.tab === "standings" || query.tab === "bets" ? query.tab : "games";
   const side: Side | null = query.side === "home" || query.side === "away" ? query.side : null;
-  const initialPick = query.bet && side ? { gameId: query.bet, side } : undefined;
+  const initialPick = query.bet ? { gameId: query.bet, side } : undefined;
 
   return (
     <>

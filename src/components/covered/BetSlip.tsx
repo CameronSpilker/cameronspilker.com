@@ -16,7 +16,8 @@ import { teamHex } from "./BetStub";
 const SPAN = 21;
 
 /**
- * The bet slip, as a sheet from the bottom on a phone. Everything about the
+ * The bet slip, as a sheet from the bottom on a phone. It opens with no team
+ * picked unless a link named one: you choose a side here. Everything about the
  * bet is drawn before it is placed: which final margins win, how big the bet
  * is as a stack of chips, and what your stack becomes either way.
  */
@@ -31,7 +32,7 @@ export function BetSlip({
 }: {
   league: string;
   game: Game;
-  side: Side;
+  side: Side | null;
   balance: number;
   startingChips: number;
   now: number;
@@ -39,7 +40,7 @@ export function BetSlip({
 }) {
   const router = useRouter();
   const s = copy.slip;
-  const [side, setSide] = useState<Side>(initialSide);
+  const [side, setSide] = useState<Side | null>(initialSide);
   const [homeLine, setHomeLine] = useState(game.homeLine ?? 0);
   const [stake, setStake] = useState(() => Math.min(balance, Math.max(1, Math.round(startingChips / 10))));
   // The chips tapped onto the slip, in order, so the stack shows exactly
@@ -61,11 +62,11 @@ export function BetSlip({
     };
   }, [onClose]);
 
-  const team = side === "home" ? game.home! : game.away!;
-  const line = sideLine(homeLine, side);
-  const rule = coverRule(team.short, line);
+  const team = side === null ? null : side === "home" ? game.home! : game.away!;
+  const line = side === null ? null : sideLine(homeLine, side);
+  const rule = team && line !== null ? coverRule(team.short, line) : null;
   const valid = Number.isInteger(stake) && stake >= 1 && stake <= balance;
-  const pick = `${team.abbr || team.short} ${formatLine(line)}`;
+  const pick = team && line !== null ? `${team.abbr || team.short} ${formatLine(line)}` : "";
   const shown = valid ? stake : 0;
   const values = slipChips(startingChips);
   const stack = taps ? tappedStack(taps, startingChips) : chipStack(shown, startingChips);
@@ -90,6 +91,7 @@ export function BetSlip({
   }
 
   function place() {
+    if (side === null || line === null) return;
     setError(null);
     start(async () => {
       const res = await placeBetAction({ league, gameId: game.id, side, line, stake });
@@ -179,8 +181,17 @@ export function BetSlip({
                 })}
               </div>
 
-              <MarginStrip game={game} homeLine={homeLine} side={side} line={line} />
-              {rule.push && <p className="text-[0.6875rem] text-[var(--cv-dim)]">{rule.push}</p>}
+              {side !== null && line !== null ? (
+                <MarginStrip game={game} homeLine={homeLine} side={side} line={line} />
+              ) : (
+                // Same height as the strip, so picking a team does not make the slip jump.
+                <p className="cv-num mt-3 grid h-[4.25rem] place-items-center rounded-lg border-2 border-dashed border-[var(--cv-line)] px-3 text-center text-sm font-bold text-[var(--cv-dim)]">
+                  <span>
+                    <span aria-hidden="true">↑</span> {s.pickSide}
+                  </span>
+                </p>
+              )}
+              {rule?.push && <p className="text-[0.6875rem] text-[var(--cv-dim)]">{rule.push}</p>}
 
               <div className="mt-3 flex items-center gap-2">
                 <label htmlFor="cv-stake" className="sr-only">
@@ -237,8 +248,8 @@ export function BetSlip({
             <div className="shrink-0 border-t border-[var(--cv-line)] px-4 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-5">
               {busted && <p className="mb-2 text-sm font-semibold text-[var(--cv-loss)]">{s.errors.too_big}</p>}
               {error && <p className="mb-2 text-sm font-semibold text-[var(--cv-loss)]">{error}</p>}
-              <button onClick={place} disabled={!valid || pending} className="cv-btn w-full py-4 text-base">
-                {pending ? s.placing : s.place(chips(shown), pick)}
+              <button onClick={place} disabled={!valid || pending || side === null} className="cv-btn w-full py-4 text-base">
+                {pending ? s.placing : side === null ? s.pickFirst : s.place(chips(shown), pick)}
               </button>
             </div>
           </>
