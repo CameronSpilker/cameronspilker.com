@@ -7,11 +7,11 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { chips, coverRule, formatLine, grade, payout, sideLine, signedChips } from "./lines.ts";
-import { readHomeLine, readScoreboard, roundName } from "./espn.ts";
+import { dayLabel, nflPlayoffRound, readEvent, readHomeLine, readScoreboard, roundName, tournamentRound } from "./espn.ts";
 import { canRebuy, checkStake, cleanStartingChips, cleanUsername, rankStandings } from "./rules.ts";
-import { SLATES } from "./slates.ts";
+import { findSlate, onBoard, openSlates, SLATES, SPORTS as SPORTS_FOR_TEST, syncDays } from "./slates.ts";
 
 test("a line reads from either side", () => {
   assert.equal(sideLine(-1.5, "home"), -1.5);
@@ -63,7 +63,7 @@ test("chips format the same everywhere", () => {
 test("the ESPN reader, against the real feed", () => {
   const json = JSON.parse(readFileSync(new URL("./espn.fixture.json", import.meta.url), "utf8"));
   const slate = SLATES[0];
-  const games = readScoreboard(json, slate.key, slate.keep);
+  const games = readScoreboard(json, slate);
   assert.equal(games.length, 2, "the Celebration Bowl is not a playoff game");
 
   const [first, quarter] = games;
@@ -337,4 +337,117 @@ test("read newest first, the running total steps back to the first bet without a
   const totals = newestFirst(tie).map((b) => run.get(b.id)!);
   const nets = newestFirst(tie).map((b) => (b.paid ?? 0) - b.stake);
   for (let i = 0; i < totals.length - 1; i++) assert.equal(totals[i] - nets[i], totals[i + 1], "each total is the one below it plus this bet");
+});
+
+/* Slates beyond the first ---------------------------------------------- */
+
+const slate = (key: string) => findSlate(key)!;
+
+/** A bare ESPN event, enough for the reader. */
+function event(o: { id?: string; date?: string; type?: number; week?: number; headline?: string; home?: string; away?: string }) {
+  const team = (id: string, side: string) => ({ homeAway: side, score: "0", team: { id, abbreviation: `T${id}`, displayName: `Team ${id}`, logo: `https://espn.example/${id}.png` } });
+  return {
+    id: o.id ?? "1",
+    date: o.date ?? "2026-12-20T18:00Z",
+    season: { type: o.type ?? 2 },
+    week: o.week ? { number: o.week } : undefined,
+    competitions: [
+      {
+        notes: o.headline ? [{ headline: o.headline }] : [],
+        competitors: [team(o.home ?? "2", "home"), team(o.away ?? "5", "away")],
+        status: { type: { state: "pre" } },
+      },
+    ],
+  };
+}
+
+test("every slate has a sport, dates in order and one way to read the feed", () => {
+  for (const s of SLATES) {
+    assert.ok(s.sport in SPORTS_FOR_TEST, `${s.key} names a sport`);
+    assert.ok(s.from <= s.to, `${s.key} runs forward`);
+    assert.ok(Boolean(s.feed) !== Boolean(s.daily), `${s.key} has a feed or a daily feed, not both`);
+  }
+  assert.equal(new Set(SLATES.map((s) => s.key)).size, SLATES.length, "keys are unique");
+});
+
+test("NFL weeks: regular season games only, by week, with the NFL logo set", () => {
+  const nfl = slate("nfl-2026");
+  const g = readEvent(event({ week: 15, home: "2", away: "99" }), nfl)!;
+  assert.equal(g.round, "Week 15");
+  // NFL team 2 is Buffalo; college team 2 is Auburn. Each comes from its own folder.
+  assert.equal(g.home?.logo, "/covered/logos/nfl/2.png");
+  assert.equal(readEvent(event({ home: "2" }), slate("cbb-2027"))?.home?.logo, "/covered/logos/2.png");
+  assert.equal(g.away?.logo, "https://espn.example/99.png", "a team the set lacks falls back to ESPN");
+  assert.equal(readEvent(event({ type: 3, headline: "AFC Wild Card Playoffs" }), nfl), null, "playoff games are the playoff slate's");
+});
+
+test("NFL playoffs: rounds named, the Pro Bowl left out", () => {
+  const po = slate("nfl-playoffs-2026");
+  assert.equal(readEvent(event({ type: 3, headline: "NFC Divisional Playoffs" }), po)?.round, "Divisional Round · NFC");
+  assert.equal(readEvent(event({ type: 3, headline: "Pro Bowl Games NFC VS AFC" }), po), null);
+  assert.equal(readEvent(event({ type: 2, week: 18 }), po), null);
+  assert.equal(nflPlayoffRound("AFC Wild Card Playoffs"), "Wild Card · AFC");
+  assert.equal(nflPlayoffRound("NFC Championship"), "Conference Championships · NFC");
+  assert.equal(nflPlayoffRound("Super Bowl LXI"), "Super Bowl LXI");
+});
+
+test("college basketball: grouped by Eastern day, conference tournaments kept, logos local", () => {
+  const cbb = slate("cbb-2027");
+  // 03:00 UTC is still the evening before in the East.
+  const late = readEvent(event({ date: "2026-12-16T03:00Z", home: "84" }), cbb)!;
+  assert.equal(late.round, "Tue, Dec 15");
+  assert.equal(late.home?.logo, "/covered/logos/84.png");
+  const conf = readEvent(event({ date: "2027-03-12T23:00Z", headline: "T. Rowe Price ACC Tournament - Quarterfinal" }), cbb)!;
+  assert.equal(conf.round, "Fri, Mar 12 · T. Rowe Price ACC Tournament Quarterfinal");
+  assert.equal(readEvent(event({ type: 3, headline: "NCAA Men's Basketball Championship - East Region - 1st Round" }), cbb), null);
+  assert.equal(dayLabel("2026-12-19T01:00:00.000Z"), "Fri, Dec 18");
+});
+
+test("the NCAA tournament: its own games, by round and region, and not the NIT", () => {
+  const ncaa = slate("ncaa-2027");
+  const h = "NCAA Men's Basketball Championship - Midwest Region - Sweet 16";
+  assert.equal(readEvent(event({ type: 3, headline: h }), ncaa)?.round, "Sweet 16 · Midwest");
+  assert.equal(readEvent(event({ type: 3, headline: "NIT - 1st Round" }), ncaa), null);
+  assert.equal(tournamentRound("NCAA Men's Basketball Championship - West Region - First Four"), "First Four · West");
+  assert.equal(tournamentRound("NCAA Men's Basketball Championship - South Region - Elite 8"), "Elite Eight · South");
+  assert.equal(tournamentRound("NCAA Men's Basketball Championship - Final Four"), "Final Four");
+  assert.equal(tournamentRound("NCAA Men's Basketball Championship - National Championship"), "National Championship");
+});
+
+test("a daily slate syncs yesterday to its window ahead, inside its dates, plus late days", () => {
+  const cbb = slate("cbb-2027");
+  // Tuesday Dec 15, noon Eastern.
+  const now = Date.parse("2026-12-15T17:00:00Z");
+  assert.deepEqual(syncDays(cbb, now), ["20261214", "20261215", "20261216", "20261217", "20261218"]);
+  assert.deepEqual(syncDays(cbb, now, ["2026-12-01"])[0], "20261201", "an unfinished game's day is read again");
+  // Late on the 15th in the East is already the 16th in UTC; still the 15th's games.
+  assert.equal(syncDays(cbb, Date.parse("2026-12-16T03:30:00Z"))[1], "20261215");
+  // Nothing before the slate starts, and the last days stop at its end.
+  assert.deepEqual(syncDays(slate("ncaa-2027"), now), []);
+  assert.deepEqual(syncDays(slate("nfl-2026"), Date.parse("2027-01-09T17:00:00Z")), ["20270108", "20270109", "20270110"]);
+});
+
+test("a long slate's board shows the days around now; a short one shows everything", () => {
+  const now = Date.parse("2026-12-15T17:00:00Z");
+  const cbb = slate("cbb-2027");
+  assert.equal(onBoard(cbb, "2026-12-14T00:00:00Z", "post", now), true);
+  assert.equal(onBoard(cbb, "2026-12-10T00:00:00Z", "post", now), false);
+  assert.equal(onBoard(cbb, "2026-12-25T00:00:00Z", "pre", now), false);
+  assert.equal(onBoard(cbb, "2026-12-10T00:00:00Z", "in", now), true, "a live game always shows");
+  assert.equal(onBoard(slate("cfp-2026"), "2026-01-01T00:00:00Z", "post", now), true);
+});
+
+test("a league can be made for a slate until its last day", () => {
+  const keys = (at: string) => openSlates(Date.parse(at)).map((s) => s.key);
+  assert.deepEqual(keys("2026-12-15T17:00:00Z"), ["nfl-2026", "cbb-2027", "cfp-2026", "nfl-playoffs-2026", "ncaa-2027"]);
+  assert.ok(!keys("2027-01-12T17:00:00Z").includes("nfl-2026"));
+  assert.deepEqual(keys("2027-04-10T17:00:00Z"), []);
+});
+
+test("all 32 NFL teams have a logo of their own", async () => {
+  const { NFL_LOGOS, nflLogo } = await import("./logos-nfl.ts");
+  assert.equal(NFL_LOGOS.size, 32);
+  for (const id of NFL_LOGOS) assert.ok(existsSync(new URL(`../../../public/covered/logos/nfl/${id}.png`, import.meta.url)), id);
+  assert.equal(nflLogo("2"), "/covered/logos/nfl/2.png");
+  assert.equal(nflLogo("252"), null, "a college id is not an NFL team");
 });

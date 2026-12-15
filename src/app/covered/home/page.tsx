@@ -62,7 +62,7 @@ export default async function CoveredHome() {
         ) : (
           <>
             <Link href={`/covered/l/${primary.code}`} className="cv-label flex items-center justify-between gap-3 hover:text-[var(--cv-text)]">
-              <span className="truncate">
+              <span className="min-w-0 leading-snug">
                 {primary.name} · {findSlate(primary.slate)?.short}
               </span>
               <span className="shrink-0">{t.openLeague} →</span>
@@ -121,10 +121,10 @@ export default async function CoveredHome() {
                       <Link href={`/covered/l/${l.code}`} className="cv-panel flex items-center gap-3 p-4">
                         <Chip3D size={34} />
                         <span className="min-w-0 flex-1">
-                          <span className="cv-label block truncate">
+                          <span className="cv-label block leading-snug">
                             {findSlate(l.slate)?.short} · {t.players(l.members)}
                           </span>
-                          <span className="cv-wide block truncate text-lg">{l.name}</span>
+                          <span className="cv-wide block text-lg leading-tight break-words">{l.name}</span>
                         </span>
                         <span className="text-right">
                           <span className="cv-wide block text-xl">{chips(l.balance)}</span>

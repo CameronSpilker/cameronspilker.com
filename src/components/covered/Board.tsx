@@ -30,8 +30,8 @@ export type BoardBet = {
 type BoardGame = Game & { lineManual: boolean };
 
 /**
- * Every game in the slate as a ticket, grouped by round. Tap either half of a
- * ticket to open the bet slip on that side. Your own picks sit on the stub;
+ * Every game in the slate as a ticket, grouped by round. One Bet button under
+ * each open ticket opens the slip, where you pick the team. Your own picks sit on the stub;
  * everyone else's show as a split bar once the game kicks off, and only as a
  * count before then.
  */
@@ -44,6 +44,7 @@ export function Board({
   startingChips,
   now,
   initialPick,
+  span,
 }: {
   league: string;
   games: BoardGame[];
@@ -54,10 +55,12 @@ export function Board({
   startingChips: number;
   /** Server time, so open or closed reads the same on both sides of hydration. */
   now: number;
-  /** Open the slip on this game and side straight away (a link from the home screen). */
-  initialPick?: { gameId: string; side: Side };
+  /** Open the slip on this game straight away (a link from the home screen), with a team already picked if it names one. */
+  initialPick?: { gameId: string; side: Side | null };
+  /** For a long slate, the days the board covers, said above it. */
+  span?: { back: number; ahead: number };
 }) {
-  const [slip, setSlip] = useState<{ game: Game; side: Side } | null>(() => {
+  const [slip, setSlip] = useState<{ game: Game; side: Side | null } | null>(() => {
     const g = initialPick && games.find((x) => x.id === initialPick.gameId);
     const open = g && g.home && g.away && g.state === "pre" && g.homeLine !== null && Date.parse(g.kickoff) > now;
     return open && balance > 0 ? { game: g, side: initialPick.side } : null;
@@ -78,6 +81,8 @@ export function Board({
 
   return (
     <div className="space-y-8">
+      {span && <p className="text-sm text-[var(--cv-dim)]">{copy.game.window(span.back, span.ahead)}</p>}
+      {rounds.length === 0 && <p className="cv-panel p-5 text-sm text-[var(--cv-dim)]">{copy.game.none}</p>}
       {rounds.map((r) => (
         <section key={r.name}>
           <h3 className="cv-label mb-3 flex items-center gap-3">
@@ -95,7 +100,7 @@ export function Board({
                 startingChips={startingChips}
                 now={now}
                 canBet={balance > 0}
-                onPick={(side) => setSlip({ game: g, side })}
+                onBet={() => setSlip({ game: g, side: null })}
               />
             ))}
           </div>
@@ -124,7 +129,7 @@ function GameTicket({
   startingChips,
   now,
   canBet,
-  onPick,
+  onBet,
 }: {
   league: string;
   game: BoardGame;
@@ -133,7 +138,7 @@ function GameTicket({
   startingChips: number;
   now: number;
   canBet: boolean;
-  onPick: (side: Side) => void;
+  onBet: () => void;
 }) {
   const t = copy.game;
   const ready = game.home !== null && game.away !== null;
@@ -161,7 +166,7 @@ function GameTicket({
 
   const meta = (
     <div className="mb-2 flex items-center justify-between gap-2 px-1">
-      <span className="cv-label truncate">
+      <span className="cv-label min-w-0 leading-snug">
         <LocalTime iso={game.kickoff} />
         {game.network ? ` · ${game.network}` : ""}
         {bowl ? ` · ${bowl}` : ""}
@@ -178,7 +183,7 @@ function GameTicket({
           {(["away", "home"] as const).map((sd, i) => (
             <span key={sd} className={`flex min-w-0 items-center gap-2 ${i === 1 ? "col-start-3 flex-row-reverse text-right" : ""}`}>
               <TeamLogo team={game[sd]} size={30} />
-              <span className="cv-wide truncate text-sm uppercase">{game[sd]?.short ?? t.tbd}</span>
+              <span className="cv-wide min-w-0 text-sm leading-tight break-words uppercase">{game[sd]?.short ?? t.tbd}</span>
             </span>
           ))}
           <span className="cv-num col-start-2 row-start-1 text-xs text-[var(--cv-dim)]">{copy.home.at}</span>
@@ -202,32 +207,24 @@ function GameTicket({
             const other = scored ? (sd === "home" ? game.awayScore : game.homeScore) : null;
             const lost = game.state === "post" && score !== null && other !== null && score < other;
             const picked = mine.some((b) => b.side === sd && b.status !== "void");
-            const body = (
-              <Half team={team} side={sd} line={line} score={score} lost={lost} picked={picked} />
-            );
-            return open && canBet ? (
-              <button
-                key={sd}
-                onClick={() => onPick(sd)}
-                className="block text-left transition-[filter] hover:brightness-[1.03] active:brightness-95"
-                aria-label={`${team.short} ${line === null ? "" : formatLine(line)}`}
-              >
-                {body}
-              </button>
-            ) : (
-              <div key={sd}>{body}</div>
-            );
+            return <Half key={sd} team={team} side={sd} line={line} score={score} lost={lost} picked={picked} />;
           })}
         </div>
 
-        {(showPicks || (open && canBet && mine.length === 0)) && (
+        {open && canBet && (
+          <div className="px-3.5 pb-3.5">
+            <button onClick={onBet} className="cv-bet min-h-12 text-base" data-more={mine.some((b) => b.status !== "void")}>
+              {mine.some((b) => b.status !== "void") ? t.betMore : t.bet}
+            </button>
+          </div>
+        )}
+
+        {showPicks && (
           <div className="px-4 pt-1 pb-3.5">
-            {showPicks && kicked ? (
+            {kicked ? (
               <Picks game={game} bets={everyone} split={split} />
-            ) : showPicks ? (
-              <p className="cv-label normal-case tracking-normal">{t.tickets(tickets)}</p>
             ) : (
-              <p className="cv-label normal-case tracking-normal">{t.pickHint}</p>
+              <p className="cv-label normal-case tracking-normal">{t.tickets(tickets)}</p>
             )}
           </div>
         )}
@@ -253,10 +250,12 @@ function GameTicket({
                     <BetAmount bet={b} />
                   </span>
                   {b.status === "open" && open && (
-                    <form action={cancelBetAction} className="w-full text-right">
+                    <form action={cancelBetAction} className="flex w-full justify-end">
                       <input type="hidden" name="league" value={league} />
                       <input type="hidden" name="bet" value={b.id} />
-                      <button className="cv-label underline-offset-4 hover:text-[var(--cv-text)] hover:underline">{copy.bets.takeBack}</button>
+                      <button className="cv-btn-ghost min-h-10 border-2 py-1.5 text-[0.8125rem]">
+                        <span aria-hidden="true">↩</span> {copy.bets.takeBack}
+                      </button>
                     </form>
                   )}
                 </li>
@@ -269,7 +268,11 @@ function GameTicket({
   );
 }
 
-/** One half of a ticket: the team's colour washing in from its corner. */
+/**
+ * One half of a ticket: the team's colour across the top with its line or
+ * score, then its name. Long names wrap to a second line rather than being cut
+ * off.
+ */
 function Half({
   team,
   side,
@@ -288,7 +291,7 @@ function Half({
   const home = side === "home";
   const hex = teamHex(team);
   return (
-    <div className={`relative h-full ${home ? "text-right" : ""}`}>
+    <div className={`relative flex h-full flex-col ${home ? "text-right" : ""}`}>
       {picked && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-[3px] ring-[var(--cv-gold)] ring-inset" />}
       <div
         className={`flex h-[4.25rem] items-center justify-between gap-2 px-3.5 ${home ? "flex-row-reverse" : ""}`}
@@ -303,9 +306,9 @@ function Half({
           <span className="cv-pill bg-[var(--cv-cream)] text-[0.875rem] text-[var(--cv-ink)]">{formatLine(line)}</span>
         ) : null}
       </div>
-      <p className={`cv-wide truncate px-3.5 pt-2.5 text-lg leading-tight uppercase ${lost ? "opacity-55" : ""}`}>{team.short}</p>
-      <p className="cv-num mt-0.5 px-3.5 pb-3 text-xs text-[var(--cv-dim)]">
-        {team.rank ? `#${team.rank}` : " "}
+      <p className={`cv-wide line-clamp-2 px-3.5 pt-2.5 pb-3 text-base leading-tight break-words uppercase sm:text-lg ${lost ? "opacity-55" : ""}`}>
+        {team.short}
+        {team.rank && <span className="cv-num ml-1.5 align-middle text-xs font-normal normal-case text-[var(--cv-dim)]">#{team.rank}</span>}
       </p>
     </div>
   );

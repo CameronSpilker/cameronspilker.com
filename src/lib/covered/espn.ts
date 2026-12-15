@@ -7,7 +7,9 @@
  * hand when the feed is wrong.
  */
 import type { Game, GameState, Team } from "./types.ts";
+import type { FeedEvent, Slate } from "./slates.ts";
 import { localLogo } from "./logos.ts";
+import { nflLogo } from "./logos-nfl.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Json = any;
@@ -25,7 +27,7 @@ function str(v: unknown): string | null {
   return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
 }
 
-function readTeam(c: Json): Team | null {
+function readTeam(c: Json, logos: Slate["logos"]): Team | null {
   const t = c?.team;
   const id = str(t?.id);
   // Bracket slots not yet filled come through as id -1 or -2, named TBD.
@@ -36,8 +38,9 @@ function readTeam(c: Json): Team | null {
     short: str(t.shortDisplayName) ?? str(t.location) ?? str(t.abbreviation) ?? "TBD",
     name: str(t.displayName) ?? str(t.shortDisplayName) ?? "TBD",
     abbr: str(t.abbreviation) ?? "",
-    // This site's own copy first, so a logo never waits on ESPN's image host.
-    logo: localLogo(id) ?? str(t.logo) ?? str(t.logos?.[0]?.href),
+    // This site's own copy from the slate's set first, so a logo never waits
+    // on ESPN's image host; ESPN's only for a team the set does not have yet.
+    logo: (logos === "nfl" ? nflLogo(id) : localLogo(id)) ?? str(t.logo) ?? str(t.logos?.[0]?.href),
     color: /^[0-9a-f]{6}$/i.test(t.color ?? "") ? t.color.toLowerCase() : null,
     // ESPN ranks unranked teams 99.
     rank: rank && rank >= 1 && rank <= 25 ? rank : null,
@@ -73,27 +76,35 @@ function readState(status: Json): GameState {
   return "pre";
 }
 
-export function readEvent(event: Json, slate: string, keep: (headline: string) => boolean): Game | null {
+/** The parts of a slate the reader needs. */
+export type SlateReader = Pick<Slate, "key" | "keep" | "round" | "logos">;
+
+export function readEvent(event: Json, slate: SlateReader): Game | null {
   const comp = event?.competitions?.[0];
   if (!comp) return null;
-  const headline = str(comp.notes?.[0]?.headline) ?? "";
-  if (!keep(headline)) return null;
   const id = str(event.id);
   const kickoff = str(event.date) ?? str(comp.date);
   if (!id || !kickoff || Number.isNaN(Date.parse(kickoff))) return null;
+  const info: FeedEvent = {
+    headline: str(comp.notes?.[0]?.headline) ?? "",
+    seasonType: num(event.season?.type),
+    week: num(event.week?.number),
+    kickoff: new Date(kickoff).toISOString(),
+  };
+  if (!slate.keep(info)) return null;
 
   const homeC = comp.competitors?.find((c: Json) => c?.homeAway === "home");
   const awayC = comp.competitors?.find((c: Json) => c?.homeAway === "away");
-  const home = readTeam(homeC);
-  const away = readTeam(awayC);
+  const home = readTeam(homeC, slate.logos);
+  const away = readTeam(awayC, slate.logos);
   const state = readState(comp.status ?? event.status);
   const scored = state === "in" || state === "post";
 
   return {
     id,
-    slate,
-    kickoff: new Date(kickoff).toISOString(),
-    round: roundName(headline),
+    slate: slate.key,
+    kickoff: info.kickoff,
+    round: slate.round(info),
     venue: str(comp.venue?.fullName),
     network: str(comp.broadcasts?.[0]?.names?.[0]),
     home,
@@ -105,9 +116,9 @@ export function readEvent(event: Json, slate: string, keep: (headline: string) =
   };
 }
 
-export function readScoreboard(json: Json, slate: string, keep: (headline: string) => boolean): Game[] {
+export function readScoreboard(json: Json, slate: SlateReader): Game[] {
   const events: Json[] = Array.isArray(json?.events) ? json.events : [];
-  return events.map((e) => readEvent(e, slate, keep)).filter((g): g is Game => g !== null);
+  return events.map((e) => readEvent(e, slate)).filter((g): g is Game => g !== null);
 }
 
 /**
@@ -127,6 +138,44 @@ export function roundName(headline: string): string {
           : h || headline;
   const bowl = /(Fiesta|Cotton|Peach|Rose|Orange|Sugar) Bowl/i.exec(h)?.[0];
   return bowl ? `${round} · ${bowl}` : round;
+}
+
+/** "Tue, Dec 15", the Eastern day of a kickoff. Long slates group their board by it. */
+export function dayLabel(kickoff: string): string {
+  return new Date(kickoff).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" });
+}
+
+/** "AFC Wild Card Playoffs" to "Wild Card · AFC"; "Super Bowl LXI" stays whole. */
+export function nflPlayoffRound(headline: string): string {
+  if (/super bowl/i.test(headline)) return headline.trim() || "Super Bowl";
+  const conf = /\b(AFC|NFC)\b/.exec(headline)?.[1];
+  const round = /wild card/i.test(headline)
+    ? "Wild Card"
+    : /divisional/i.test(headline)
+      ? "Divisional Round"
+      : /championship/i.test(headline)
+        ? "Conference Championships"
+        : headline || "Playoffs";
+  return conf ? `${round} · ${conf}` : round;
+}
+
+/**
+ * "NCAA Men's Basketball Championship - East Region - 1st Round" to
+ * "First Round · East". The Final Four and the final have no region.
+ */
+export function tournamentRound(headline: string): string {
+  const rounds: [RegExp, string][] = [
+    [/first four/i, "First Four"],
+    [/1st round/i, "First Round"],
+    [/2nd round/i, "Second Round"],
+    [/sweet 16/i, "Sweet 16"],
+    [/elite 8/i, "Elite Eight"],
+    [/final four/i, "Final Four"],
+    [/national championship/i, "National Championship"],
+  ];
+  const round = rounds.find(([re]) => re.test(headline))?.[1] ?? (headline.replace(/^NCAA Men's Basketball Championship\s*-?\s*/i, "") || "Tournament");
+  const region = /(\w+) Region/i.exec(headline)?.[1];
+  return region ? `${round} · ${region}` : round;
 }
 
 /** Teams for the favourite team picker, from ESPN's team list. */

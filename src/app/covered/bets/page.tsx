@@ -98,12 +98,13 @@ export default async function MyBetsPage({ searchParams }: { searchParams: Promi
         </nav>
 
         <section className="mt-6">
-          <div className="flex items-end justify-between gap-3">
+          {/* On the narrowest phones the pills drop under the number instead of pushing off the side. */}
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="cv-label">{t.net}</p>
-              <p className={`cv-wide text-[3.25rem] leading-none ${tone(stats.net)}`}>{stats.net === 0 ? "0" : signedChips(stats.net)}</p>
+              <p className={`cv-wide text-[2.75rem] leading-none min-[380px]:text-[3.25rem] ${tone(stats.net)}`}>{stats.net === 0 ? "0" : signedChips(stats.net)}</p>
             </div>
-            <div className="flex flex-col items-end gap-1.5">
+            <div className="flex flex-wrap items-end gap-1.5 min-[380px]:flex-col">
               <span className="cv-pill">
                 {t.recordLabel} {t.record(stats.wins, stats.losses, stats.pushes)}
               </span>

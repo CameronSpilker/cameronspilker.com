@@ -61,7 +61,7 @@ export function LeagueHero({
         {streak && streak.n >= 2 && (
           <span className={`cv-pill ${streak.kind === "won" ? "cv-up" : "cv-down"}`}>{t.streak(streak.kind === "won", streak.n)}</span>
         )}
-        {spark.length === 0 && <span className="cv-pill font-medium text-[var(--cv-dim)]">{t.sparkEmpty}</span>}
+        {spark.length === 0 && <span className="cv-pill font-medium whitespace-normal text-[var(--cv-dim)]">{t.sparkEmpty}</span>}
       </div>
     </div>
   );

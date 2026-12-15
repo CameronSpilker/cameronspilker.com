@@ -7,7 +7,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { safeNext } from "@/lib/covered/server/auth";
-import { freshen, settleFinished, syncSlate } from "@/lib/covered/server/sync";
+import { freshen, settleFinished, syncAll } from "@/lib/covered/server/sync";
 import {
   CoveredError,
   cancelBet,
@@ -21,7 +21,7 @@ import {
   setManualResult,
 } from "@/lib/covered/server/store";
 import { checkStake, cleanStartingChips, cleanText, cleanUsername } from "@/lib/covered/rules";
-import { DEFAULT_SLATE, findSlate } from "@/lib/covered/slates";
+import { openSlates, SLATES } from "@/lib/covered/slates";
 import { localLogo } from "@/lib/covered/logos";
 import { requireAdmin, requireProfile, requireUser } from "./session";
 
@@ -73,7 +73,8 @@ export async function createLeagueAction(_prev: FormState, form: FormData): Prom
   if (!name) return { error: "name" };
   const chips = cleanStartingChips(form.get("chips"));
   if (!chips) return { error: "chips" };
-  const slate = findSlate(String(form.get("slate") ?? DEFAULT_SLATE))?.key ?? DEFAULT_SLATE;
+  const slate = openSlates(Date.now()).find((s) => s.key === String(form.get("slate") ?? ""))?.key;
+  if (!slate) return { error: "slate" };
   const code = await createLeague(user.id, name, slate, chips);
   redirect(`/covered/l/${code}`);
 }
@@ -150,7 +151,7 @@ export async function cancelBetAction(form: FormData): Promise<void> {
 
 export async function syncAction(): Promise<FormState> {
   await requireAdmin();
-  const { games, settled } = await syncSlate(DEFAULT_SLATE);
+  const { games, settled } = await syncAll();
   revalidatePath("/covered", "layout");
   return { ok: true, games, settled };
 }
@@ -180,6 +181,6 @@ export async function adminResultAction(form: FormData): Promise<void> {
     }
   }
   // Settle what a manual result just made final, without waiting for a sync.
-  await settleFinished(DEFAULT_SLATE);
+  for (const slate of SLATES) await settleFinished(slate.key);
   revalidatePath("/covered", "layout");
 }

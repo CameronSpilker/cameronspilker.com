@@ -26,17 +26,28 @@ if (!lab) {
 const logoDir = join(lab, "dashboard", "static", "logos");
 const manifest = JSON.parse(readFileSync(join(logoDir, "manifest.json"), "utf8"));
 
-const res = await fetch("https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams?limit=1000");
-if (!res.ok) throw new Error(`ESPN answered ${res.status}`);
-const espn = (await res.json()).sports[0].leagues[0].teams.map((t) => t.team);
+// ESPN gives a school the same id in every sport, so football and basketball
+// share one file per school. Basketball adds the schools without a team.
+const espn = new Map();
+for (const sport of ["football/college-football", "basketball/mens-college-basketball"]) {
+  const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${sport}/teams?limit=1000`);
+  if (!res.ok) throw new Error(`ESPN answered ${res.status}`);
+  for (const { team } of (await res.json()).sports[0].leagues[0].teams) espn.set(String(team.id), team);
+}
 
 const norm = (s) => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
 const byName = new Map(Object.entries(manifest).map(([id, v]) => [norm(v.team_name), id]));
+// Where ESPN and the lab name a school differently, ESPN's name first.
+const ALIASES = { "LSU New Orleans Privateers": "New Orleans Privateers", "St. Thomas Tommies": "St. Thomas-Minnesota Tommies" };
+for (const [espnName, labName] of Object.entries(ALIASES)) {
+  const id = byName.get(norm(labName));
+  if (id) byName.set(norm(espnName), id);
+}
 
 const out = join("public", "covered", "logos");
 mkdirSync(out, { recursive: true });
 const ids = [];
-for (const team of espn) {
+for (const team of espn.values()) {
   const labId = byName.get(norm(team.displayName));
   if (!labId) continue;
   copyFileSync(join(logoDir, `${labId}.png`), join(out, `${team.id}.png`));

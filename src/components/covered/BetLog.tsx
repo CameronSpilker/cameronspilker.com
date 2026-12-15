@@ -67,7 +67,7 @@ export function BetLog({ rows }: { rows: LogRow[] }) {
                   {score && ` · ${score}`}
                 </span>
               </p>
-              <p className="cv-num mt-1 truncate text-[0.6875rem] text-[var(--cv-dim)]">
+              <p className="cv-num mt-1 text-[0.6875rem] leading-snug text-[var(--cv-dim)]">
                 {day.format(new Date(r.game.kickoff))} · {t.stake(chips(r.stake))}
                 {r.note && ` · ${r.note}`}
               </p>

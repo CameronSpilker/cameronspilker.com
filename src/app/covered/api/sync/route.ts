@@ -9,6 +9,13 @@ export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response(null, { status: 401 });
   const results = [];
-  for (const slate of SLATES) results.push({ slate: slate.key, ...(await syncSlate(slate.key)) });
+  // One slate's feed failing does not stop the others.
+  for (const slate of SLATES) {
+    try {
+      results.push({ slate: slate.key, ...(await syncSlate(slate.key)) });
+    } catch (error) {
+      results.push({ slate: slate.key, error: String(error) });
+    }
+  }
   return Response.json({ results });
 }

@@ -206,7 +206,16 @@ these the landing page says sign in is not switched on.
 It is built for a phone first. On a phone a league is three tabs behind a bar
 at the bottom (games, standings, your bets) and the bet slip is a bottom
 sheet; from the `lg` breakpoint up the tabs become games beside a sidebar.
-Check a change at 390 pixels wide before checking it on a desktop.
+Check a change at 390 pixels wide before checking it on a desktop, and at 320
+for overflow.
+
+Anything you press looks like a button, not text: each open game has one gold
+Bet button (`.cv-bet`), which opens the slip with no team picked so the team is
+chosen there; close is a round ✕ (`.cv-icon-btn`), and take back,
+undo and clear are bordered pills. The slip fits a phone without scrolling: its
+middle can scroll on the smallest screens, but the Lock it button sits in a
+footer that never does. Text wraps rather than being cut off with an ellipsis,
+except where a line has an abbreviation to fall back on.
 
 The look is a card table: green felt, cream ticket stubs (`.cv-panel`), Archivo
 set wide for numbers and IBM Plex Mono for labels, all in `covered.css`. A
@@ -223,8 +232,8 @@ it is exactly the chips that were tapped (`tappedStack`). A column past eight
 chips is drawn at eight with its count beside it.
 
 The home screen is the dashboard for your first league: stack and trend, games
-you have not picked (each side links to `/covered/l/<code>?bet=<game>&side=`,
-which opens the slip), bets riding, standings and the latest finals. League
+you have not picked (each Bet links to `/covered/l/<code>?bet=<game>`, which
+opens the slip; an added `&side=home|away` picks the team too), bets riding, standings and the latest finals. League
 numbers come from `server/view.ts` so home and the league page agree. Both pages
 refresh themselves (`LiveRefresh`, every 90 seconds, 30 while a game is live,
 and on returning to the tab), and each refresh syncs and settles, so a final
@@ -241,12 +250,31 @@ line there.
 Team logos are served from this site, at `public/covered/logos/<espn id>.png`,
 copied from the Full Data Stack Lab's mirror by
 `node scripts/import-covered-logos.mjs <lab checkout>`, which also writes
-`src/lib/covered/logos.ts`. A team without a file falls back to ESPN's logo URL,
-then to its abbreviation. Logos are a must on every game, so a new slate starts
-by checking its teams have files.
+`src/lib/covered/logos.ts`. ESPN gives a school one id in every sport, so the
+script matches both its football and its basketball team lists, and one file
+serves a school in both. A team without a file falls back to ESPN's logo URL,
+then to its abbreviation. NFL team ids clash with college ones (NFL 2 is
+Buffalo, college 2 is Auburn), so the 32 NFL logos live in their own folder,
+`public/covered/logos/nfl/<espn id>.png`, written once by
+`NODE_USE_ENV_PROXY=1 node scripts/import-nfl-logos.mjs` along with
+`src/lib/covered/logos-nfl.ts`. Each slate names its set (`logos: "college"` or
+`"nfl"`); the feed reader picks the logo once from that set and `TeamLogo` never
+looks an id up again. Run the NFL script again only when a team changes its
+logo. Logos are a must on every game, so a new slate starts by
+checking its teams have files.
 
 A new season or sport is a new slate in `src/lib/covered/slates.ts`, not a
-reset of an old one.
+reset of an old one, and a league plays exactly one slate. There are two kinds.
+A short slate (a playoff) names one `feed` for every game and shows them all. A
+long one (a regular season) names a `daily` feed, and a sync reads only
+yesterday to a few days ahead plus the days of any game still not final
+(`syncDays`), so a season of college basketball costs a handful of calls a
+minute, not thousands; its board shows the days in its `window` (`onBoard`),
+and bets on older games still find them. `linesOnly` keeps out games no book
+priced, which is most of a basketball night. The slates now are the 2026
+College Football Playoff, the NFL 2026 regular season and playoffs, men's
+college basketball 2026-27 (conference tournaments included) and the 2027 NCAA
+Tournament. A league can be made for a slate until its last day.
 
 ## Before pushing
 

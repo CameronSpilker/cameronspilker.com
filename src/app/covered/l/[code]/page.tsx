@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * A league. `?tab=standings` or `?tab=bets` opens on that tab, and
- * `?bet=<game>&side=<home|away>` opens the bet slip, which is how the home
+ * `?bet=<game>` opens the bet slip (`&side=<home|away>` picks a team in it), which is how the home
  * screen's picks land here in one tap.
  */
 export default async function LeaguePage({
@@ -47,7 +47,8 @@ export default async function LeaguePage({
   const now = renderTime();
   const gameById = new Map(v.games.map((g) => [g.id, g]));
 
-  const times = v.games.map((g) => Date.parse(g.kickoff));
+  // A slate with no games yet (a playoff not set) still draws a chart around today.
+  const times = v.games.length ? v.games.map((g) => Date.parse(g.kickoff)) : [now];
   const start = Math.min(...times) - 12 * 3600_000;
   const lastSettled = Math.max(start + 86_400_000, ...v.series.flatMap((s) => s.points.map((p) => p.t)));
   const end = Math.max(lastSettled, Math.min(now, Math.max(...times))) + 12 * 3600_000;
@@ -56,7 +57,7 @@ export default async function LeaguePage({
   const live = v.games.some((g) => g.state === "in");
   const tab: Tab = query.tab === "standings" || query.tab === "bets" ? query.tab : "games";
   const side: Side | null = query.side === "home" || query.side === "away" ? query.side : null;
-  const initialPick = query.bet && side ? { gameId: query.bet, side } : undefined;
+  const initialPick = query.bet ? { gameId: query.bet, side } : undefined;
 
   return (
     <>
@@ -65,7 +66,7 @@ export default async function LeaguePage({
       <main className="mx-auto w-full max-w-5xl px-4 pt-3 pb-28 sm:px-6 sm:pt-6 lg:pb-12">
         <section>
           <div className="mb-2 flex items-center justify-between gap-3">
-            <p className="cv-label min-w-0 truncate">
+            <p className="cv-label min-w-0 leading-snug">
               {league.name} · {findSlate(league.slate)?.short}
             </p>
             <InviteButton path={`/covered/join/${league.inviteCode}`} />
@@ -99,13 +100,14 @@ export default async function LeaguePage({
             games={
               <Board
                 league={league.code}
-                games={v.games}
+                games={v.board}
                 bets={v.boardBets}
                 tickets={Object.fromEntries(v.counts)}
                 balance={v.me.balance}
                 startingChips={league.startingChips}
                 now={now}
                 initialPick={initialPick}
+                span={findSlate(league.slate)?.window}
               />
             }
             standings={

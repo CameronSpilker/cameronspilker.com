@@ -2,6 +2,7 @@ import { rankStandings } from "../rules.ts";
 import { profitSeries } from "../series.ts";
 import { form, streak } from "../visual.ts";
 import type { BetResult } from "../types.ts";
+import { findSlate, onBoard } from "../slates.ts";
 import { games as loadGames, members as loadMembers, ticketCounts, visibleBets, type League } from "./store.ts";
 
 /**
@@ -12,7 +13,7 @@ import { games as loadGames, members as loadMembers, ticketCounts, visibleBets, 
  */
 export async function leagueView(league: League, userId: string) {
   const [games, people, bets, counts] = await Promise.all([
-    loadGames(league.slate),
+    loadGames(league.slate, league.id),
     loadMembers(league.id),
     visibleBets(league.id, userId),
     ticketCounts(league.id),
@@ -53,8 +54,13 @@ export async function leagueView(league: League, userId: string) {
   const mine = lines.get(userId) ?? [];
   const spark = mine.map((p, i) => ({ value: league.startingChips + p.profit, delta: p.profit - (i > 0 ? mine[i - 1].profit : 0) }));
 
+  const slate = findSlate(league.slate);
+  const now = Date.now();
+
   return {
     games,
+    /** The games the board shows: all of a short slate, the days around now of a long one. */
+    board: games.filter((g) => onBoard(slate, g.kickoff, g.state, now)),
     people,
     me,
     boardBets,

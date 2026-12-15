@@ -16,7 +16,8 @@ import { teamHex } from "./BetStub";
 const SPAN = 21;
 
 /**
- * The bet slip, as a sheet from the bottom on a phone. Everything about the
+ * The bet slip, as a sheet from the bottom on a phone. It opens with no team
+ * picked unless a link named one: you choose a side here. Everything about the
  * bet is drawn before it is placed: which final margins win, how big the bet
  * is as a stack of chips, and what your stack becomes either way.
  */
@@ -31,7 +32,7 @@ export function BetSlip({
 }: {
   league: string;
   game: Game;
-  side: Side;
+  side: Side | null;
   balance: number;
   startingChips: number;
   now: number;
@@ -39,7 +40,7 @@ export function BetSlip({
 }) {
   const router = useRouter();
   const s = copy.slip;
-  const [side, setSide] = useState<Side>(initialSide);
+  const [side, setSide] = useState<Side | null>(initialSide);
   const [homeLine, setHomeLine] = useState(game.homeLine ?? 0);
   const [stake, setStake] = useState(() => Math.min(balance, Math.max(1, Math.round(startingChips / 10))));
   // The chips tapped onto the slip, in order, so the stack shows exactly
@@ -61,11 +62,11 @@ export function BetSlip({
     };
   }, [onClose]);
 
-  const team = side === "home" ? game.home! : game.away!;
-  const line = sideLine(homeLine, side);
-  const rule = coverRule(team.short, line);
+  const team = side === null ? null : side === "home" ? game.home! : game.away!;
+  const line = side === null ? null : sideLine(homeLine, side);
+  const rule = team && line !== null ? coverRule(team.short, line) : null;
   const valid = Number.isInteger(stake) && stake >= 1 && stake <= balance;
-  const pick = `${team.abbr || team.short} ${formatLine(line)}`;
+  const pick = team && line !== null ? `${team.abbr || team.short} ${formatLine(line)}` : "";
   const shown = valid ? stake : 0;
   const values = slipChips(startingChips);
   const stack = taps ? tappedStack(taps, startingChips) : chipStack(shown, startingChips);
@@ -90,6 +91,7 @@ export function BetSlip({
   }
 
   function place() {
+    if (side === null || line === null) return;
     setError(null);
     start(async () => {
       const res = await placeBetAction({ league, gameId: game.id, side, line, stake });
@@ -108,25 +110,30 @@ export function BetSlip({
     });
   }
 
+  const busted = !valid && stake > balance;
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={s.title}>
       <button aria-label={s.cancel} className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="cv-panel relative max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-t-[1.5rem] rounded-b-none px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-[1.5rem] sm:px-5 sm:pt-5">
-        <div aria-hidden="true" className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[#d6c9a6] sm:hidden" />
-        <div className="flex items-center justify-between gap-2">
-          <p className="cv-label truncate">
-            {s.title} · {game.round.split(" · ")[0]}
-          </p>
-          <button onClick={onClose} className="cv-label -mr-2 shrink-0 rounded-full px-3 py-2 hover:text-[var(--cv-text)]">
-            {s.cancel}
+      {/* A column: the slip scrolls if it must, the button to place the bet never does. */}
+      <div className="cv-panel relative flex max-h-[94dvh] w-full max-w-md flex-col rounded-t-[1.5rem] rounded-b-none sm:rounded-[1.5rem]">
+        <div className="flex items-center gap-3 px-4 pt-3 pb-2 sm:px-5 sm:pt-4">
+          <div className="min-w-0 flex-1">
+            {/* A long slate's round is only the day, which the line below already says. */}
+            {!/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), /.test(game.round) && <p className="cv-label">{game.round.split(" · ")[0]}</p>}
+            <p className="cv-num text-xs text-[var(--cv-dim)]">
+              <LocalTime iso={game.kickoff} /> · <Countdown iso={game.kickoff} now={now} />
+            </p>
+          </div>
+          <button onClick={onClose} className="cv-icon-btn" aria-label={s.cancel}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
           </button>
         </div>
-        <p className="cv-num -mt-1 text-xs text-[var(--cv-dim)]">
-          <LocalTime iso={game.kickoff} /> · <Countdown iso={game.kickoff} now={now} />
-        </p>
 
         {done !== null ? (
-          <div className="py-6 text-center">
+          <div className="px-4 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-center sm:px-5">
             <div className="flex justify-center">
               <ChipStack columns={stack} startingChips={startingChips} scale={1.2} labels />
             </div>
@@ -139,118 +146,112 @@ export function BetSlip({
           </div>
         ) : (
           <>
-            <div className="mt-3 grid grid-cols-2 gap-2.5">
-              {(["away", "home"] as const).map((sd) => {
-                const t = sd === "home" ? game.home! : game.away!;
-                return (
-                  <button
-                    key={sd}
-                    data-picked={side === sd}
-                    onClick={() => setSide(sd)}
-                    className="cv-side flex items-center gap-2.5 p-2.5 text-left"
-                    style={{ ["--team" as string]: teamHex(t) }}
-                  >
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white">
-                      <TeamLogo team={t} size={30} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="cv-wide block truncate text-[0.95rem] leading-tight uppercase">
-                        {/* Long names give way to the abbreviation on a phone, so the line always fits. */}
-                        {t.short.length > 7 && t.abbr ? (
-                          <>
-                            <span className="sm:hidden">{t.abbr}</span>
-                            <span className="hidden sm:inline">{t.short}</span>
-                          </>
-                        ) : (
-                          t.short
-                        )}
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3 sm:px-5">
+              <div className="grid grid-cols-2 gap-2">
+                {(["away", "home"] as const).map((sd) => {
+                  const t = sd === "home" ? game.home! : game.away!;
+                  return (
+                    <button
+                      key={sd}
+                      data-picked={side === sd}
+                      onClick={() => setSide(sd)}
+                      className="cv-side flex items-center gap-2 p-2 text-left"
+                      style={{ ["--team" as string]: teamHex(t) }}
+                    >
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white">
+                        <TeamLogo team={t} size={28} />
                       </span>
-                      <span className="cv-wide block text-lg leading-tight opacity-80">{formatLine(sideLine(homeLine, sd))}</span>
-                    </span>
-                    {side === sd && <Check />}
-                  </button>
-                );
-              })}
-            </div>
+                      <span className="min-w-0 flex-1">
+                        <span className="cv-wide block truncate text-[0.9rem] leading-tight uppercase">
+                          {/* Long names give way to the abbreviation on a phone, so the line always fits. */}
+                          {t.short.length > 7 && t.abbr ? (
+                            <>
+                              <span className="sm:hidden">{t.abbr}</span>
+                              <span className="hidden sm:inline">{t.short}</span>
+                            </>
+                          ) : (
+                            t.short
+                          )}
+                        </span>
+                        <span className="cv-wide block text-lg leading-tight opacity-80">{formatLine(sideLine(homeLine, sd))}</span>
+                      </span>
+                      {side === sd && <Check />}
+                    </button>
+                  );
+                })}
+              </div>
 
-            <MarginStrip game={game} homeLine={homeLine} side={side} line={line} />
-            {rule.push && <p className="mt-1 text-[0.6875rem] text-[var(--cv-dim)]">{rule.push}</p>}
+              {side !== null && line !== null ? (
+                <MarginStrip game={game} homeLine={homeLine} side={side} line={line} />
+              ) : (
+                // Same height as the strip, so picking a team does not make the slip jump.
+                <p className="cv-num mt-3 grid h-[4.25rem] place-items-center rounded-lg border-2 border-dashed border-[var(--cv-line)] px-3 text-center text-sm font-bold text-[var(--cv-dim)]">
+                  <span>
+                    <span aria-hidden="true">↑</span> {s.pickSide}
+                  </span>
+                </p>
+              )}
+              {rule?.push && <p className="text-[0.6875rem] text-[var(--cv-dim)]">{rule.push}</p>}
 
-            <div className="mt-5 flex items-end justify-between gap-3">
-              <div className="min-w-0">
-                <label htmlFor="cv-stake" className="cv-label block">
+              <div className="mt-3 flex items-center gap-2">
+                <label htmlFor="cv-stake" className="sr-only">
                   {s.stake}
                 </label>
-                <span className="cv-label block normal-case tracking-normal opacity-80">{s.stakeHint}</span>
                 <input
                   id="cv-stake"
                   inputMode="numeric"
                   value={Number.isFinite(stake) && stake > 0 ? chips(stake) : ""}
                   placeholder="0"
                   onChange={(e) => setAmount(Number(e.target.value.replace(/[^\d]/g, "")) || 0)}
-                  className={`cv-wide mt-1 w-full bg-transparent text-[3.25rem] leading-none outline-none ${stake > balance ? "text-[var(--cv-loss)]" : ""}`}
+                  className={`cv-wide w-0 min-w-0 flex-1 bg-transparent text-[2.75rem] leading-none outline-none ${busted ? "text-[var(--cv-loss)]" : ""}`}
                 />
+                <ChipStack columns={stack} startingChips={startingChips} rows={8} scale={0.75} labels className="text-[var(--cv-dim)]" />
+                <span className="flex shrink-0 flex-col gap-1.5">
+                  {taps && taps.length > 0 && (
+                    <button onClick={undo} className="cv-btn-ghost min-h-9 px-3 py-1 text-[0.8125rem]">
+                      <span aria-hidden="true">↩</span> {s.undo}
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      setTaps([]);
+                      setStake(0);
+                    }}
+                    disabled={stake === 0}
+                    className="cv-btn-ghost min-h-9 px-3 py-1 text-[0.8125rem] disabled:opacity-40"
+                  >
+                    {s.clear}
+                  </button>
+                </span>
               </div>
-              <ChipStack columns={stack} startingChips={startingChips} rows={8} scale={1.05} labels className="pb-1 text-[var(--cv-dim)]" />
+
+              <div className="mt-2 grid grid-cols-5 gap-1.5">
+                {values.map((c) => (
+                  <button
+                    key={c.value}
+                    onClick={() => tap(c.value)}
+                    disabled={(valid ? stake : 0) + c.value > balance}
+                    className="cv-chip-btn grid place-items-center"
+                    aria-label={`+${chips(c.value)}`}
+                  >
+                    <Chip3D color={c.denom} size={54} label={chipLabel(c.value)} />
+                  </button>
+                ))}
+                <button onClick={() => setAmount(balance)} className="cv-chip-btn grid place-items-center" aria-label={s.all}>
+                  <Chip3D color="gold" size={54} label={s.all.toUpperCase()} />
+                </button>
+              </div>
+
+              <Outcomes stake={shown} balance={balance} />
             </div>
 
-            <div className="mt-3 grid grid-cols-5 gap-1.5">
-              {values.map((c) => (
-                <button
-                  key={c.value}
-                  onClick={() => tap(c.value)}
-                  disabled={(valid ? stake : 0) + c.value > balance}
-                  className="cv-chip-btn grid place-items-center"
-                  aria-label={`+${chips(c.value)}`}
-                >
-                  <Chip3D color={c.denom} size={60} label={chipLabel(c.value)} />
-                </button>
-              ))}
-              <button onClick={() => setAmount(balance)} className="cv-chip-btn grid place-items-center" aria-label={s.all}>
-                <Chip3D color="gold" size={60} label={s.all.toUpperCase()} />
+            <div className="shrink-0 border-t border-[var(--cv-line)] px-4 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-5">
+              {busted && <p className="mb-2 text-sm font-semibold text-[var(--cv-loss)]">{s.errors.too_big}</p>}
+              {error && <p className="mb-2 text-sm font-semibold text-[var(--cv-loss)]">{error}</p>}
+              <button onClick={place} disabled={!valid || pending || side === null} className="cv-btn w-full py-4 text-base">
+                {pending ? s.placing : side === null ? s.pickFirst : s.place(chips(shown), pick)}
               </button>
             </div>
-
-            <div className="mt-3 flex items-center gap-3">
-              <input
-                type="range"
-                min={0}
-                max={Math.max(1, balance)}
-                step={1}
-                value={Math.min(Math.max(stake, 0), balance)}
-                onChange={(e) => setAmount(Number(e.target.value))}
-                className="cv-range"
-                aria-label={s.stake}
-              />
-              {taps && taps.length > 0 && (
-                <button onClick={undo} className="cv-label shrink-0 rounded-full px-2 py-1 hover:text-[var(--cv-text)]">
-                  {s.undo}
-                </button>
-              )}
-              <button
-                onClick={() => {
-                  setTaps([]);
-                  setStake(0);
-                }}
-                className="cv-label shrink-0 rounded-full px-2 py-1 hover:text-[var(--cv-text)]"
-              >
-                {s.clear}
-              </button>
-            </div>
-            <div className="cv-num flex justify-between text-[0.6875rem] text-[var(--cv-dim)]">
-              <span>0</span>
-              <span>{chips(balance)}</span>
-            </div>
-
-            <Outcomes stake={shown} balance={balance} />
-
-            {!valid && stake > balance && <p className="mt-3 text-sm font-semibold text-[var(--cv-loss)]">{s.errors.too_big}</p>}
-            {error && <p className="mt-3 text-sm font-semibold text-[var(--cv-loss)]">{error}</p>}
-
-            <button onClick={place} disabled={!valid || pending} className="cv-btn mt-4 w-full py-4 text-base">
-              {pending ? s.placing : s.place(chips(shown), pick)}
-            </button>
-            <p className="mt-2 text-center text-[0.6875rem] text-[var(--cv-dim)]">{s.locks}</p>
           </>
         )}
       </div>
@@ -284,19 +285,18 @@ function MarginStrip({ game, homeLine, side, line }: { game: Game; homeLine: num
       ✓ {s.youWin.toUpperCase()}
     </span>
   );
-  const ticks = [-14, -7, 0, 7, 14];
+  const ticks = [-7, 0, 7];
   const name = (t: Team | null) => t?.abbr || t?.short || "";
   return (
-    <div className="mt-5">
-      <p className="cv-label">{s.margin}</p>
-      <div className="relative mt-7">
+    <div className="mt-3">
+      <div className="relative mt-6">
         <span
           className="cv-pill absolute -top-6 -translate-x-1/2 bg-[var(--cv-ink)] text-[0.6875rem] text-[var(--cv-cream)]"
           style={{ left: `${Math.min(88, Math.max(12, pct))}%` }}
         >
           {formatLine(line)}
         </span>
-        <div className="flex h-9 overflow-hidden rounded-lg">
+        <div className="flex h-8 overflow-hidden rounded-lg">
           <div
             className={`grid place-items-center ${winRight ? "bg-[#d8d2c2] text-[#5d5647]" : "bg-[var(--cv-win-solid)] text-white"}`}
             style={{ width: `${pct}%` }}
@@ -311,20 +311,22 @@ function MarginStrip({ game, homeLine, side, line }: { game: Game; homeLine: num
         </div>
         <span className="absolute -top-1 -bottom-1 border-l-2 border-dashed border-[var(--cv-ink)]" style={{ left: `${pct}%` }} />
       </div>
-      <div className="relative mt-1 h-9">
-        {ticks.map((v) => (
-          <span key={v} className="absolute top-0 flex -translate-x-1/2 flex-col items-center" style={{ left: `${((v + SPAN) / (2 * SPAN)) * 100}%` }}>
-            <span className="h-1.5 border-l border-[var(--cv-dim)]" />
-            <span className="cv-num mt-0.5 text-[0.625rem] whitespace-nowrap text-[var(--cv-dim)]">
-              {v === 0 ? s.tie.toUpperCase() : Math.abs(v)}
-            </span>
-          </span>
-        ))}
-        <span className="absolute top-5 left-0 flex items-center gap-1">
+      {/* One row under the strip: each team's end, and the marks between. */}
+      <div className="relative mt-1 h-5">
+        <span className="absolute top-0 left-0 flex items-center gap-1">
           <TeamLogo team={game.away} size={16} />
           <span className="cv-num text-[0.625rem] font-bold">{s.by(name(game.away), SPAN)}+</span>
         </span>
-        <span className="absolute top-5 right-0 flex items-center gap-1">
+        {ticks.map((v) => (
+          <span
+            key={v}
+            className="cv-num absolute top-0.5 -translate-x-1/2 text-[0.625rem] whitespace-nowrap text-[var(--cv-dim)]"
+            style={{ left: `${((v + SPAN) / (2 * SPAN)) * 100}%` }}
+          >
+            {v === 0 ? s.tie.toUpperCase() : Math.abs(v)}
+          </span>
+        ))}
+        <span className="absolute top-0 right-0 flex items-center gap-1">
           <span className="cv-num text-[0.625rem] font-bold">{s.by(name(game.home), SPAN)}+</span>
           <TeamLogo team={game.home} size={16} />
         </span>
@@ -339,16 +341,20 @@ function Outcomes({ stake, balance }: { stake: number; balance: number }) {
   const max = Math.max(1, balance + stake);
   const left = balance - stake;
   return (
-    <div className="mt-4 grid grid-cols-2 gap-2.5">
-      <div className="rounded-xl border-2 border-[var(--cv-loss-solid)] bg-[color-mix(in_srgb,var(--cv-loss-solid)_8%,transparent)] p-3">
-        <p className="cv-label text-[var(--cv-loss)]">✕ {s.miss}</p>
-        <p className="cv-wide cv-down mt-0.5 text-[1.75rem] leading-tight">{stake > 0 ? `−${chips(stake)}` : "0"}</p>
+    <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="rounded-xl border-2 border-[var(--cv-loss-solid)] bg-[color-mix(in_srgb,var(--cv-loss-solid)_8%,transparent)] px-3 py-2">
+        <p className="flex items-baseline justify-between gap-2">
+          <span className="cv-label text-[var(--cv-loss)]">✕ {s.miss}</span>
+          <span className="cv-wide cv-down text-xl leading-tight">{stake > 0 ? `−${chips(stake)}` : "0"}</span>
+        </p>
         <Bar parts={[{ w: left / max, c: "#cdbf9c" }]} />
         <p className="cv-num mt-1 text-[0.6875rem] text-[var(--cv-dim)]">{s.left(chips(left))}</p>
       </div>
-      <div className="rounded-xl border-2 border-[var(--cv-win-solid)] bg-[color-mix(in_srgb,var(--cv-win-solid)_8%,transparent)] p-3">
-        <p className="cv-label text-[var(--cv-win)]">✓ {s.cover}</p>
-        <p className="cv-wide cv-up mt-0.5 text-[1.75rem] leading-tight">{stake > 0 ? `+${chips(stake)}` : "0"}</p>
+      <div className="rounded-xl border-2 border-[var(--cv-win-solid)] bg-[color-mix(in_srgb,var(--cv-win-solid)_8%,transparent)] px-3 py-2">
+        <p className="flex items-baseline justify-between gap-2">
+          <span className="cv-label text-[var(--cv-win)]">✓ {s.coverShort}</span>
+          <span className="cv-wide cv-up text-xl leading-tight">{stake > 0 ? `+${chips(stake)}` : "0"}</span>
+        </p>
         <Bar
           parts={[
             { w: left / max, c: "#cdbf9c" },
@@ -363,7 +369,7 @@ function Outcomes({ stake, balance }: { stake: number; balance: number }) {
 
 function Bar({ parts }: { parts: { w: number; c: string }[] }) {
   return (
-    <div className="mt-2 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--cv-ink)_6%,transparent)]">
+    <div className="mt-1.5 flex h-2 gap-0.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--cv-ink)_6%,transparent)]">
       {parts.map((p, i) => p.w > 0 && <span key={i} className="rounded-full" style={{ width: `${p.w * 100}%`, backgroundColor: p.c }} />)}
     </div>
   );
