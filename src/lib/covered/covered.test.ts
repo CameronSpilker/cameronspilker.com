@@ -97,10 +97,11 @@ test("round names lose their sponsors", () => {
 });
 
 test("a rebuy is for someone who is out", () => {
-  assert.equal(canRebuy({ balance: 0, inPlay: 0, rebuys: 0 }), true);
-  assert.equal(canRebuy({ balance: 0, inPlay: 100, rebuys: 0 }), false, "a bet still riding");
-  assert.equal(canRebuy({ balance: 5, inPlay: 0, rebuys: 0 }), false);
-  assert.equal(canRebuy({ balance: 0, inPlay: 0, rebuys: 1 }), false, "only one");
+  assert.equal(canRebuy({ balance: 0, inPlay: 0, rebuys: 0 }, true), true);
+  assert.equal(canRebuy({ balance: 0, inPlay: 0, rebuys: 0 }, false), false, "the league has rebuys off");
+  assert.equal(canRebuy({ balance: 0, inPlay: 100, rebuys: 0 }, true), false, "a bet still riding");
+  assert.equal(canRebuy({ balance: 5, inPlay: 0, rebuys: 0 }, true), false);
+  assert.equal(canRebuy({ balance: 0, inPlay: 0, rebuys: 1 }, true), false, "only one");
 });
 
 test("stakes are whole chips within the balance", () => {

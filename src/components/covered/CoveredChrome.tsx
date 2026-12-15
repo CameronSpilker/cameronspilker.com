@@ -1,39 +1,49 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { covered as copy } from "@/content/covered";
 import type { User } from "@/lib/covered/server/auth";
+import { isAdminEmail } from "@/lib/covered/server/db";
+import { currentLeagueCode } from "@/lib/covered/server/store";
+import { AppNav, type NavKey } from "./AppNav";
 import { Avatar } from "./Avatar";
 import { ChipMark } from "./ChipMark";
 
+/** Remembers the league you opened last, so Games and Standings go back to it. */
+export const LEAGUE_COOKIE = "cv_league";
+
+/** The league "your league" means right now: last opened, else first joined. */
+export async function currentLeague(userId: string): Promise<string | null> {
+  const preferred = (await cookies()).get(LEAGUE_COOKIE)?.value;
+  return currentLeagueCode(userId, preferred);
+}
+
 /**
- * The bar across the top of every Covered page. Built for a phone first: the
- * mark, a way to your lifetime bets, and your photo as the way to your
- * profile (where sign out lives).
+ * The bars around every Covered page. Along the top: the mark, which goes
+ * home, and your photo, which goes to your profile (where sign out lives).
+ * Along the bottom, once you are signed in with a profile, the same bar on
+ * every page (`AppNav`), with `here` lit. A league page draws its own copy of
+ * that bar, which switches its tabs, so it passes `bar={false}`.
  */
-export function CoveredChrome({ user, admin = false }: { user: User | null; admin?: boolean }) {
+export async function CoveredChrome({ user, here = null, bar = true }: { user: User | null; here?: NavKey | null; bar?: boolean }) {
+  const showBar = bar && user !== null && user.username !== null;
+  const league = showBar && user ? await currentLeague(user.id) : null;
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--cv-line)] bg-[var(--cv-felt)] pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href={user ? "/covered/home" : "/covered"} className="flex items-center gap-2" aria-label={copy.name}>
-          <ChipMark size={26} />
-          <Wordmark className="text-[1.35rem]" />
-        </Link>
-        {user && (
-          <nav className="flex items-center gap-1 text-sm sm:gap-2">
-            {admin && (
-              <Link href="/covered/admin" className="cv-label rounded-full px-3 py-2 hover:text-[var(--cv-text)]">
-                {copy.nav.admin}
-              </Link>
-            )}
-            <Link href="/covered/bets" className="cv-label rounded-full px-3 py-2 hover:text-[var(--cv-text)]">
-              {copy.nav.myBets}
-            </Link>
-            <Link href="/covered/profile" aria-label={copy.nav.profile} className="ml-1 rounded-full p-1">
+    <>
+      <header className="sticky top-0 z-40 border-b border-[var(--cv-line)] bg-[var(--cv-felt)] pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link href={user ? "/covered/home" : "/covered"} className="flex items-center gap-2" aria-label={copy.name}>
+            <ChipMark size={26} />
+            <Wordmark className="text-[1.35rem]" />
+          </Link>
+          {user && (
+            <Link href="/covered/profile" aria-label={copy.nav.profile} className="rounded-full p-1">
               <Avatar userId={user.id} avatarAt={user.avatarAt} name={user.displayName} color={user.favTeamColor} size={32} />
             </Link>
-          </nav>
-        )}
-      </div>
-    </header>
+          )}
+        </div>
+      </header>
+      {showBar && user && <AppNav league={league} admin={isAdminEmail(user.email)} active={here} />}
+    </>
   );
 }
 

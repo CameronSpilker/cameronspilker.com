@@ -7,12 +7,12 @@ import type { Side } from "@/lib/covered/types";
 import { findSlate } from "@/lib/covered/slates";
 import { isAdminEmail } from "@/lib/covered/server/db";
 import { freshen, renderTime } from "@/lib/covered/server/sync";
-import { leagueForMember } from "@/lib/covered/server/store";
+import { leagueForMember, myLeagues } from "@/lib/covered/server/store";
 import { leagueView } from "@/lib/covered/server/view";
 import { CoveredChrome } from "@/components/covered/CoveredChrome";
 import { Board } from "@/components/covered/Board";
 import { BetStub, BetSummary } from "@/components/covered/BetStub";
-import { InviteButton } from "@/components/covered/InviteButton";
+import { LeagueBar } from "@/components/covered/LeagueBar";
 import { LeagueHero } from "@/components/covered/LeagueHero";
 import { LiveRefresh } from "@/components/covered/LiveRefresh";
 import { ProfitChart } from "@/components/covered/ProfitChart";
@@ -44,7 +44,7 @@ export default async function LeaguePage({
   if (!league) notFound();
   await freshen(league.slate);
 
-  const v = await leagueView(league, user.id);
+  const [v, leagues] = await Promise.all([leagueView(league, user.id), myLeagues(user.id)]);
   const t = copy.league;
   const now = renderTime();
   const gameById = new Map(v.games.map((g) => [g.id, g]));
@@ -63,16 +63,11 @@ export default async function LeaguePage({
 
   return (
     <>
-      <CoveredChrome user={user} admin={isAdminEmail(user.email)} />
+      <CoveredChrome user={user} bar={false} />
       <LiveRefresh seconds={live ? 30 : 90} />
-      <main className="mx-auto w-full max-w-5xl px-4 pt-3 pb-28 sm:px-6 sm:pt-6 lg:pb-12">
+      <main className="mx-auto w-full max-w-5xl px-4 pt-3 sm:px-6 sm:pt-6">
         <section>
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <p className="cv-label min-w-0 leading-snug">
-              {league.name} · {findSlate(league.slate)?.short}
-            </p>
-            <InviteButton path={`/covered/join/${league.inviteCode}`} />
-          </div>
+          <LeagueBar league={league} leagues={leagues} inviteCode={league.inviteCode} settingsHref={`/covered/l/${league.code}/settings`} />
           <LeagueHero
             balance={v.me.balance}
             profit={v.me.profit}
@@ -87,7 +82,7 @@ export default async function LeaguePage({
           />
         </section>
 
-        {canRebuy(v.me) && (
+        {canRebuy(v.me, league.rebuysOn) && (
           <form action={rebuyAction} className="cv-panel cv-ticket mt-4 space-y-3 p-4 px-5">
             <p className="text-sm text-[var(--cv-dim)]">{t.rebuyHint}</p>
             <input type="hidden" name="league" value={league.code} />
@@ -97,6 +92,8 @@ export default async function LeaguePage({
 
         <div className="mt-6">
           <LeagueTabs
+            league={league.code}
+            admin={isAdminEmail(user.email)}
             initial={tab}
             openBets={openBets}
             games={

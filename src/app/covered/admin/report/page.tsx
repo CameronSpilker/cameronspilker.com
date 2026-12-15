@@ -61,7 +61,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <CoveredChrome user={user} admin />
+      <CoveredChrome user={user} here="report" />
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         <Link href="/covered/admin" className="cv-label hover:text-[var(--cv-text)]">
           <ArrowLeft size={11} /> {t.back}

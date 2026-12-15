@@ -100,3 +100,32 @@ export function InPlay(p: Props) {
     </Glyph>
   );
 }
+
+/** Opens a list: the league switcher. */
+export function ChevronDown(p: Props) {
+  return (
+    <Glyph {...p}>
+      <path d="M4 6l4 4 4-4" />
+    </Glyph>
+  );
+}
+
+/** League settings: three sliders. */
+export function Sliders(p: Props) {
+  return (
+    <Glyph {...p}>
+      <path d="M2.5 4h11M2.5 8h11M2.5 12h11" strokeWidth={1.6} />
+      <circle cx="5.5" cy="4" r="1.6" fill="currentColor" />
+      <circle cx="10.5" cy="8" r="1.6" fill="currentColor" />
+      <circle cx="7" cy="12" r="1.6" fill="currentColor" />
+    </Glyph>
+  );
+}
+
+export function Plus(p: Props) {
+  return (
+    <Glyph {...p}>
+      <path d="M8 3v10M3 8h10" />
+    </Glyph>
+  );
+}

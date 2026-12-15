@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { covered as copy } from "@/content/covered";
 import { chips, signedChips } from "@/lib/covered/lines";
-import { isAdminEmail } from "@/lib/covered/server/db";
 import { games as loadGames, leagueForMember, members as loadMembers, visibleBets } from "@/lib/covered/server/store";
 import { CoveredChrome } from "@/components/covered/CoveredChrome";
 import { BadgedAvatar, LeaderChip, StreakChip } from "@/components/covered/Badges";
@@ -30,7 +29,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
 
   return (
     <>
-      <CoveredChrome user={user} admin={isAdminEmail(user.email)} />
+      <CoveredChrome user={user} here="standings" />
       <main className="mx-auto w-full max-w-2xl px-4 py-4 sm:px-6 sm:py-10">
         <Link href={`/covered/l/${league.code}`} className="cv-label hover:text-[var(--cv-text)]">
           <ArrowLeft size={11} /> {t.back(league.name)}

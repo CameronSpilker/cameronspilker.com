@@ -4,7 +4,6 @@ import { chips, signedChips } from "@/lib/covered/lines";
 import { findSlate, SPORTS } from "@/lib/covered/slates";
 import { betStats, breakdown, filterBets, netSeries, newestFirst, runningNet, type BetFilter, type Pick, type Stats } from "@/lib/covered/stats";
 import type { BetStatus } from "@/lib/covered/types";
-import { isAdminEmail } from "@/lib/covered/server/db";
 import { myBets } from "@/lib/covered/server/store";
 import { CoveredChrome } from "@/components/covered/CoveredChrome";
 import { BetStub } from "@/components/covered/BetStub";
@@ -66,7 +65,7 @@ export default async function MyBetsPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <CoveredChrome user={user} admin={isAdminEmail(user.email)} />
+      <CoveredChrome user={user} here="bets" />
       <main className="mx-auto w-full max-w-2xl px-4 pt-4 pb-16 sm:px-6 sm:pt-8">
         <h1 className="cv-wide text-3xl uppercase">{t.title}</h1>
         <p className="mt-1 text-sm text-[var(--cv-dim)]">{t.lede}</p>

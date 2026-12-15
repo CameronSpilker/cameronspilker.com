@@ -169,9 +169,11 @@ The rules, all in `src/lib/covered` and tested in `covered.test.ts`:
 - A bet keeps the line it was placed at. If the line moved since the slip was
   opened, the bet is refused and the slip shows the new line.
 - Betting on a game closes at kickoff, and a bet can be taken back until then.
-- Everyone starts with the league's chips (1,000 by default) and gets one
-  rebuy of the same amount, only once they are at 0 with nothing in play.
-  Standings rank by profit on settled bets, so a rebuy lifts no one.
+- Everyone starts with the league's chips (1,000 by default). A rebuy is off
+  unless the league turns it on (`rebuys_on`, set when the league is started
+  and changeable in its settings); when on, it is one rebuy of the same
+  amount, only once they are at 0 with nothing in play. Standings rank by
+  profit on settled bets, so a rebuy lifts no one.
 - Other people's bets on a game stay hidden until it kicks off.
 
 How it stays private and honest:
@@ -224,13 +226,28 @@ league and the bet are made up and labelled Example; their data lives in
 `landing` in `src/content/covered.ts`. Only the next game on the board, when
 there is one, is real.
 
-It is built for a phone first. On a phone a league is three tabs behind a bar
-at the bottom (games, standings, your bets) and the bet slip is a bottom
-sheet; from the `lg` breakpoint up the tabs become games beside a sidebar.
-Check a change at 390 pixels wide before checking it on a desktop, and at 320
-for overflow.
+It is built for a phone first. Every signed in page has the same bar along
+the bottom (`AppNav.tsx`, drawn by `CoveredChrome`), at every width, with the
+current page lit: Home, Games, Standings and My bets for everyone, and Admin
+and Report after a rule for the people in `COVERED_ADMINS`. Nothing else
+links to admin pages from the top bar, which holds only the mark and your
+photo. Games and Standings open "your league": the one you opened last (the
+`cv_league` cookie, a preference rather than stored data, checked against
+membership), else the first you joined; the home dashboard shows the same
+one. On a league's page the bar is drawn by `LeagueTabs` and switches its
+three tabs in place; from the `lg` breakpoint up the tabs become games beside
+a sidebar and the bar scrolls to each. The bet slip is a bottom sheet. Check
+a change at 390 pixels wide before checking it on a desktop, and at 320 for
+overflow.
 
-Icons are drawn in SVG (`Icons.tsx`, plus the tab bar's in `LeagueTabs.tsx`),
+A league's page opens with `LeagueBar`: which league this is, with a list of
+your others under its name, its settings and its invite.
+`/covered/l/<code>/settings` shows every member the rules, the invite and the
+players; the person who started the league (or an admin) can change its name
+and turn the rebuy on or off there. Starting chips and the slate stay as the
+league began.
+
+Icons are drawn in SVG (`Icons.tsx`, plus the bottom bar's in `AppNav.tsx`),
 never emoji or symbol characters like arrows and ticks, so they look the same on
 every phone. A new one goes in `Icons.tsx` on its 16 pixel grid.
 
@@ -256,7 +273,8 @@ in bigger leagues. A stack is exactly the chips that make the amount
 it is exactly the chips that were tapped (`tappedStack`). A column past eight
 chips is drawn at eight with its count beside it.
 
-The home screen is the dashboard for your first league: stack and trend, games
+The home screen is the dashboard for your league (as above, the one you
+opened last): stack and trend, games
 you have not picked (each Bet links to `/covered/l/<code>?bet=<game>`, which
 opens the slip; an added `&side=home|away` picks the team too), bets riding, standings and the latest finals. League
 numbers come from `server/view.ts` so home and the league page agree. Both pages
