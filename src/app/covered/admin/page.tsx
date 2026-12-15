@@ -23,8 +23,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
         <h1 className="cv-wordmark text-4xl">{t.title}</h1>
         <p className="mt-2 text-[var(--cv-dim)]">{t.body}</p>
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-3">
           <SyncButton />
+          <Link href="/covered/admin/report" className="cv-btn-ghost">
+            {t.reportLink}
+          </Link>
         </div>
         <nav className="mt-6 flex flex-wrap gap-2" aria-label={t.slates}>
           {SLATES.map((s) => (

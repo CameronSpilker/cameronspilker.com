@@ -8,7 +8,8 @@
  */
 import type postgres from "postgres";
 
-export type LedgerKind = "join" | "rebuy" | "stake" | "take_back" | "payout";
+import type { LedgerKind } from "../report.ts";
+export type { LedgerKind };
 
 type Tx = postgres.Sql | postgres.TransactionSql;
 

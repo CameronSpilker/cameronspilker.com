@@ -198,6 +198,12 @@ How it stays private and honest:
   lists anyone it does not, and should be empty. Lines and scores set by hand
   go to `covered.admin_log` with who did it and the game before and after.
   `covered_app` may only read and add to both tables, never change or delete.
+- `/covered/admin/report` reads both for admins: totals by kind, results,
+  each league and player, the latest 200 entries, changes by hand and the
+  balance check, filtered by league, Eastern dates and entry kind in the query
+  string (`src/lib/covered/report.ts`, pure and tested; queries in
+  `server/report.ts`). `/covered/admin/report/ledger.csv` is the same ledger
+  as a download, up to 50,000 rows, and answers 404 to anyone not an admin.
 - There is no worker. Pages sync with ESPN at most once a minute per slate and
   settle any final games; a daily Vercel cron (`vercel.json`) is the backstop.
 
