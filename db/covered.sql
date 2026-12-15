@@ -230,6 +230,7 @@ begin
     execute 'alter default privileges in schema covered grant select, insert, update, delete on tables to covered_app';
     -- The two records are append only, even for the site.
     execute 'revoke update, delete on covered.ledger, covered.admin_log from covered_app';
+    execute 'revoke insert, update, delete on covered.ledger_check from covered_app';
     execute 'grant select on covered.ledger_check to covered_app';
   end if;
 end $$;
