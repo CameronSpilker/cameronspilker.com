@@ -42,7 +42,7 @@ export const nightly = {
   /** IANA zone the cron is evaluated in. */
   timezone: "America/Denver",
   cadence: "Nightly at 02:17 Mountain",
-  what: "Scores, box scores, betting lines and ratings for the season in progress, then the dbt graph behind them.",
+  what: "The last week of scores, the next week of games and lines, and ratings for the season in progress, then the dbt graph behind them.",
 };
 
 export const intro = {
