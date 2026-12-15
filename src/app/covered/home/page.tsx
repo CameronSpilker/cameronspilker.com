@@ -7,7 +7,7 @@ import { freshen } from "@/lib/covered/server/sync";
 import { games as loadGames, isOpen, myLeagues } from "@/lib/covered/server/store";
 import { CoveredChrome } from "@/components/covered/CoveredChrome";
 import { Avatar } from "@/components/covered/Avatar";
-import { Chip } from "@/components/covered/ChipMark";
+import { Chip3D } from "@/components/covered/Chips";
 import { LocalTime } from "@/components/covered/LocalTime";
 import { TeamLogo } from "@/components/covered/TeamLogo";
 import { requireProfile } from "../session";
@@ -55,17 +55,18 @@ export default async function CoveredHome() {
                   <p className="cv-label">
                     {findSlate(l.slate)?.short} · {t.players(l.members)}
                   </p>
-                  <p className="mt-1 text-2xl font-bold">{l.name}</p>
+                  <p className="cv-wide mt-1 text-2xl">{l.name}</p>
                   <div className="mt-4 flex items-end justify-between">
                     <div>
                       <p className="cv-label">{t.balance}</p>
-                      <p className="cv-num text-2xl font-bold">
-                        <Chip /> {chips(l.balance)}
+                      <p className="mt-1 flex items-center gap-2">
+                        <Chip3D size={30} />
+                        <span className="cv-wide text-3xl leading-none">{chips(l.balance)}</span>
                       </p>
                     </div>
                     <div className="text-right">
                       <p className="cv-label">{t.profit}</p>
-                      <p className={`cv-num text-lg font-bold ${l.profit > 0 ? "cv-up" : l.profit < 0 ? "cv-down" : ""}`}>
+                      <p className={`cv-wide text-xl ${l.profit > 0 ? "cv-up" : l.profit < 0 ? "cv-down" : ""}`}>
                         {signedChips(l.profit)}
                       </p>
                     </div>

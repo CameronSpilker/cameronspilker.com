@@ -205,6 +205,15 @@ at the bottom (games, standings, your bets) and the bet slip is a bottom
 sheet; from the `lg` breakpoint up the tabs become games beside a sidebar.
 Check a change at 390 pixels wide before checking it on a desktop.
 
+The look is a card table: green felt, cream ticket stubs (`.cv-panel`), Archivo
+set wide for numbers and IBM Plex Mono for labels, all in `covered.css`. A
+ticket redefines the colour variables for its paper, so components read
+`var(--cv-win)` and the like and get the right ink on either surface. Green is
+up and red is down everywhere, always next to a sign or a word. Chips are drawn
+in SVG (`Chips.tsx`); a bet's stack height comes from `chipStack` in
+`src/lib/covered/visual.ts`, where one chip is a tenth of the starting stack and
+a bigger amount is never a shorter stack (tested).
+
 Team logos are served from this site, at `public/covered/logos/<espn id>.png`,
 copied from the Full Data Stack Lab's mirror by
 `node scripts/import-covered-logos.mjs <lab checkout>`, which also writes

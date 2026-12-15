@@ -12,8 +12,8 @@ export type ProfitSeries = {
 };
 
 /**
- * Up or down over the season, one line per player. You are drawn in the
- * accent and everyone else in a quiet grey, so the chart answers "how am I
+ * Up or down over the season, one line per player. You are drawn in gold
+ * and everyone else in a quiet grey, so the chart answers "how am I
  * doing against them" without asking anyone to match colours to names. Names
  * sit at the end of each line instead of in a legend.
  */
@@ -72,7 +72,8 @@ export function ProfitChart({ series, start, end }: { series: ProfitSeries[]; st
       >
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} stroke={v === 0 ? "rgba(238,242,248,0.25)" : "var(--cv-grid)"} />
+            <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} stroke={v === 0 ? "var(--cv-dim)" : "var(--cv-grid)"}
+              strokeOpacity={v === 0 ? 0.5 : 1} />
             <text
               x={PAD.left - 8}
               y={y(v)}
@@ -96,9 +97,9 @@ export function ProfitChart({ series, start, end }: { series: ProfitSeries[]; st
             key={s.userId}
             d={path(s.points)}
             fill="none"
-            stroke={s.me ? "var(--cv-accent)" : "var(--cv-push)"}
+            stroke={s.me ? "var(--cv-me)" : "var(--cv-push)"}
             strokeOpacity={s.me ? 1 : 0.55}
-            strokeWidth={s.me ? 2.5 : 1.5}
+            strokeWidth={s.me ? 3 : 1.5}
             strokeLinejoin="round"
           />
         ))}
@@ -110,7 +111,7 @@ export function ProfitChart({ series, start, end }: { series: ProfitSeries[]; st
             dominantBaseline="central"
             fontSize="11"
             fontWeight={e.s.me ? 700 : 400}
-            fill={e.s.me ? "var(--cv-accent)" : "var(--cv-dim)"}
+            fill={e.s.me ? "var(--cv-me)" : "var(--cv-dim)"}
           >
             {truncate(e.s.name, 8)} <tspan className="cv-num">{signedChips(e.v)}</tspan>
           </text>

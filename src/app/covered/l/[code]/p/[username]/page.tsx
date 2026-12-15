@@ -6,9 +6,8 @@ import { isAdminEmail } from "@/lib/covered/server/db";
 import { games as loadGames, leagueForMember, members as loadMembers, visibleBets } from "@/lib/covered/server/store";
 import { CoveredChrome } from "@/components/covered/CoveredChrome";
 import { Avatar } from "@/components/covered/Avatar";
-import { BetLine } from "@/components/covered/Board";
-import { Chip } from "@/components/covered/ChipMark";
-import { LocalTime } from "@/components/covered/LocalTime";
+import { BetStub, BetSummary } from "@/components/covered/BetStub";
+import { Chip3D } from "@/components/covered/Chips";
 import { requireProfile } from "../../../../session";
 
 export const dynamic = "force-dynamic";
@@ -29,14 +28,16 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
   return (
     <>
       <CoveredChrome user={user} admin={isAdminEmail(user.email)} />
-      <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto w-full max-w-2xl px-4 py-4 sm:px-6 sm:py-10">
         <Link href={`/covered/l/${league.code}`} className="cv-label hover:text-[var(--cv-text)]">
-          {t.back(league.name)}
+          ← {t.back(league.name)}
         </Link>
-        <div className="mt-6 flex items-center gap-4">
-          <Avatar userId={p.userId} avatarAt={p.avatarAt} name={p.displayName} size={72} />
+        <div className="mt-5 flex items-center gap-4">
+          <span className="rounded-full p-[3px] ring-2 ring-[var(--cv-gold)]">
+            <Avatar userId={p.userId} avatarAt={p.avatarAt} name={p.displayName} size={72} />
+          </span>
           <div className="min-w-0">
-            <h1 className="cv-wordmark truncate text-3xl sm:text-4xl">{p.displayName}</h1>
+            <h1 className="cv-wide truncate text-3xl uppercase sm:text-4xl">{p.displayName}</h1>
             <p className="cv-num flex items-center gap-2 text-sm text-[var(--cv-dim)]">
               @{p.username}
               {p.favTeamLogo && (
@@ -48,50 +49,35 @@ export default async function PlayerPage({ params }: { params: Promise<{ code: s
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-3 gap-3">
-          <div className="cv-panel p-4">
-            <p className="cv-label">{copy.league.balance}</p>
-            <p className="cv-num mt-1 text-xl font-bold">
-              <Chip /> {chips(p.balance + p.inPlay)}
-            </p>
-          </div>
-          <div className="cv-panel p-4">
-            <p className="cv-label">{copy.league.profit}</p>
-            <p className={`cv-num mt-1 text-xl font-bold ${p.profit > 0 ? "cv-up" : p.profit < 0 ? "cv-down" : ""}`}>
-              {signedChips(p.profit)}
-            </p>
-          </div>
-          <div className="cv-panel p-4">
-            <p className="cv-label">{copy.league.record}</p>
-            <p className="cv-num mt-1 text-xl font-bold">
-              {p.wins}-{p.losses}
-            </p>
-          </div>
+        <div className="mt-5 flex items-center justify-between gap-3">
+          <p className="flex items-center gap-2.5">
+            <Chip3D size={40} />
+            <span className="cv-wide text-5xl leading-none">
+              <span className="sr-only">{copy.league.balance}: </span>
+              {chips(p.balance + p.inPlay)}
+            </span>
+          </p>
+          <span
+            className={`cv-pill ${p.profit > 0 ? "bg-[var(--cv-win-solid)] text-white" : p.profit < 0 ? "bg-[var(--cv-loss-solid)] text-white" : ""}`}
+          >
+            {p.profit === 0 ? copy.league.even : signedChips(p.profit)}
+          </span>
         </div>
 
-        <section className="cv-panel mt-6 p-4">
+        <section className="mt-6 space-y-4">
           <h2 className="cv-label">{t.bets}</h2>
+          <BetSummary bets={theirs} />
           {theirs.length === 0 ? (
-            <p className="mt-2 text-sm text-[var(--cv-dim)]">{t.none}</p>
+            <p className="cv-tile p-4 text-sm text-[var(--cv-dim)]">{t.none}</p>
           ) : (
-            <ul className="mt-2 divide-y divide-[var(--cv-line)]">
+            <ul className="space-y-3">
               {theirs.map((b) => {
                 const g = gameById.get(b.gameId);
-                if (!g) return null;
-                return (
-                  <li key={b.id} className="py-2.5">
-                    <p className="text-xs text-[var(--cv-dim)]">
-                      {copy.home.matchup(g.away?.short ?? "", g.home?.short ?? "")} · <LocalTime iso={g.kickoff} />
-                    </p>
-                    <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-                      <BetLine bet={b} game={g} />
-                    </p>
-                  </li>
-                );
+                return g ? <BetStub key={b.id} bet={b} game={g} startingChips={league.startingChips} /> : null;
               })}
             </ul>
           )}
-          {p.userId !== user.id && <p className="mt-3 text-xs text-[var(--cv-dim)]">{t.hidden}</p>}
+          {p.userId !== user.id && <p className="text-xs text-[var(--cv-dim)]">{t.hidden}</p>}
         </section>
       </main>
     </>

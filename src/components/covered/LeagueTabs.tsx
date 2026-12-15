@@ -33,7 +33,7 @@ export function LeagueTabs({
 
   return (
     <>
-      <div className="lg:grid lg:grid-cols-[1fr_340px] lg:gap-8">
+      <div className="lg:grid lg:grid-cols-[1fr_380px] lg:gap-8">
         <div className={`min-w-0 ${pane("games")}`}>{games}</div>
         <aside className="min-w-0 space-y-6">
           <div className={pane("standings")}>{standings}</div>
@@ -42,7 +42,7 @@ export function LeagueTabs({
       </div>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--cv-line)] bg-[color-mix(in_srgb,var(--cv-bg)_92%,transparent)] pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--cv-line)] bg-[color-mix(in_srgb,var(--cv-felt-deep)_94%,transparent)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
         aria-label={copy.league.games}
       >
         <div className="mx-auto grid max-w-md grid-cols-3">
@@ -57,14 +57,14 @@ export function LeagueTabs({
               key={name}
               onClick={() => pick(name)}
               aria-current={tab === name ? "page" : undefined}
-              className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold ${
-                tab === name ? "text-[var(--cv-accent)]" : "text-[var(--cv-dim)]"
+              className={`cv-num relative flex h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold ${
+                tab === name ? "text-[var(--cv-gold)]" : "text-[var(--cv-dim)]"
               }`}
             >
               <Icon />
               {label}
               {name === "bets" && openBets > 0 && (
-                <span className="cv-num absolute top-2 left-[calc(50%+6px)] grid h-4 min-w-4 place-items-center rounded-full bg-[var(--cv-accent)] px-1 text-[0.625rem] text-[var(--cv-accent-ink)]">
+                <span className="cv-num absolute top-2 left-[calc(50%+6px)] grid h-4 min-w-4 place-items-center rounded-full bg-[var(--cv-loss-solid)] px-1 text-[0.625rem] font-bold text-white">
                   {openBets}
                 </span>
               )}

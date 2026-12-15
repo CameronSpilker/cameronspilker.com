@@ -190,3 +190,53 @@ test("playoff teams use this site's own logos", async () => {
   assert.equal(localLogo("-2"), null);
   assert.equal(localLogo(null), null);
 });
+
+test("chips stack by size: a bigger bet is never a shorter stack", async () => {
+  const { chipStack, chipUnit, slipChips } = await import("./visual.ts");
+  assert.equal(chipUnit(1000), 100);
+  assert.equal(chipUnit(10000), 1000);
+  assert.deepEqual(chipStack(130, 1000).columns, [["big", "mid"]]);
+  assert.deepEqual(chipStack(110, 1000).columns, [["big", "small"]]);
+  assert.deepEqual(chipStack(5, 1000).columns, [["small"]], "never an empty table");
+  assert.deepEqual(chipStack(0, 1000).columns, []);
+  assert.deepEqual(chipStack(1300, 1000).columns.map((c) => c.length), [10, 3]);
+  const huge = chipStack(5000, 1000);
+  assert.equal(huge.columns.length, 4);
+  assert.equal(huge.overflow, 10);
+  let last = 0;
+  for (let a = 0; a <= 2000; a += 7) {
+    const n = chipStack(a, 1000, 99).columns.flat().length;
+    assert.ok(n >= last, `stack shrank at ${a}`);
+    last = n;
+  }
+  assert.deepEqual(slipChips(1000), [25, 50, 100, 250]);
+  assert.deepEqual(slipChips(5000), [125, 250, 500, 1250]);
+});
+
+test("where a final landed against the line", async () => {
+  const { coverMargin, marginStrip } = await import("./visual.ts");
+  // Indiana +1.5, lost 24-23: covered by half a point.
+  assert.equal(coverMargin("away", 1.5, 24, 23).points, 0.5);
+  // Texas -18.5, won 30-20: missed by 8.5.
+  assert.equal(coverMargin("home", -18.5, 30, 20).points, -8.5);
+  assert.equal(coverMargin("home", -3, 50, 0).at, 1, "clamped");
+  // BYU -1.5 at home: the cut sits 1.5 points right of a tie.
+  const s = marginStrip(-1.5, "home");
+  assert.ok(Math.abs(s.cut - (22.5 / 42)) < 1e-9);
+  assert.equal(s.winRight, true);
+  assert.equal(marginStrip(-1.5, "away").winRight, false);
+});
+
+test("form and streaks", async () => {
+  const { form, streak, pickSplit } = await import("./visual.ts");
+  assert.deepEqual(form(["won", "lost", "won", "won", "push", "won"], 3), ["won", "push", "won"]);
+  assert.deepEqual(streak(["lost", "won", "push", "won"]), { kind: "won", n: 2 });
+  assert.deepEqual(streak(["won", "lost", "lost"]), { kind: "lost", n: 2 });
+  assert.equal(streak(["push"]), null);
+  assert.deepEqual(pickSplit([{ side: "home", stake: 100 }, { side: "away", stake: 50 }, { side: "home", stake: 25 }]), {
+    away: 1,
+    home: 2,
+    awayChips: 50,
+    homeChips: 125,
+  });
+});

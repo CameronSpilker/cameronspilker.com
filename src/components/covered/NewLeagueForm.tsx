@@ -6,7 +6,9 @@ import { chips } from "@/lib/covered/lines";
 import { DEFAULT_STARTING_CHIPS, STARTING_CHIPS } from "@/lib/covered/rules";
 import { SLATES } from "@/lib/covered/slates";
 import { createLeagueAction } from "@/app/covered/actions";
-import { Chip } from "./ChipMark";
+import { Chip3D, type ChipColor } from "./Chips";
+
+const COLORS: ChipColor[] = ["gold", "purple", "big"];
 
 export function NewLeagueForm() {
   const t = copy.newLeague;
@@ -34,12 +36,11 @@ export function NewLeagueForm() {
       <fieldset>
         <legend className="cv-label">{t.chips}</legend>
         <div className="mt-2 grid grid-cols-3 gap-2">
-          {STARTING_CHIPS.map((n) => (
-            <label key={n} data-picked={amount === n} className="cv-side cursor-pointer p-3 text-center">
+          {STARTING_CHIPS.map((n, i) => (
+            <label key={n} data-picked={amount === n} className="cv-side flex cursor-pointer flex-col items-center gap-1.5 p-3 text-center">
               <input type="radio" name="chips" value={n} checked={amount === n} onChange={() => setAmount(n)} className="sr-only" />
-              <span className="cv-num text-lg font-bold">
-                <Chip /> {chips(n)}
-              </span>
+              <Chip3D color={COLORS[i]} size={40} />
+              <span className="cv-wide text-base">{chips(n)}</span>
             </label>
           ))}
         </div>

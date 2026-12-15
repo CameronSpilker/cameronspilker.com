@@ -10,16 +10,16 @@ import { ChipMark } from "./ChipMark";
  */
 export function CoveredChrome({ user, admin = false }: { user: User | null; admin?: boolean }) {
   return (
-    <header className="sticky top-0 z-40 border-b pt-[env(safe-area-inset-top)] border-[var(--cv-line)] bg-[color-mix(in_srgb,var(--cv-bg)_85%,transparent)] backdrop-blur">
+    <header className="sticky top-0 z-40 bg-[color-mix(in_srgb,var(--cv-felt)_82%,transparent)] pt-[env(safe-area-inset-top)] backdrop-blur-md">
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href={user ? "/covered/home" : "/covered"} className="flex items-center gap-2">
+        <Link href={user ? "/covered/home" : "/covered"} className="flex items-center gap-2" aria-label={copy.name}>
           <ChipMark size={26} />
-          <span className="cv-wordmark text-xl text-[var(--cv-text)]">{copy.name}</span>
+          <Wordmark className="text-[1.35rem]" />
         </Link>
         {user && (
           <nav className="flex items-center gap-1 text-sm sm:gap-2">
             {admin && (
-              <Link href="/covered/admin" className="rounded-full px-3 py-2 text-[var(--cv-dim)] hover:text-[var(--cv-text)]">
+              <Link href="/covered/admin" className="cv-label rounded-full px-3 py-2 hover:text-[var(--cv-text)]">
                 {copy.nav.admin}
               </Link>
             )}
@@ -30,5 +30,16 @@ export function CoveredChrome({ user, admin = false }: { user: User | null; admi
         )}
       </div>
     </header>
+  );
+}
+
+/** COVER in cream, ED in gold: the last two letters are the point. */
+export function Wordmark({ className = "" }: { className?: string }) {
+  const name = copy.name.toUpperCase();
+  return (
+    <span className={`cv-wordmark leading-none ${className}`} aria-hidden="true">
+      {name.slice(0, -2)}
+      <span className="text-[var(--cv-gold)]">{name.slice(-2)}</span>
+    </span>
   );
 }

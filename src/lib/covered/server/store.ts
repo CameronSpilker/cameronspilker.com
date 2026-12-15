@@ -167,6 +167,7 @@ export type MemberRow = {
   avatarAt: string | null;
   favTeamName: string | null;
   favTeamLogo: string | null;
+  favTeamColor: string | null;
   balance: number;
   rebuys: number;
   inPlay: number;
@@ -179,7 +180,7 @@ export type MemberRow = {
 export async function members(leagueId: string): Promise<MemberRow[]> {
   const rows = await db()<(Omit<MemberRow, "avatarAt"> & { avatarAt: Date | null; favTeamId: string | null })[]>`
     select u.id as "userId", u.display_name as "displayName", u.username, u.avatar_at as "avatarAt",
-      u.fav_team_name as "favTeamName", u.fav_team_logo as "favTeamLogo", u.fav_team_id as "favTeamId",
+      u.fav_team_name as "favTeamName", u.fav_team_logo as "favTeamLogo", u.fav_team_id as "favTeamId", u.fav_team_color as "favTeamColor",
       m.balance, m.rebuys,
       coalesce(sum(b.stake) filter (where b.status = 'open'), 0)::int as "inPlay",
       coalesce(sum(b.paid - b.stake) filter (where b.status <> 'open'), 0)::int as profit,
@@ -307,6 +308,18 @@ export async function visibleBets(leagueId: string, viewerId: string): Promise<B
       and (b.user_id = ${viewerId} or g.kickoff <= now() or g.state <> 'pre')
     order by b.placed_at`;
   return rows.map(toBet);
+}
+
+/**
+ * How many bets each game has in a league, with no names or sides. The board
+ * shows this before kickoff, when the picks themselves stay hidden.
+ */
+export async function ticketCounts(leagueId: string): Promise<Map<string, number>> {
+  const rows = await db()<{ game_id: string; n: number }[]>`
+    select game_id, count(*)::int as n from covered.bets
+    where league_id = ${leagueId} and status <> 'void'
+    group by game_id`;
+  return new Map(rows.map((r) => [r.game_id, r.n]));
 }
 
 export async function placeBet(input: {
