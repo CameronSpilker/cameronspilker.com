@@ -19,7 +19,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const t = copy.admin;
   return (
     <>
-      <CoveredChrome user={user} admin />
+      <CoveredChrome user={user} here="admin" />
       <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
         <h1 className="cv-wordmark text-4xl">{t.title}</h1>
         <p className="mt-2 text-[var(--cv-dim)]">{t.body}</p>

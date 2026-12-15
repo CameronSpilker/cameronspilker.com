@@ -91,9 +91,28 @@ export async function readAvatar(viewerId: string, userId: string): Promise<{ by
 
 /* Leagues ---------------------------------------------------------------- */
 
-export type League = { id: string; code: string; inviteCode: string; name: string; slate: string; startingChips: number; createdBy: string };
+export type League = {
+  id: string;
+  code: string;
+  inviteCode: string;
+  name: string;
+  slate: string;
+  startingChips: number;
+  /** Whether someone who goes broke may buy back in once. Off unless the maker turns it on. */
+  rebuysOn: boolean;
+  createdBy: string;
+};
 
-type LeagueRow = { id: string; code: string; invite_code: string; name: string; slate: string; starting_chips: number; created_by: string };
+type LeagueRow = {
+  id: string;
+  code: string;
+  invite_code: string;
+  name: string;
+  slate: string;
+  starting_chips: number;
+  rebuys_on: boolean;
+  created_by: string;
+};
 
 const toLeague = (r: LeagueRow): League => ({
   id: r.id,
@@ -102,15 +121,16 @@ const toLeague = (r: LeagueRow): League => ({
   name: r.name,
   slate: r.slate,
   startingChips: r.starting_chips,
+  rebuysOn: r.rebuys_on,
   createdBy: r.created_by,
 });
 
-export async function createLeague(userId: string, name: string, slate: string, startingChips: number): Promise<string> {
+export async function createLeague(userId: string, name: string, slate: string, startingChips: number, rebuysOn: boolean): Promise<string> {
   const sql = db();
   return sql.begin(async (tx) => {
     const rows = await tx<{ id: string; code: string }[]>`
-      insert into covered.leagues (code, invite_code, name, slate, starting_chips, created_by)
-      values (${randomCode(8)}, ${randomCode(12)}, ${name}, ${slate}, ${startingChips}, ${userId})
+      insert into covered.leagues (code, invite_code, name, slate, starting_chips, rebuys_on, created_by)
+      values (${randomCode(8)}, ${randomCode(12)}, ${name}, ${slate}, ${startingChips}, ${rebuysOn}, ${userId})
       returning id, code`;
     await tx`insert into covered.members (league_id, user_id, balance) values (${rows[0].id}, ${userId}, ${startingChips})`;
     await record(tx, { leagueId: rows[0].id, userId, kind: "join", amount: startingChips });
@@ -121,15 +141,40 @@ export async function createLeague(userId: string, name: string, slate: string, 
 /** A league by its page code, only for a member. */
 export async function leagueForMember(code: string, userId: string): Promise<League | null> {
   const rows = await db()<LeagueRow[]>`
-    select l.id, l.code, l.invite_code, l.name, l.slate, l.starting_chips, l.created_by
+    select l.id, l.code, l.invite_code, l.name, l.slate, l.starting_chips, l.rebuys_on, l.created_by
     from covered.leagues l join covered.members m on m.league_id = l.id
     where l.code = ${code} and m.user_id = ${userId}`;
   return rows[0] ? toLeague(rows[0]) : null;
 }
 
+/**
+ * The league the app means by "your league": the one you opened last, if you
+ * still belong to it, or else the first you joined. Null when you are in none.
+ */
+export async function currentLeagueCode(userId: string, preferred: string | undefined): Promise<string | null> {
+  const rows = await db()<{ code: string }[]>`
+    select l.code from covered.members m join covered.leagues l on l.id = m.league_id
+    where m.user_id = ${userId}
+    order by (l.code = ${preferred ?? ""}) desc, m.joined_at
+    limit 1`;
+  return rows[0]?.code ?? null;
+}
+
+/** Who may change a league's settings: the person who started it, or a Covered admin. */
+export function canManage(league: Pick<League, "createdBy">, user: { id: string }, admin: boolean): boolean {
+  return admin || league.createdBy === user.id;
+}
+
+export type LeagueSettings = { name: string; rebuysOn: boolean };
+
+/** Name and rebuys. Starting chips and the slate stay as the league began. */
+export async function saveLeagueSettings(leagueId: string, s: LeagueSettings): Promise<void> {
+  await db()`update covered.leagues set name = ${s.name}, rebuys_on = ${s.rebuysOn} where id = ${leagueId}`;
+}
+
 export async function leagueByInvite(inviteCode: string): Promise<(League & { members: number }) | null> {
   const rows = await db()<(LeagueRow & { members: number })[]>`
-    select l.id, l.code, l.invite_code, l.name, l.slate, l.starting_chips, l.created_by,
+    select l.id, l.code, l.invite_code, l.name, l.slate, l.starting_chips, l.rebuys_on, l.created_by,
            (select count(*)::int from covered.members m where m.league_id = l.id) as members
     from covered.leagues l where l.invite_code = ${inviteCode}`;
   return rows[0] ? { ...toLeague(rows[0]), members: rows[0].members } : null;
@@ -211,8 +256,8 @@ export async function members(leagueId: string): Promise<MemberRow[]> {
 
 export async function rebuy(leagueId: string, userId: string): Promise<void> {
   await db().begin(async (tx) => {
-    const rows = await tx<{ balance: number; rebuys: number; starting: number }[]>`
-      select m.balance, m.rebuys, l.starting_chips as starting
+    const rows = await tx<{ balance: number; rebuys: number; starting: number; rebuys_on: boolean }[]>`
+      select m.balance, m.rebuys, l.starting_chips as starting, l.rebuys_on
       from covered.members m join covered.leagues l on l.id = m.league_id
       where m.league_id = ${leagueId} and m.user_id = ${userId} for update of m`;
     const m = rows[0];
@@ -220,7 +265,7 @@ export async function rebuy(leagueId: string, userId: string): Promise<void> {
     const open = await tx<{ n: number }[]>`
       select coalesce(sum(stake), 0)::int as n from covered.bets
       where league_id = ${leagueId} and user_id = ${userId} and status = 'open'`;
-    if (!canRebuy({ balance: m.balance, inPlay: open[0].n, rebuys: m.rebuys })) throw new CoveredError("no_rebuy");
+    if (!canRebuy({ balance: m.balance, inPlay: open[0].n, rebuys: m.rebuys }, m.rebuys_on)) throw new CoveredError("no_rebuy");
     await tx`update covered.members set balance = balance + ${m.starting}, rebuys = rebuys + 1
              where league_id = ${leagueId} and user_id = ${userId}`;
     await record(tx, { leagueId, userId, kind: "rebuy", amount: m.starting });

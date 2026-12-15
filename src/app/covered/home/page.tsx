@@ -2,11 +2,10 @@ import Link from "next/link";
 import { covered as copy } from "@/content/covered";
 import { chips, signedChips } from "@/lib/covered/lines";
 import { findSlate } from "@/lib/covered/slates";
-import { isAdminEmail } from "@/lib/covered/server/db";
 import { freshen, renderTime } from "@/lib/covered/server/sync";
 import { isOpen, leagueForMember, myLeagues } from "@/lib/covered/server/store";
 import { leagueView } from "@/lib/covered/server/view";
-import { CoveredChrome } from "@/components/covered/CoveredChrome";
+import { CoveredChrome, currentLeague } from "@/components/covered/CoveredChrome";
 import { Chip3D } from "@/components/covered/Chips";
 import { LeagueHero } from "@/components/covered/LeagueHero";
 import { LiveRefresh } from "@/components/covered/LiveRefresh";
@@ -19,16 +18,18 @@ import { ArrowRight } from "@/components/covered/Icons";
 export const dynamic = "force-dynamic";
 
 /**
- * The first thing you see: how your chips are doing, the games you can still
- * pick (one tap into the slip), what you have riding, where everyone stands
- * and how the latest games ended. It refreshes itself, so a game that ends
+ * The first thing you see, for your league (the one you opened last): how
+ * your chips are doing, the games you can still pick (one tap into the slip),
+ * what you have riding, where everyone stands and how the latest games ended. It refreshes itself, so a game that ends
  * while it is open settles and shows up here.
  */
 export default async function CoveredHome() {
   const user = await requireProfile();
-  const leagues = await myLeagues(user.id);
+  const [leagues, current] = await Promise.all([myLeagues(user.id), currentLeague(user.id)]);
   const t = copy.home;
-  const primary = leagues[0] ? await leagueForMember(leagues[0].code, user.id) : null;
+  // The league you opened last (the same one the bottom bar's Games opens), else your first.
+  const primary = current ? await leagueForMember(current, user.id) : null;
+  const others = leagues.filter((l) => l.code !== primary?.code);
 
   if (primary) await freshen(primary.slate);
   const view = primary ? await leagueView(primary, user.id) : null;
@@ -49,9 +50,9 @@ export default async function CoveredHome() {
 
   return (
     <>
-      <CoveredChrome user={user} admin={isAdminEmail(user.email)} />
+      <CoveredChrome user={user} here="home" />
       <LiveRefresh seconds={live ? 30 : 90} />
-      <main className="mx-auto w-full max-w-2xl px-4 pt-3 pb-16 sm:px-6 sm:pt-8">
+      <main className="mx-auto w-full max-w-2xl px-4 pt-3 sm:px-6 sm:pt-8">
         {!primary || !view ? (
           <>
             <h1 className="cv-wide text-3xl uppercase">{t.greeting(user.displayName.split(" ")[0])}</h1>
@@ -119,10 +120,10 @@ export default async function CoveredHome() {
               </Section>
             )}
 
-            {leagues.length > 1 && (
+            {others.length > 0 && (
               <Section title={t.otherLeagues}>
                 <ul className="grid gap-3">
-                  {leagues.slice(1).map((l) => (
+                  {others.map((l) => (
                     <li key={l.code}>
                       <Link href={`/covered/l/${l.code}`} className="cv-panel flex items-center gap-3 p-4">
                         <Chip3D size={34} />

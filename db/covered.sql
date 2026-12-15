@@ -62,6 +62,9 @@ create table if not exists covered.leagues (
   created_by      uuid not null references covered.users (id),
   created_at      timestamptz not null default now()
 );
+-- Whether someone who goes broke may buy back in once. The league's maker
+-- turns it on in league settings; off unless they do.
+alter table covered.leagues add column if not exists rebuys_on boolean not null default false;
 
 create table if not exists covered.members (
   league_id  uuid not null references covered.leagues (id) on delete cascade,

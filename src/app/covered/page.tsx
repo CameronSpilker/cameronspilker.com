@@ -57,7 +57,7 @@ export default async function CoveredLanding({ searchParams }: { searchParams: P
 
   return (
     <>
-      <CoveredChrome user={user} />
+      <CoveredChrome user={user} bar={false} />
       <main className="mx-auto w-full max-w-5xl px-4 pt-10 pb-16 sm:px-6 sm:pt-16">
         {/* The pitch, beside a league in full swing. */}
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.05fr_1fr]">

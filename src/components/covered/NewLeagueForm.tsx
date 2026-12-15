@@ -6,6 +6,7 @@ import { chips } from "@/lib/covered/lines";
 import { DEFAULT_STARTING_CHIPS, STARTING_CHIPS } from "@/lib/covered/rules";
 import { createLeagueAction } from "@/app/covered/actions";
 import { Chip3D, type ChipColor } from "./Chips";
+import { RebuyToggle } from "./RebuyToggle";
 
 const COLORS: ChipColor[] = ["gold", "c250", "c100"];
 
@@ -59,6 +60,11 @@ export function NewLeagueForm({ slates }: { slates: SlateOption[] }) {
         </div>
         <p className="mt-2 text-sm text-[var(--cv-dim)]">{t.chipsHint}</p>
       </fieldset>
+
+      <div>
+        <RebuyToggle initial={false} />
+        <p className="mt-2 pl-15 text-sm text-[var(--cv-dim)]">{t.rebuyHint}</p>
+      </div>
 
       <button disabled={pending} className="cv-btn w-full py-3">
         {t.create}

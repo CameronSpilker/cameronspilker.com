@@ -1,6 +1,6 @@
 /**
- * League rules that are not about a single bet: who may rebuy, how a stake is
- * checked, and how the standings are ranked.
+ * League rules that are not about a single bet: who may rebuy (when the
+ * league allows it), how a stake is checked, and how the standings are ranked.
  */
 
 /** Every league picks one. 1,000 is the default: a 100 chip bet still matters. */
@@ -9,11 +9,12 @@ export const DEFAULT_STARTING_CHIPS = 1000;
 export const REBUYS_ALLOWED = 1;
 
 /**
- * A rebuy is for someone who is out: no chips left and nothing still riding.
- * With a bet still open they may yet win, so they wait for it.
+ * A rebuy is only there if the league turned it on, and only for someone who
+ * is out: no chips left and nothing still riding. With a bet still open they
+ * may yet win, so they wait for it.
  */
-export function canRebuy(m: { balance: number; inPlay: number; rebuys: number }): boolean {
-  return m.balance === 0 && m.inPlay === 0 && m.rebuys < REBUYS_ALLOWED;
+export function canRebuy(m: { balance: number; inPlay: number; rebuys: number }, rebuysOn: boolean): boolean {
+  return rebuysOn && m.balance === 0 && m.inPlay === 0 && m.rebuys < REBUYS_ALLOWED;
 }
 
 export type StakeCheck = { ok: true; stake: number } | { ok: false; reason: "not_a_number" | "too_small" | "too_big" };

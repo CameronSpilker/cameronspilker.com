@@ -2,7 +2,6 @@ import { CoveredChrome } from "@/components/covered/CoveredChrome";
 import { ProfileForm } from "@/components/covered/ProfileForm";
 import { covered as copy } from "@/content/covered";
 import { safeNext } from "@/lib/covered/server/auth";
-import { isAdminEmail } from "@/lib/covered/server/db";
 import { teamOptions } from "@/lib/covered/server/teams";
 import { requireUser } from "../session";
 
@@ -14,7 +13,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const teams = await teamOptions();
   return (
     <>
-      <CoveredChrome user={user} admin={isAdminEmail(user.email)} />
+      <CoveredChrome user={user} />
       <main className="mx-auto w-full max-w-lg px-4 py-10 sm:px-6">
         <h1 className="cv-wordmark text-4xl">{copy.profile.title}</h1>
         {(welcome || !user.username) && <p className="mt-2 text-[var(--cv-dim)]">{copy.profile.welcome}</p>}

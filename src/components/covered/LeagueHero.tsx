@@ -38,7 +38,7 @@ export function LeagueHero({
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <Chip3D color="gold" size={50} />
-          <p className="cv-wide truncate text-[3.25rem] leading-none sm:text-6xl">
+          <p className="cv-wide truncate text-[2.625rem] leading-none min-[360px]:text-[3.25rem] sm:text-6xl">
             <span className="sr-only">{t.balance}: </span>
             {chips(balance)}
           </p>

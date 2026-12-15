@@ -10,12 +10,14 @@ import { safeNext } from "@/lib/covered/server/auth";
 import { freshen, settleFinished, syncAll } from "@/lib/covered/server/sync";
 import {
   CoveredError,
+  canManage,
   cancelBet,
   createLeague,
   joinLeague,
   leagueForMember,
   placeBet,
   rebuy,
+  saveLeagueSettings,
   saveProfile,
   setManualLine,
   setManualResult,
@@ -23,6 +25,7 @@ import {
 import { checkStake, cleanStartingChips, cleanText, cleanUsername } from "@/lib/covered/rules";
 import { openSlates, SLATES } from "@/lib/covered/slates";
 import { localLogo } from "@/lib/covered/logos";
+import { isAdminEmail } from "@/lib/covered/server/db";
 import { requireAdmin, requireProfile, requireUser } from "./session";
 
 export type FormState = { error?: string; ok?: boolean; games?: number; settled?: number } | null;
@@ -75,8 +78,20 @@ export async function createLeagueAction(_prev: FormState, form: FormData): Prom
   if (!chips) return { error: "chips" };
   const slate = openSlates(Date.now()).find((s) => s.key === String(form.get("slate") ?? ""))?.key;
   if (!slate) return { error: "slate" };
-  const code = await createLeague(user.id, name, slate, chips);
+  const code = await createLeague(user.id, name, slate, chips, form.get("rebuys") === "on");
   redirect(`/covered/l/${code}`);
+}
+
+/** Name and rebuys, for the league's maker (or an admin). Anyone else gets nothing changed. */
+export async function saveLeagueSettingsAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const user = await requireProfile();
+  const league = await leagueForMember(String(form.get("league") ?? ""), user.id);
+  if (!league || !canManage(league, user, isAdminEmail(user.email))) return { error: "generic" };
+  const name = cleanText(form.get("name"), 2, 40);
+  if (!name) return { error: "name" };
+  await saveLeagueSettings(league.id, { name, rebuysOn: form.get("rebuys") === "on" });
+  revalidatePath(`/covered/l/${league.code}`, "layout");
+  return { ok: true };
 }
 
 export async function joinLeagueAction(form: FormData): Promise<void> {

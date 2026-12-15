@@ -65,7 +65,7 @@ export const covered = {
     },
     rules: [
       { title: "Spreads only, even money", body: "Cover and you double your bet. Miss and you lose it. Land on the number and you get it back." },
-      { title: "One stack each", body: "A league starts everyone on 1,000, 5,000 or 10,000 chips, with one rebuy. Standings rank by profit, so a rebuy lifts no one." },
+      { title: "One stack each", body: "A league starts everyone on 1,000, 5,000 or 10,000 chips. Run out and you are done, unless the league turns on one rebuy." },
       { title: "Picks stay secret", body: "Nobody sees anyone else's bets on a game until it kicks off." },
     ],
     sports: "On the board",
@@ -79,11 +79,58 @@ export const covered = {
   },
 
   nav: {
+    label: "Covered",
     home: "Home",
+    games: "Games",
+    standings: "Standings",
     myBets: "My bets",
     profile: "Profile",
     admin: "Admin",
+    report: "Report",
+    adminOnly: "Admin only:",
     back: "All leagues",
+  },
+
+  /** The top of a league's page: which league this is, and the way to the others. */
+  leagueBar: {
+    league: "League",
+    switch: "Switch league",
+    yourLeagues: "Your leagues",
+    settings: "Settings",
+  },
+
+  settings: {
+    title: "League settings",
+    back: (league: string) => `Back to ${league}`,
+    lede: "The rules this league plays by, and who is in it.",
+    whoCanChange: (name: string) => `Only ${name}, who started the league, can change these.`,
+    youCanChange: "You started this league, so you can change these.",
+    adminCanChange: "You can change these as a Covered admin.",
+    name: "League name",
+    nameBad: "Give it a name of 2 to 40 characters.",
+    save: "Save settings",
+    saved: "Saved.",
+    rules: "Rules",
+    games: "Games",
+    chips: "Starting chips",
+    chipsFixed: "Set when the league started, so everyone began level.",
+    rebuys: "Rebuy",
+    rebuysOn: "On",
+    rebuysOff: "Off",
+    invite: "Invite",
+    inviteBody: "Anyone with the link can join.",
+    players: (n: number) => (n === 1 ? "1 player" : `${n} players`),
+    started: "Started it",
+    you: "You",
+    stack: "Stack",
+    rebought: "Used their rebuy",
+  },
+
+  /** The rebuy switch, the same words on the new league form and in settings. */
+  rebuy: {
+    label: "Allow a rebuy",
+    on: "Anyone who runs out of chips, with nothing still riding, can buy back in once for the starting amount. Standings rank by profit, so a rebuy lifts no one.",
+    off: "Off: run out of chips and you are done for the season.",
   },
 
   home: {
@@ -144,7 +191,8 @@ export const covered = {
     slateHint: "A league plays one slate. For another sport or season, start another league; the same friends can join both.",
     dates: (from: string, to: string) => `${from} to ${to}`,
     chips: "Starting chips",
-    chipsHint: "Everyone starts with this, and gets one rebuy of the same amount if they go broke.",
+    chipsHint: "Everyone starts with this.",
+    rebuyHint: "You can change this later in league settings.",
     create: "Start the league",
   },
 
@@ -170,7 +218,7 @@ export const covered = {
     profit: "Up or down",
     record: "Record",
     rebuy: (chips: string) => `Rebuy ${chips} chips`,
-    rebuyHint: "You are out of chips. You get one rebuy for the season. It counts as chips to spend, not chips won.",
+    rebuyHint: "You are out of chips. This league allows one rebuy for the season. It counts as chips to spend, not chips won.",
     rebought: "Rebuy",
     up: "up",
     down: "down",
@@ -197,7 +245,7 @@ export const covered = {
     chartEmpty: "The chart starts once your first bet settles.",
     games: "Games",
     standings: "Standings",
-    yourBets: "Your bets",
+    yourBets: "Your bets in this league",
     noBets: "No bets yet. Pick a side on any open game.",
   },
 
