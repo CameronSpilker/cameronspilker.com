@@ -6,7 +6,7 @@
 -- with no policies, so the only way in is the site's own server, which checks
 -- league membership on every read.
 --
--- Apply with: psql "$DATABASE_URL" -f db/covered.sql
+-- Apply as postgres in the covered Supabase project (its SQL editor will do).
 -- Safe to run twice.
 
 create extension if not exists pgcrypto;
@@ -137,14 +137,17 @@ begin
   end if;
 end $$;
 
--- The site connects as its own role rather than as postgres. In production
--- that is gift_app, which bypasses row level security and is the same login
--- the gift list uses. It needs plain table rights here and nothing more.
+-- The site connects as its own role, covered_app, not as postgres. Covered
+-- has its own Supabase project, apart from the gift list, and this role is
+-- the only login the site uses there. It bypasses row level security and has
+-- plain table rights in this schema and nothing else. Create it once, with a
+-- password, before running this file:
+--   create role covered_app login bypassrls password '...';
 do $$
 begin
-  if exists (select 1 from pg_roles where rolname = 'gift_app') then
-    execute 'grant usage on schema covered to gift_app';
-    execute 'grant select, insert, update, delete on all tables in schema covered to gift_app';
-    execute 'alter default privileges in schema covered grant select, insert, update, delete on tables to gift_app';
+  if exists (select 1 from pg_roles where rolname = 'covered_app') then
+    execute 'grant usage on schema covered to covered_app';
+    execute 'grant select, insert, update, delete on all tables in schema covered to covered_app';
+    execute 'alter default privileges in schema covered grant select, insert, update, delete on tables to covered_app';
   end if;
 end $$;
