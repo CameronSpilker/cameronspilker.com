@@ -250,3 +250,91 @@ test("form and streaks", async () => {
     homeChips: 125,
   });
 });
+
+/* Lifetime stats --------------------------------------------------------- */
+
+import { betStats, breakdown, filterBets, netSeries, newestFirst, pickOf, runningNet, type StatBet } from "./stats.ts";
+
+const sb = (over: Partial<StatBet>): StatBet => ({
+  id: over.id ?? "x",
+  leagueCode: "a",
+  sport: "cfb",
+  side: "home",
+  line: -3.5,
+  stake: 100,
+  status: "won",
+  paid: 200,
+  kickoff: "2026-12-19T00:00:00Z",
+  ...over,
+});
+
+const ledger: StatBet[] = [
+  sb({ id: "1", status: "won", paid: 200, stake: 100, kickoff: "2026-12-19T00:00:00Z" }),
+  sb({ id: "2", status: "lost", paid: 0, stake: 50, line: 6.5, kickoff: "2026-12-20T00:00:00Z" }),
+  sb({ id: "3", status: "push", paid: 25, stake: 25, line: 7, leagueCode: "b", kickoff: "2026-12-21T00:00:00Z" }),
+  sb({ id: "4", status: "won", paid: 500, stake: 250, leagueCode: "b", kickoff: "2026-12-22T00:00:00Z" }),
+  sb({ id: "5", status: "open", paid: null, stake: 75, kickoff: "2026-12-30T00:00:00Z" }),
+  sb({ id: "6", status: "void", paid: 40, stake: 40, kickoff: "2026-12-23T00:00:00Z" }),
+];
+
+test("lifetime stats count settled bets and leave refunds out", () => {
+  const s = betStats(ledger);
+  assert.equal(s.bets, 5, "a refunded bet is not a bet placed");
+  assert.deepEqual([s.wins, s.losses, s.pushes, s.open], [2, 1, 1, 1]);
+  assert.equal(s.staked, 425);
+  assert.equal(s.net, 100 + -50 + 0 + 250);
+  assert.equal(s.roi, Math.round((300 / 425) * 100));
+  assert.equal(s.winRate, 67);
+  assert.equal(s.inPlay, 75);
+  assert.equal(s.avgStake, Math.round((100 + 50 + 25 + 250 + 75) / 5));
+  assert.equal(s.best, 250);
+  assert.equal(s.worst, -50);
+  assert.deepEqual(s.streak, { kind: "won", n: 1 }, "won, lost, push, won: the push is skipped and the loss ends the run");
+});
+
+test("no settled bets means no rates rather than zero", () => {
+  const s = betStats([sb({ status: "open", paid: null })]);
+  assert.equal(s.roi, null);
+  assert.equal(s.winRate, null);
+  assert.equal(s.net, 0);
+  assert.equal(s.best, 0);
+  assert.equal(s.worst, 0);
+  assert.equal(betStats([]).avgStake, 0);
+});
+
+test("filters narrow by league, pick and result", () => {
+  assert.deepEqual(filterBets(ledger, { league: "b" }).map((b) => b.id), ["3", "4"]);
+  assert.deepEqual(filterBets(ledger, { pick: "dog" }).map((b) => b.id), ["2", "3"]);
+  assert.deepEqual(filterBets(ledger, { result: "won", league: "a" }).map((b) => b.id), ["1"]);
+  assert.equal(filterBets(ledger, { sport: "nfl" }).length, 0);
+  assert.equal(filterBets(ledger, {}).length, ledger.length);
+  assert.equal(pickOf(0), null, "a pick'em is neither side");
+});
+
+test("the net line runs in kickoff order and ends at the net", () => {
+  const shuffled = [ledger[3], ledger[0], ledger[2], ledger[1]];
+  const line = netSeries(shuffled);
+  assert.deepEqual(line.map((p) => p.delta), [100, -50, 0, 250]);
+  assert.equal(line.at(-1)!.value, betStats(ledger).net);
+});
+
+test("a breakdown has a row per league, best first, adding up to the whole", () => {
+  const rows = breakdown(ledger, (b) => b.leagueCode);
+  assert.deepEqual(rows.map((r) => r.key), ["b", "a"]);
+  assert.equal(rows.reduce((n, r) => n + r.stats.net, 0), betStats(ledger).net);
+});
+
+test("the log's running total follows kickoff order and skips open and refunded bets", () => {
+  const run = runningNet(ledger);
+  assert.deepEqual([...run.entries()], [["1", 100], ["2", 50], ["3", 50], ["4", 300]]);
+  assert.equal(run.has("5"), false);
+  assert.equal(run.has("6"), false);
+});
+
+test("read newest first, the running total steps back to the first bet without a jump", () => {
+  const tie = [sb({ id: "b", kickoff: "2026-12-19T00:00:00Z", paid: 0, status: "lost" }), sb({ id: "a", kickoff: "2026-12-19T00:00:00Z" }), sb({ id: "c", kickoff: "2026-12-20T00:00:00Z" })];
+  const run = runningNet(tie);
+  const totals = newestFirst(tie).map((b) => run.get(b.id)!);
+  const nets = newestFirst(tie).map((b) => (b.paid ?? 0) - b.stake);
+  for (let i = 0; i < totals.length - 1; i++) assert.equal(totals[i] - nets[i], totals[i + 1], "each total is the one below it plus this bet");
+});

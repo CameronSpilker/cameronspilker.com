@@ -77,13 +77,15 @@ export function ResultMeter({ bet, game }: { bet: StubBet; game: Game }) {
 /**
  * One bet as a ticket stub: the matchup (with the score once there is one),
  * the pick on the team's colour, what it is worth, and for a settled bet,
- * where the final landed against the line.
+ * where the final landed against the line. A note (the league, on My bets)
+ * sits above it.
  */
-export function BetStub({ bet, game, startingChips }: { bet: StubBet; game: Game; startingChips: number }) {
+export function BetStub({ bet, game, startingChips, note }: { bet: StubBet; game: Game; startingChips: number; note?: string }) {
   const team = bet.side === "home" ? game.home : game.away;
   const scored = game.homeScore !== null && game.awayScore !== null && (game.state === "in" || game.state === "post");
   return (
     <li className="cv-panel cv-ticket p-4 [--cut:2.6rem]">
+      {note && <p className="cv-label mb-2 truncate">{note}</p>}
       <div className="flex items-center gap-2">
         {(["away", "home"] as const).map((sd, i) => (
           <span key={sd} className="flex min-w-0 items-center gap-1.5">

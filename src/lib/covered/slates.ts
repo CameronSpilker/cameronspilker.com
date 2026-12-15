@@ -9,6 +9,8 @@ export type Slate = {
   key: string;
   label: string;
   short: string;
+  /** Which sport, so lifetime stats can be split by it. A key from SPORTS. */
+  sport: string;
   /** ESPN's public scoreboard, which carries the DraftKings line with each game. */
   feed: string;
   /** Keeps only this slate's games out of everything the feed returns. */
@@ -20,10 +22,16 @@ export const SLATES: Slate[] = [
     key: "cfp-2026",
     label: "College Football Playoff 2026",
     short: "CFP 2026",
+    sport: "cfb",
     feed: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=3&dates=2026&limit=300",
     keep: (headline) => headline.includes("College Football Playoff"),
   },
 ];
+
+/** Sports a slate can be, keyed for filters. Add one when a slate needs it. */
+export const SPORTS: Record<string, string> = {
+  cfb: "College football",
+};
 
 export const DEFAULT_SLATE = SLATES[0].key;
 
