@@ -4,6 +4,7 @@ import type { Game } from "@/lib/covered/types";
 import { ChipStack } from "./Chips";
 import { TeamLogo } from "./TeamLogo";
 import { teamHex } from "./BetStub";
+import { Check, Cross } from "./Icons";
 
 /**
  * A finished bet slip on the landing page, so the rules are shown rather than
@@ -38,11 +39,15 @@ export function SlipPreview({ game }: { game?: Game | null }) {
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2">
         <div className="rounded-xl border-2 border-[var(--cv-loss-solid)] p-2.5">
-          <p className="cv-label text-[var(--cv-loss)]">✕ {s.miss}</p>
+          <p className="cv-label text-[var(--cv-loss)]">
+            <Cross size={11} /> {s.miss}
+          </p>
           <p className="cv-wide cv-down text-2xl">−{chips(stake)}</p>
         </div>
         <div className="rounded-xl border-2 border-[var(--cv-win-solid)] p-2.5">
-          <p className="cv-label text-[var(--cv-win)]">✓ {s.cover}</p>
+          <p className="cv-label text-[var(--cv-win)]">
+            <Check size={11} /> {s.cover}
+          </p>
           <p className="cv-wide cv-up text-2xl">+{chips(stake)}</p>
         </div>
       </div>

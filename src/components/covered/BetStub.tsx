@@ -5,6 +5,7 @@ import type { BetStatus, Game, Side, Team } from "@/lib/covered/types";
 import { TeamLogo } from "./TeamLogo";
 import { StatusTag } from "./StatusTag";
 import { ChipStack } from "./Chips";
+import { ArrowRight } from "./Icons";
 
 /** A team's colour as CSS, with a neutral ink when ESPN has none. */
 export function teamHex(team: Pick<Team, "color"> | null | undefined): string {
@@ -30,7 +31,7 @@ export function BetAmount({ bet, size = "sm" }: { bet: Pick<StubBet, "stake" | "
     return (
       <span className={`cv-wide flex items-baseline gap-1.5 whitespace-nowrap ${big ? "text-2xl" : "text-base"}`}>
         <span>{chips(bet.stake)}</span>
-        <span className="cv-num text-xs font-normal text-[var(--cv-dim)]">→</span>
+        <ArrowRight size={12} className="self-center text-[var(--cv-dim)]" />
         <span className="cv-up">{chips(bet.stake * 2)}</span>
       </span>
     );

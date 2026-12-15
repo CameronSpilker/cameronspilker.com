@@ -15,6 +15,7 @@ import { grade, payout } from "../lines.ts";
 import { easternDay, findSlate, SLATES, syncDays, type Slate } from "../slates.ts";
 import type { BetResult, Game, Side } from "../types.ts";
 import { db } from "./db.ts";
+import { record } from "./ledger.ts";
 
 const MIN_GAP_SECONDS = 60;
 
@@ -127,7 +128,7 @@ async function upsertGames(games: Game[], linesOnly: boolean): Promise<void> {
       updated_at = now()`;
 }
 
-type OpenBet = { id: string; league_id: string; user_id: string; side: Side; line: number; stake: number; state: string; home_score: number | null; away_score: number | null };
+type OpenBet = { id: string; league_id: string; game_id: string; user_id: string; side: Side; line: number; stake: number; state: string; home_score: number | null; away_score: number | null };
 
 /**
  * Pays out every open bet on a game that is final or called off. Each bet is
@@ -137,7 +138,7 @@ type OpenBet = { id: string; league_id: string; user_id: string; side: Side; lin
 export async function settleFinished(slate: string): Promise<number> {
   const sql = db();
   const open = await sql<OpenBet[]>`
-    select b.id, b.league_id, b.user_id, b.side, b.line, b.stake, g.state, g.home_score, g.away_score
+    select b.id, b.league_id, b.game_id, b.user_id, b.side, b.line, b.stake, g.state, g.home_score, g.away_score
     from covered.bets b join covered.games g on g.id = b.game_id
     where b.status = 'open' and g.slate = ${slate}
       and (g.state = 'void' or (g.state = 'post' and g.home_score is not null and g.away_score is not null))`;
@@ -154,6 +155,16 @@ export async function settleFinished(slate: string): Promise<number> {
         await tx`update covered.members set balance = balance + ${paid}
                  where league_id = ${bet.league_id} and user_id = ${bet.user_id}`;
       }
+      // A loss gets a row too, at 0, so the record holds every result.
+      await record(tx, {
+        leagueId: bet.league_id,
+        userId: bet.user_id,
+        kind: "payout",
+        amount: paid,
+        betId: bet.id,
+        gameId: bet.game_id,
+        detail: { result, stake: bet.stake, side: bet.side, line: Number(bet.line), homeScore: bet.home_score, awayScore: bet.away_score },
+      });
       return true;
     });
     if (done) settled++;

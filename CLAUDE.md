@@ -190,6 +190,14 @@ How it stays private and honest:
   and `/covered/admin` can set a line or a final score by hand, which the feed
   then leaves alone. A manual change does not regrade bets that already
   settled.
+- Every chip that moves is a row in `covered.ledger` (join, rebuy, stake,
+  take back, payout, a loss included at 0), written in the same transaction as
+  the balance change by `server/ledger.ts`, with the balance after. A bet taken
+  back is deleted from `covered.bets`, so its ledger row keeps what it was. A
+  member's balance always equals the sum of their rows; `covered.ledger_check`
+  lists anyone it does not, and should be empty. Lines and scores set by hand
+  go to `covered.admin_log` with who did it and the game before and after.
+  `covered_app` may only read and add to both tables, never change or delete.
 - There is no worker. Pages sync with ESPN at most once a minute per slate and
   settle any final games; a daily Vercel cron (`vercel.json`) is the backstop.
 
@@ -208,6 +216,10 @@ at the bottom (games, standings, your bets) and the bet slip is a bottom
 sheet; from the `lg` breakpoint up the tabs become games beside a sidebar.
 Check a change at 390 pixels wide before checking it on a desktop, and at 320
 for overflow.
+
+Icons are drawn in SVG (`Icons.tsx`, plus the tab bar's in `LeagueTabs.tsx`),
+never emoji or symbol characters like arrows and ticks, so they look the same on
+every phone. A new one goes in `Icons.tsx` on its 16 pixel grid.
 
 Anything you press looks like a button, not text: each open game has one gold
 Bet button (`.cv-bet`), which opens the slip with no team picked so the team is

@@ -15,6 +15,7 @@ import { Countdown } from "./Countdown";
 import { ChipStack } from "./Chips";
 import { BetAmount, inkOn, teamHex } from "./BetStub";
 import { Matchup } from "./Matchup";
+import { Undo } from "./Icons";
 
 export type BoardBet = {
   id: string;
@@ -264,7 +265,7 @@ function GameTicket({
                       <input type="hidden" name="league" value={league} />
                       <input type="hidden" name="bet" value={b.id} />
                       <button className="cv-btn-ghost min-h-10 border-2 py-1.5 text-[0.8125rem]">
-                        <span aria-hidden="true">↩</span> {copy.bets.takeBack}
+                        <Undo size={13} /> {copy.bets.takeBack}
                       </button>
                     </form>
                   )}

@@ -2,6 +2,7 @@ import { covered as copy } from "@/content/covered";
 import { chips } from "@/lib/covered/lines";
 import { Chip3D } from "./Chips";
 import { Sparkline, type SparkPoint } from "./Sparkline";
+import { InPlay, Trend } from "./Icons";
 
 /**
  * How you are doing, before anything else: your chips in big type, up or
@@ -44,7 +45,7 @@ export function LeagueHero({
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
           <span className={`cv-pill ${profit > 0 ? "bg-[var(--cv-win-solid)] text-white" : profit < 0 ? "bg-[var(--cv-loss-solid)] text-white" : ""}`}>
-            {profit > 0 ? "▲" : profit < 0 ? "▼" : "="} {profit === 0 ? t.even : chips(Math.abs(profit))}
+            <Trend dir={profit > 0 ? "up" : profit < 0 ? "down" : "even"} size={11} /> {profit === 0 ? t.even : chips(Math.abs(profit))}
             <span className="sr-only"> {profit > 0 ? t.up : profit < 0 ? t.down : ""}</span>
           </span>
           <span className="cv-pill bg-[var(--cv-gold)] text-[var(--cv-ink)]">{t.rank(rank, players)}</span>
@@ -56,7 +57,8 @@ export function LeagueHero({
       </div>
 
       <div className="mt-2 flex flex-wrap gap-1.5">
-        <span className="cv-pill">◉ {t.inPlayPill(chips(inPlay))}</span>
+        <span className="cv-pill">
+          <InPlay size={12} /> {t.inPlayPill(chips(inPlay))}</span>
         <span className="cv-pill">{t.recordPill(wins, losses)}</span>
         {streak && streak.n >= 2 && (
           <span className={`cv-pill ${streak.kind === "won" ? "cv-up" : "cv-down"}`}>{t.streak(streak.kind === "won", streak.n)}</span>

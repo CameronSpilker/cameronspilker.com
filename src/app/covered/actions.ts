@@ -157,27 +157,27 @@ export async function syncAction(): Promise<FormState> {
 }
 
 export async function adminLineAction(form: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const gameId = String(form.get("game") ?? "");
-  if (form.get("clear")) await setManualLine(gameId, null);
+  if (form.get("clear")) await setManualLine(admin, gameId, null);
   else {
     const line = Number(String(form.get("line") ?? "").replace("−", "-"));
     // Half points only, as books post them.
-    if (Number.isFinite(line) && Math.abs(line) <= 99 && Number.isInteger(line * 2)) await setManualLine(gameId, line);
+    if (Number.isFinite(line) && Math.abs(line) <= 99 && Number.isInteger(line * 2)) await setManualLine(admin, gameId, line);
   }
   revalidatePath("/covered", "layout");
 }
 
 export async function adminResultAction(form: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const gameId = String(form.get("game") ?? "");
-  if (form.get("clear")) await setManualResult(gameId, null);
-  else if (form.get("void")) await setManualResult(gameId, "void");
+  if (form.get("clear")) await setManualResult(admin, gameId, null);
+  else if (form.get("void")) await setManualResult(admin, gameId, "void");
   else {
     const home = Number(form.get("home"));
     const away = Number(form.get("away"));
     if (Number.isInteger(home) && Number.isInteger(away) && home >= 0 && away >= 0 && home < 200 && away < 200) {
-      await setManualResult(gameId, { home, away });
+      await setManualResult(admin, gameId, { home, away });
     }
   }
   // Settle what a manual result just made final, without waiting for a sync.
