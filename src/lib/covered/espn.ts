@@ -9,6 +9,7 @@
 import type { Game, GameState, Team } from "./types.ts";
 import type { FeedEvent, Slate } from "./slates.ts";
 import { localLogo } from "./logos.ts";
+import { nflLogo } from "./logos-nfl.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Json = any;
@@ -37,8 +38,9 @@ function readTeam(c: Json, logos: Slate["logos"]): Team | null {
     short: str(t.shortDisplayName) ?? str(t.location) ?? str(t.abbreviation) ?? "TBD",
     name: str(t.displayName) ?? str(t.shortDisplayName) ?? "TBD",
     abbr: str(t.abbreviation) ?? "",
-    // This site's own copy first, so a logo never waits on ESPN's image host.
-    logo: (logos === "college" ? localLogo(id) : null) ?? str(t.logo) ?? str(t.logos?.[0]?.href),
+    // This site's own copy from the slate's set first, so a logo never waits
+    // on ESPN's image host; ESPN's only for a team the set does not have yet.
+    logo: (logos === "nfl" ? nflLogo(id) : localLogo(id)) ?? str(t.logo) ?? str(t.logos?.[0]?.href),
     color: /^[0-9a-f]{6}$/i.test(t.color ?? "") ? t.color.toLowerCase() : null,
     // ESPN ranks unranked teams 99.
     rank: rank && rank >= 1 && rank <= 25 ? rank : null,

@@ -37,11 +37,11 @@ export type Slate = {
   keep: (e: FeedEvent) => boolean;
   round: (e: FeedEvent) => string;
   /**
-   * Where team logos come from. College ids have this site's copies; pro team
-   * ids clash with college ones (NFL 2 is Buffalo, college 2 is Auburn), so a
-   * pro slate uses the logo ESPN sends.
+   * Which of this site's logo sets the teams come from. ESPN ids overlap
+   * between college and the NFL (NFL 2 is Buffalo, college 2 is Auburn), so
+   * each set has its own folder and a slate names the one it uses.
    */
-  logos: "college" | "espn";
+  logos: "college" | "nfl";
   /** Days behind and ahead of now that the board shows. Omitted: the whole slate. */
   window?: { back: number; ahead: number };
   /** Keep a game only once it has a line. For slates where most games never get one. */
@@ -73,7 +73,7 @@ export const SLATES: Slate[] = [
     daily: (day) => `${ESPN}/football/nfl/scoreboard?dates=${day}`,
     keep: (e) => e.seasonType === 2,
     round: (e) => (e.week ? `Week ${e.week}` : dayLabel(e.kickoff)),
-    logos: "espn",
+    logos: "nfl",
     window: { back: 7, ahead: 8 },
   },
   {
@@ -87,7 +87,7 @@ export const SLATES: Slate[] = [
     daily: (day) => `${ESPN}/football/nfl/scoreboard?dates=${day}`,
     keep: (e) => e.seasonType === 3 && !/pro bowl/i.test(e.headline),
     round: (e) => nflPlayoffRound(e.headline),
-    logos: "espn",
+    logos: "nfl",
   },
   {
     key: "cbb-2027",

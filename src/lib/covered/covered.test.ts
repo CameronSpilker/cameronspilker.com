@@ -7,7 +7,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { chips, coverRule, formatLine, grade, payout, sideLine, signedChips } from "./lines.ts";
 import { dayLabel, nflPlayoffRound, readEvent, readHomeLine, readScoreboard, roundName, tournamentRound } from "./espn.ts";
 import { canRebuy, checkStake, cleanStartingChips, cleanUsername, rankStandings } from "./rules.ts";
@@ -370,12 +370,14 @@ test("every slate has a sport, dates in order and one way to read the feed", () 
   assert.equal(new Set(SLATES.map((s) => s.key)).size, SLATES.length, "keys are unique");
 });
 
-test("NFL weeks: regular season games only, by week, with ESPN's logo", () => {
+test("NFL weeks: regular season games only, by week, with the NFL logo set", () => {
   const nfl = slate("nfl-2026");
-  const g = readEvent(event({ week: 15, home: "2" }), nfl)!;
+  const g = readEvent(event({ week: 15, home: "2", away: "99" }), nfl)!;
   assert.equal(g.round, "Week 15");
-  // NFL team 2 is Buffalo; college team 2 is Auburn. The college logo must not leak in.
-  assert.equal(g.home?.logo, "https://espn.example/2.png");
+  // NFL team 2 is Buffalo; college team 2 is Auburn. Each comes from its own folder.
+  assert.equal(g.home?.logo, "/covered/logos/nfl/2.png");
+  assert.equal(readEvent(event({ home: "2" }), slate("cbb-2027"))?.home?.logo, "/covered/logos/2.png");
+  assert.equal(g.away?.logo, "https://espn.example/99.png", "a team the set lacks falls back to ESPN");
   assert.equal(readEvent(event({ type: 3, headline: "AFC Wild Card Playoffs" }), nfl), null, "playoff games are the playoff slate's");
 });
 
@@ -440,4 +442,12 @@ test("a league can be made for a slate until its last day", () => {
   assert.deepEqual(keys("2026-12-15T17:00:00Z"), ["nfl-2026", "cbb-2027", "cfp-2026", "nfl-playoffs-2026", "ncaa-2027"]);
   assert.ok(!keys("2027-01-12T17:00:00Z").includes("nfl-2026"));
   assert.deepEqual(keys("2027-04-10T17:00:00Z"), []);
+});
+
+test("all 32 NFL teams have a logo of their own", async () => {
+  const { NFL_LOGOS, nflLogo } = await import("./logos-nfl.ts");
+  assert.equal(NFL_LOGOS.size, 32);
+  for (const id of NFL_LOGOS) assert.ok(existsSync(new URL(`../../../public/covered/logos/nfl/${id}.png`, import.meta.url)), id);
+  assert.equal(nflLogo("2"), "/covered/logos/nfl/2.png");
+  assert.equal(nflLogo("252"), null, "a college id is not an NFL team");
 });

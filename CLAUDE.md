@@ -245,9 +245,13 @@ copied from the Full Data Stack Lab's mirror by
 script matches both its football and its basketball team lists, and one file
 serves a school in both. A team without a file falls back to ESPN's logo URL,
 then to its abbreviation. NFL team ids clash with college ones (NFL 2 is
-Buffalo, college 2 is Auburn), so an NFL slate says `logos: "espn"` and uses the
-logo the feed sends; the feed reader picks the logo once and `TeamLogo` never
-looks an id up again. Logos are a must on every game, so a new slate starts by
+Buffalo, college 2 is Auburn), so the 32 NFL logos live in their own folder,
+`public/covered/logos/nfl/<espn id>.png`, written once by
+`NODE_USE_ENV_PROXY=1 node scripts/import-nfl-logos.mjs` along with
+`src/lib/covered/logos-nfl.ts`. Each slate names its set (`logos: "college"` or
+`"nfl"`); the feed reader picks the logo once from that set and `TeamLogo` never
+looks an id up again. Run the NFL script again only when a team changes its
+logo. Logos are a must on every game, so a new slate starts by
 checking its teams have files.
 
 A new season or sport is a new slate in `src/lib/covered/slates.ts`, not a
