@@ -16,7 +16,7 @@ export default async function CoveredLanding({ searchParams }: { searchParams: P
   const gaps = setupGaps();
   const user = gaps.length ? null : await currentUser().catch(() => null);
   const t = copy.landing;
-  const next = gaps.includes("DATABASE_URL") ? null : ((await games(DEFAULT_SLATE).catch(() => [])).find((g) => isOpen(g)) ?? null);
+  const next = gaps.includes("COVERED_DATABASE_URL") ? null : ((await games(DEFAULT_SLATE).catch(() => [])).find((g) => isOpen(g)) ?? null);
   const message = error === "invite" ? t.denied : error === "signin" ? t.signInFailed : null;
 
   return (

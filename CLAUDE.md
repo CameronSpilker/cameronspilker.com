@@ -193,8 +193,11 @@ How it stays private and honest:
 - There is no worker. Pages sync with ESPN at most once a minute per slate and
   settle any final games; a daily Vercel cron (`vercel.json`) is the backstop.
 
-Setup: the schema in `db/covered.sql` (safe to run twice) on the same
-`DATABASE_URL` as the gift list, plus `GOOGLE_CLIENT_ID`,
+Setup: Covered has its own Supabase project (`covered`), kept apart from the
+gift list's so neither can reach the other's tables. Run `db/covered.sql`
+there (safe to run twice) after creating the `covered_app` role it names, and
+set `COVERED_DATABASE_URL` to that project's transaction pooler as
+`covered_app`. There is no fallback to `DATABASE_URL`. Also set `GOOGLE_CLIENT_ID`,
 `GOOGLE_CLIENT_SECRET`, `COVERED_ADMINS` (comma separated emails) and
 `CRON_SECRET`. The Google client needs
 `https://cameronspilker.com/covered/auth/callback` as a redirect URI. Without

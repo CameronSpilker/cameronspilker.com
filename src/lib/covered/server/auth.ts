@@ -117,7 +117,7 @@ export function toUser(r: UserRow): User {
 
 /** The signed in person for this request, or null. Read once per request. */
 export const currentUser = cache(async (): Promise<User | null> => {
-  if (!process.env.DATABASE_URL) return null;
+  if (!process.env.COVERED_DATABASE_URL) return null;
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const rows = await db()<UserRow[]>`
