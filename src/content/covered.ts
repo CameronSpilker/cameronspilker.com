@@ -299,8 +299,8 @@ export const covered = {
       n === 0 ? "No tickets in yet" : `${n === 1 ? "1 ticket" : `${n} tickets`} in · picks show at kickoff`,
     toWin: "to win",
     favToWin: (team: string) => `${team} to win`,
-    /** A side's line in words on a game card: "Ohio State wins by 7 or more". */
-    needs: (team: string, need: string) => `${team} ${need}`,
+    /** A side's line in words, under the team on a game card: "Wins by 7 or more". */
+    need: (need: string) => need.charAt(0).toUpperCase() + need.slice(1),
     even: "Even",
     chanceLabel: (away: string, awayPct: number, home: string, homePct: number) =>
       `Chance to win, estimated from the spread: ${away} ${awayPct}%, ${home} ${homePct}%`,

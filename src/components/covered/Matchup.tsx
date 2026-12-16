@@ -10,45 +10,24 @@ import { inkOn, teamHex } from "./BetStub";
  * A game before kickoff: the away team, a gauge of who the spread favours, and
  * the home team. The gauge is a half circle split in the two teams' colours at
  * each side's chance to win, with the favourite's chance as the one big number
- * inside it, so which way a game leans reads at a glance. Under them, each
- * side's line in words, so nobody has to work out what -6.5 asks for.
+ * inside it, so which way a game leans reads at a glance. Under each team,
+ * its line in words, so nobody has to work out what -6.5 asks for.
  */
 export function Matchup({ game, picked = [] }: { game: Game; picked?: Side[] }) {
   const chance = game.homeLine === null ? null : winChance(game.homeLine, findSlate(game.slate)?.sport ?? "");
   return (
-    <>
-      <div className="grid grid-cols-[minmax(0,1fr)_6.75rem_minmax(0,1fr)] items-start gap-1 px-3 pt-4 min-[381px]:grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,1fr)] min-[381px]:gap-1.5">
-        <TeamSide team={game.away} line={game.homeLine === null ? null : sideLine(game.homeLine, "away")} picked={picked.includes("away")} />
-        {chance ? <Gauge chance={chance} game={game} /> : <span className="cv-num self-center pt-1 text-center text-sm text-[var(--cv-dim)]">{copy.home.at}</span>}
-        <TeamSide team={game.home} line={game.homeLine === null ? null : sideLine(game.homeLine, "home")} picked={picked.includes("home")} />
-      </div>
-      {game.homeLine !== null && game.home && game.away && <Needs game={game} homeLine={game.homeLine} />}
-    </>
+    <div className="grid grid-cols-[minmax(0,1fr)_6.75rem_minmax(0,1fr)] items-start gap-1 px-3 pt-4 min-[381px]:grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,1fr)] min-[381px]:gap-1.5">
+      <TeamSide team={game.away} line={game.homeLine === null ? null : sideLine(game.homeLine, "away")} picked={picked.includes("away")} />
+      {chance ? <Gauge chance={chance} game={game} /> : <span className="cv-num self-center pt-1 text-center text-sm text-[var(--cv-dim)]">{copy.home.at}</span>}
+      <TeamSide team={game.home} line={game.homeLine === null ? null : sideLine(game.homeLine, "home")} picked={picked.includes("home")} />
+    </div>
   );
 }
 
-/** Each side's line and what it needs to cover, favourite first. */
-function Needs({ game, homeLine }: { game: Game; homeLine: number }) {
-  const sides: Side[] = homeLine < 0 ? ["home", "away"] : ["away", "home"];
-  return (
-    <dl className="mx-3 mt-3.5 grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1 border-t-2 border-dashed border-[#d3c6a2] pt-2.5 text-[0.8125rem] leading-snug">
-      {sides.map((sd) => {
-        const team = game[sd]!;
-        const line = sideLine(homeLine, sd);
-        return (
-          <div key={sd} className="contents">
-            <dt className="cv-num text-xs font-bold whitespace-nowrap">
-              {team.abbr || team.short} {formatLine(line)}
-            </dt>
-            <dd>{copy.game.needs(team.short, needs(line))}</dd>
-          </div>
-        );
-      })}
-    </dl>
-  );
-}
-
-/** One team: logo, name and its line, centred. A pick of yours rings the logo in gold. */
+/**
+ * One team: logo, name, its line and what the line needs in words,
+ * centred. A pick of yours rings the logo in gold.
+ */
 function TeamSide({ team, line, picked }: { team: Team | null; line: number | null; picked: boolean }) {
   const name = team?.short ?? copy.game.tbd;
   // A long word cannot wrap, so on a narrow phone a long name gives way to its
@@ -81,6 +60,7 @@ function TeamSide({ team, line, picked }: { team: Team | null; line: number | nu
         {team?.rank && <span className="cv-num text-[0.6875rem] font-normal text-[var(--cv-dim)]">#{team.rank}</span>}
       </span>
       {line !== null && <span className="cv-num text-sm font-bold text-[var(--cv-dim)]">{formatLine(line)}</span>}
+      {line !== null && <span className="text-[0.75rem] leading-snug text-balance">{copy.game.need(needs(line))}</span>}
       {picked && <span className="sr-only">{copy.game.yours}</span>}
     </div>
   );
