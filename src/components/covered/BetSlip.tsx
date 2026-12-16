@@ -3,11 +3,12 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { covered as copy } from "@/content/covered";
-import { chips, coverRule, formatLine, needs, sideLine } from "@/lib/covered/lines";
+import { chips, coverRule, formatLine, sideLine } from "@/lib/covered/lines";
 import { chipStack, marginStrip, slipChips, tappedStack } from "@/lib/covered/visual";
 import type { Game, Side, Team } from "@/lib/covered/types";
 import { placeBetAction } from "@/app/covered/actions";
 import { TeamLogo } from "./TeamLogo";
+import { Need } from "./Need";
 import { LocalTime } from "./LocalTime";
 import { Countdown, until } from "./Countdown";
 import { lockStage } from "@/lib/covered/kickoff";
@@ -192,9 +193,7 @@ export function BetSlip({
                           )}
                         </span>
                         <span className="cv-wide block text-lg leading-tight opacity-80">{formatLine(sideLine(homeLine, sd))}</span>
-                        <span className="mt-0.5 block text-[0.6875rem] leading-tight font-semibold opacity-80">
-                          {s.sideNeeds(needs(sideLine(homeLine, sd)))}
-                        </span>
+                        <Need line={sideLine(homeLine, sd)} className="mt-0.5 block text-[0.6875rem] leading-tight font-semibold opacity-80" />
                       </span>
                       {side === sd && <Check size={20} />}
                     </button>

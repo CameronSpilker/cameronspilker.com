@@ -66,10 +66,20 @@ export function coverRule(team: string, line: number): { win: string; push: stri
  * team's name in front; the slip's team buttons use it alone.
  */
 export function needs(line: number): string {
-  if (line === 0) return "wins";
-  if (line < 0) return `wins by ${Math.floor(-line) + 1} or more`;
-  const most = Math.ceil(line) - 1;
-  return most === 0 ? "wins" : most === 1 ? "wins, or loses by 1" : `wins, or loses by ${most} or fewer`;
+  const { lead, margin } = needParts(line);
+  return lead + margin;
+}
+
+/**
+ * The same words split where the margin starts, so a card can set the margin
+ * in bold: "wins by " and "7 or more". The margin is empty when a win is all
+ * a side needs.
+ */
+export function needParts(line: number): { lead: string; margin: string } {
+  if (line < 0) return { lead: "wins by ", margin: `${Math.floor(-line) + 1} or more` };
+  const most = line === 0 ? 0 : Math.ceil(line) - 1;
+  if (most === 0) return { lead: "wins", margin: "" };
+  return { lead: "wins, or loses by ", margin: most === 1 ? "1" : `${most} or fewer` };
 }
 
 /** 1234567 to "1,234,567". Written out so server and browser always agree. */

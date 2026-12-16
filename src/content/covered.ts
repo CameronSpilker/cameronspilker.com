@@ -339,8 +339,6 @@ export const covered = {
     cover: "Cover · ×2",
     coverShort: "Cover",
     pickSide: "Tap a team to pick who covers",
-    /** Under each team on the slip: what its line needs, "Wins by 7 or more". */
-    sideNeeds: (need: string) => need.charAt(0).toUpperCase() + need.slice(1),
     yourBet: "Your bet",
     winIf: (rule: string) => `You win if ${rule}.`,
     loseElse: "Anything else and you lose the chips.",
