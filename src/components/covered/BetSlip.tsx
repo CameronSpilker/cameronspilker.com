@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { covered as copy } from "@/content/covered";
-import { chips, coverRule, formatLine, sideLine } from "@/lib/covered/lines";
+import { chips, coverRule, formatLine, needs, sideLine } from "@/lib/covered/lines";
 import { chipStack, marginStrip, slipChips, tappedStack } from "@/lib/covered/visual";
 import type { Game, Side, Team } from "@/lib/covered/types";
 import { placeBetAction } from "@/app/covered/actions";
@@ -192,6 +192,9 @@ export function BetSlip({
                           )}
                         </span>
                         <span className="cv-wide block text-lg leading-tight opacity-80">{formatLine(sideLine(homeLine, sd))}</span>
+                        <span className="mt-0.5 block text-[0.6875rem] leading-tight font-semibold opacity-80">
+                          {s.sideNeeds(needs(sideLine(homeLine, sd)))}
+                        </span>
                       </span>
                       {side === sd && <Check size={20} />}
                     </button>
@@ -199,17 +202,24 @@ export function BetSlip({
                 })}
               </div>
 
-              {side !== null && line !== null ? (
-                <MarginStrip game={game} homeLine={homeLine} side={side} line={line} />
+              {side !== null && line !== null && rule ? (
+                <>
+                  {/* The bet in one sentence, so the line never needs working out. */}
+                  <div className="mt-3 min-h-[4.5rem] rounded-xl bg-[var(--cv-ink)] px-3.5 py-2.5 text-[var(--cv-cream)]">
+                    <p className="cv-label text-[0.625rem] text-[var(--cv-gold)]">{s.yourBet}</p>
+                    <p className="mt-0.5 text-[0.9375rem] leading-snug font-extrabold">{s.winIf(rule.win)}</p>
+                    <p className="mt-0.5 text-xs leading-snug text-[#cfc6ad]">{rule.push ?? s.loseElse}</p>
+                  </div>
+                  <MarginStrip game={game} homeLine={homeLine} side={side} line={line} />
+                </>
               ) : (
-                // Same height as the strip, so picking a team does not make the slip jump.
-                <p className="cv-num mt-3 grid h-[4.25rem] place-items-center rounded-lg border-2 border-dashed border-[var(--cv-line)] px-3 text-center text-sm font-bold text-[var(--cv-dim)]">
+                // As tall as the sentence and the strip together, so picking a team does not make the slip jump.
+                <p className="cv-num mt-3 grid h-[9.5rem] place-items-center rounded-lg border-2 border-dashed border-[var(--cv-line)] px-3 text-center text-sm font-bold text-[var(--cv-dim)]">
                   <span>
                     <ArrowUp size={14} /> {s.pickSide}
                   </span>
                 </p>
               )}
-              {rule?.push && <p className="text-[0.6875rem] text-[var(--cv-dim)]">{rule.push}</p>}
 
               <div className="mt-3 flex items-center gap-2">
                 <label htmlFor="cv-stake" className="sr-only">

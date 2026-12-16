@@ -462,7 +462,7 @@
   .cv-locked {
     position: relative;
   }
-  .cv-locked > :first-child {
+  .cv-locked > :not(.cv-stamp) {
     opacity: 0.5;
   }
   .cv-stamp {

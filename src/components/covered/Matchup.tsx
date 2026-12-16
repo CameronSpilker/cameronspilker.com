@@ -1,6 +1,6 @@
 import { covered as copy } from "@/content/covered";
 import { winChance, type Chance } from "@/lib/covered/chance";
-import { formatLine, sideLine } from "@/lib/covered/lines";
+import { formatLine, needs, sideLine } from "@/lib/covered/lines";
 import { findSlate } from "@/lib/covered/slates";
 import type { Game, Side, Team } from "@/lib/covered/types";
 import { TeamLogo } from "./TeamLogo";
@@ -10,7 +10,8 @@ import { inkOn, teamHex } from "./BetStub";
  * A game before kickoff: the away team, a gauge of who the spread favours, and
  * the home team. The gauge is a half circle split in the two teams' colours at
  * each side's chance to win, with the favourite's chance as the one big number
- * inside it, so which way a game leans reads at a glance.
+ * inside it, so which way a game leans reads at a glance. Under each team,
+ * its line in words, so nobody has to work out what -6.5 asks for.
  */
 export function Matchup({ game, picked = [] }: { game: Game; picked?: Side[] }) {
   const chance = game.homeLine === null ? null : winChance(game.homeLine, findSlate(game.slate)?.sport ?? "");
@@ -23,7 +24,10 @@ export function Matchup({ game, picked = [] }: { game: Game; picked?: Side[] }) 
   );
 }
 
-/** One team: logo, name and its line, centred. A pick of yours rings the logo in gold. */
+/**
+ * One team: logo, name, its line and what the line needs in words,
+ * centred. A pick of yours rings the logo in gold.
+ */
 function TeamSide({ team, line, picked }: { team: Team | null; line: number | null; picked: boolean }) {
   const name = team?.short ?? copy.game.tbd;
   // A long word cannot wrap, so on a narrow phone a long name gives way to its
@@ -56,6 +60,7 @@ function TeamSide({ team, line, picked }: { team: Team | null; line: number | nu
         {team?.rank && <span className="cv-num text-[0.6875rem] font-normal text-[var(--cv-dim)]">#{team.rank}</span>}
       </span>
       {line !== null && <span className="cv-num text-sm font-bold text-[var(--cv-dim)]">{formatLine(line)}</span>}
+      {line !== null && <span className="text-[0.75rem] leading-snug text-balance">{copy.game.need(needs(line))}</span>}
       {picked && <span className="sr-only">{copy.game.yours}</span>}
     </div>
   );
