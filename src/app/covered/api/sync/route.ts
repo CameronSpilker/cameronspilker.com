@@ -3,7 +3,8 @@ import { SLATES } from "@/lib/covered/slates";
 
 /**
  * The daily backstop for settling bets, called by Vercel Cron with
- * CRON_SECRET. Pages already sync once a minute while people use them.
+ * CRON_SECRET. Pages already sync every few minutes while people use them;
+ * this reads every slate in full once a day, at 2:17 a.m. Mountain.
  */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;

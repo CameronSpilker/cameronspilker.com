@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 /**
  * Keeps a page current without a reload. Every so often, and whenever the tab
  * comes back into view, it asks the server for a fresh render; the server
- * syncs scores with ESPN (at most once a minute) and settles any game that
+ * syncs scores with ESPN (at most once every five minutes) and settles any game that
  * has ended, so balances, standings and results move on their own. It only
  * runs while the page is visible.
  */
