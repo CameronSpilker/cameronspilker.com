@@ -648,6 +648,109 @@
 }
 
 /*
+ * The first sign in tour. A gold ring round each lit part, a gold tag with
+ * dark ink and a number pointing at it, and a cream card saying what to do.
+ * Flat and still: no glow, no fade.
+ */
+.cv-tour-ring {
+  position: absolute;
+  border: 3px solid var(--cv-gold);
+  border-radius: 12px;
+  pointer-events: none;
+}
+.cv-tour-tag {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: max-content;
+  height: 28px;
+  white-space: nowrap;
+  padding: 0 0.7rem 0 0.3rem;
+  border-radius: 9999px;
+  background-color: var(--cv-gold);
+  color: var(--cv-ink);
+  font-weight: 800;
+  font-size: 0.8125rem;
+  line-height: 1.15;
+  pointer-events: none;
+}
+.cv-tour-tag::before {
+  content: "";
+  position: absolute;
+  width: 0;
+  height: 0;
+  border: 7px solid transparent;
+}
+.cv-tour-tag[data-side="below"]::before,
+.cv-tour-tag[data-side="above"]::before {
+  left: var(--arrow, 18px);
+  transform: translateX(-50%);
+}
+.cv-tour-tag[data-side="below"]::before {
+  bottom: 100%;
+  border-bottom-color: var(--cv-gold);
+}
+.cv-tour-tag[data-side="above"]::before {
+  top: 100%;
+  border-top-color: var(--cv-gold);
+}
+.cv-tour-tag[data-side="left"]::before,
+.cv-tour-tag[data-side="right"]::before {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.cv-tour-tag[data-side="left"]::before {
+  left: 100%;
+  border-left-color: var(--cv-gold);
+}
+.cv-tour-tag[data-side="right"]::before {
+  right: 100%;
+  border-right-color: var(--cv-gold);
+}
+.cv-tour-n {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  background-color: var(--cv-ink);
+  color: var(--cv-gold);
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+.cv-tour-card {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 0.9rem;
+  border-radius: 1rem;
+  border: 2px solid var(--cv-gold);
+  background-color: var(--cv-bg);
+  color: var(--cv-text);
+}
+/* On a short screen the card gives the page more room. */
+@media (max-height: 720px) {
+  .cv-tour-card {
+    padding: 0.7rem 0.85rem 0.7rem;
+  }
+  .cv-tour-card h2 {
+    font-size: 1.125rem;
+    margin-top: 0.25rem;
+  }
+  .cv-tour-card p {
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+  }
+  .cv-tour-card > div:last-child {
+    margin-top: 0.5rem;
+  }
+}
+
+/*
  * The bottom bar is fixed, so every page that has one keeps room for it under
  * its last line. Outside the layer, so it beats a page's own padding.
  */

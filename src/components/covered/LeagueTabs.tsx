@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AppNav, type Tab } from "./AppNav";
+import { TOUR_TAB } from "./Tour";
 
 export type { Tab };
 
@@ -35,6 +36,13 @@ export function LeagueTabs({
 }) {
   const [tab, setTab] = useState<Tab>(initial);
   const pane = (name: Tab) => (tab === name ? "block" : "hidden lg:block");
+
+  // The tour moves between tabs to show each one.
+  useEffect(() => {
+    const onTour = (e: Event) => setTab((e as CustomEvent<Tab>).detail);
+    window.addEventListener(TOUR_TAB, onTour);
+    return () => window.removeEventListener(TOUR_TAB, onTour);
+  }, []);
 
   useEffect(() => {
     document.cookie = `cv_league=${encodeURIComponent(league)}; path=/covered; max-age=31536000; samesite=lax`;

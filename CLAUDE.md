@@ -251,6 +251,19 @@ opens a short sheet of bullets (`Rules.tsx`, copy in `rules` in
 `src/content/covered.ts`), kickoff first; the settings page shows the same
 list. Keep it to short lines, not paragraphs.
 
+The first league page someone opens plays a five step tour over the real page
+(`Tour.tsx`, copy in `tour` in `src/content/covered.ts`): your league, pick a
+game, the slip, your progress, badges. The page dims, the parts that matter
+stay lit in a gold ring, and numbered gold tags with dark ink say what to do.
+It finds those parts by `data-tour` attributes (and `data-tour-game` on an
+open game), so moving a part keeps it lit as long as the attribute moves too.
+It drives the page with two window events, `TOUR_TAB` (LeagueTabs switches
+tab) and `TOUR_SLIP` (Board opens the slip on the first open game, or closes
+it). `layout` in `Tour.tsx` places the card and tags by what they would cover,
+so nothing runs off screen. Finishing or skipping sets
+`covered.users.toured_at` once, and it never shows again on its own; Profile
+has Replay tour, which opens the league page with `?tour=1`.
+
 `/covered/l/<code>/settings` shows every member the rules, the invite and the
 players; the person who started the league (or an admin) can change its name
 and turn the rebuy on or off there. Starting chips and the slate stay as the

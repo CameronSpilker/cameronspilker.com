@@ -19,6 +19,7 @@ import { ProfitChart } from "@/components/covered/ProfitChart";
 import { Podium, Standings } from "@/components/covered/Standings";
 import { BadgeKey } from "@/components/covered/Badges";
 import { LeagueTabs, type Tab } from "@/components/covered/LeagueTabs";
+import { Tour } from "@/components/covered/Tour";
 import { rebuyAction } from "../../actions";
 import { requireProfile } from "../../session";
 import { ArrowRight } from "@/components/covered/Icons";
@@ -28,14 +29,14 @@ export const dynamic = "force-dynamic";
 /**
  * A league. `?tab=standings` or `?tab=bets` opens on that tab, and
  * `?bet=<game>` opens the bet slip (`&side=<home|away>` picks a team in it), which is how the home
- * screen's picks land here in one tap.
+ * screen's picks land here in one tap. `?tour=1` plays the first sign in tour again.
  */
 export default async function LeaguePage({
   params,
   searchParams,
 }: {
   params: Promise<{ code: string }>;
-  searchParams: Promise<{ tab?: string; bet?: string; side?: string }>;
+  searchParams: Promise<{ tab?: string; bet?: string; side?: string; tour?: string }>;
 }) {
   const { code } = await params;
   const query = await searchParams;
@@ -60,11 +61,15 @@ export default async function LeaguePage({
   const tab: Tab = query.tab === "standings" || query.tab === "bets" ? query.tab : "games";
   const side: Side | null = query.side === "home" || query.side === "away" ? query.side : null;
   const initialPick = query.bet ? { gameId: query.bet, side } : undefined;
+  // The tour runs once, on the first league page someone opens, and again from their profile.
+  const replay = query.tour === "1";
+  const tour = replay || !user.touredAt;
 
   return (
     <>
       <CoveredChrome user={user} bar={false} />
       <LiveRefresh seconds={live ? 30 : 90} />
+      {tour && <Tour startingChips={league.startingChips} replay={replay} />}
       <main className="mx-auto w-full max-w-5xl px-4 pt-3 sm:px-6 sm:pt-6">
         <section>
           <LeagueBar league={league} leagues={leagues} inviteCode={league.inviteCode} settingsHref={`/covered/l/${league.code}/settings`} />
@@ -118,7 +123,7 @@ export default async function LeaguePage({
                 <section className="cv-panel -mt-5 p-4 pt-3 lg:mt-0">
                   <Standings league={league.code} rows={v.ranked} />
                 </section>
-                <section className="cv-panel p-4">
+                <section data-tour="badge-key" className="cv-panel p-4">
                   <BadgeKey />
                 </section>
                 <section className="cv-panel p-4">

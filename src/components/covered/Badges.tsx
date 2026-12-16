@@ -295,7 +295,7 @@ export function BadgedAvatar({
   const chip = Math.round(size * 0.78);
   const ring = Math.round(size * 0.22);
   return (
-    <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
+    <span data-tour={badge?.leader ? "crown" : undefined} className="relative inline-block shrink-0" style={{ width: size, height: size }}>
       <Avatar userId={userId} avatarAt={avatarAt} name={name} color={color} size={size} />
       {badge?.leader && (
         <svg
@@ -322,6 +322,7 @@ export function StreakPill({ badge, className = "" }: { badge?: Badge; className
   const c = FLAME[badge.tier];
   return (
     <span
+      data-tour="streak"
       className={`cv-num shrink-0 rounded-full px-1.5 text-[0.625rem] leading-[1.1rem] font-bold whitespace-nowrap uppercase ${className}`}
       style={{ backgroundColor: c.face, color: badge.tier === "warm" ? "#f4ead2" : "#ffffff" }}
     >

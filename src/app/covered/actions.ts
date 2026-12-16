@@ -15,6 +15,7 @@ import {
   createLeague,
   joinLeague,
   leagueForMember,
+  markToured,
   placeBet,
   rebuy,
   saveLeagueSettings,
@@ -66,6 +67,12 @@ export async function saveProfileAction(_prev: FormState, form: FormData): Promi
   const next = form.get("next");
   if (typeof next === "string" && next) redirect(safeNext(next));
   return { ok: true };
+}
+
+/** The first sign in tour was finished or skipped, so it does not open again by itself. */
+export async function finishTourAction(): Promise<void> {
+  const user = await requireProfile();
+  await markToured(user.id);
 }
 
 /* Leagues ---------------------------------------------------------------- */
