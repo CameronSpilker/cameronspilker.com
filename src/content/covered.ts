@@ -135,6 +135,8 @@ export const covered = {
     list: (startingChips: string, rebuysOn: boolean) => [
       "Take a bet back any time before kickoff.",
       "Point spreads only. Cover and you double your chips.",
+      "A minus line is the favourite: −6.5 means they must win by 7 or more.",
+      "A plus line is the underdog: +6.5 means they can lose by up to 6 and still cover.",
       "Land on the number, or the game is called off: you get your chips back.",
       "Your line is locked the moment you bet.",
       "Nobody sees your picks until kickoff.",
@@ -297,6 +299,8 @@ export const covered = {
       n === 0 ? "No tickets in yet" : `${n === 1 ? "1 ticket" : `${n} tickets`} in · picks show at kickoff`,
     toWin: "to win",
     favToWin: (team: string) => `${team} to win`,
+    /** A side's line in words on a game card: "Ohio State wins by 7 or more". */
+    needs: (team: string, need: string) => `${team} ${need}`,
     even: "Even",
     chanceLabel: (away: string, awayPct: number, home: string, homePct: number) =>
       `Chance to win, estimated from the spread: ${away} ${awayPct}%, ${home} ${homePct}%`,
@@ -335,6 +339,11 @@ export const covered = {
     cover: "Cover · ×2",
     coverShort: "Cover",
     pickSide: "Tap a team to pick who covers",
+    /** Under each team on the slip: what its line needs, "Wins by 7 or more". */
+    sideNeeds: (need: string) => need.charAt(0).toUpperCase() + need.slice(1),
+    yourBet: "Your bet",
+    winIf: (rule: string) => `You win if ${rule}.`,
+    loseElse: "Anything else and you lose the chips.",
     pickFirst: "Pick a team first",
     left: (chips: string) => `left: ${chips}`,
     newStack: (chips: string) => `new stack: ${chips}`,

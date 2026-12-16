@@ -325,6 +325,13 @@ chance to win, with the favourite's chance as the big number. The chance is an
 estimate from the spread, a normal model of the final margin with a spread per
 sport (`src/lib/covered/chance.ts`, pure and tested), and the page says so under
 the games. Either team keeps a sliver of the arc, so a long shot still shows.
+Under the gauge, a strip says each side's line in words, favourite first
+("OSU −6.5 · Ohio State wins by 7 or more"), so nobody has to work out what a
+minus or a plus asks for. The words come from `needs` in `lines.ts`, pure and
+tested. The slip says the same: each team button carries its need, and once a
+team is picked a dark box reads "You win if ..." above the win and lose strip,
+with the push case under it when the line is a whole number. The Rules sheet
+has a line each for a minus and a plus.
 
 `/covered/bets` is My bets: every bet a player has made in every league,
 with lifetime stats (net, record, win rate, return, best and worst) and

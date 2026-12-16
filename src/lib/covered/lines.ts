@@ -49,18 +49,27 @@ export function payout(stake: number, result: BetResult): number {
  *   TEX -7      Texas wins by 8 or more (push if exactly 7)
  */
 export function coverRule(team: string, line: number): { win: string; push: string | null } {
-  if (line === 0) return { win: `${team} wins`, push: `If it ends in a tie, you get your chips back.` };
+  if (line === 0) return { win: `${team} ${needs(line)}`, push: `If it ends in a tie, you get your chips back.` };
   const whole = Number.isInteger(line);
   if (line < 0) {
-    const need = Math.floor(-line) + 1;
     return {
-      win: `${team} wins by ${need} or more`,
+      win: `${team} ${needs(line)}`,
       push: whole ? `If ${team} wins by exactly ${-line}, you get your chips back.` : null,
     };
   }
+  return { win: `${team} ${needs(line)}`, push: whole ? `If ${team} loses by exactly ${line}, you get your chips back.` : null };
+}
+
+/**
+ * What a side needs for its bet to win, without the team's name: "wins by 7
+ * or more" for -6.5, "wins, or loses by 6 or fewer" for +6.5. The card puts a
+ * team's name in front; the slip's team buttons use it alone.
+ */
+export function needs(line: number): string {
+  if (line === 0) return "wins";
+  if (line < 0) return `wins by ${Math.floor(-line) + 1} or more`;
   const most = Math.ceil(line) - 1;
-  const win = most === 0 ? `${team} wins` : most === 1 ? `${team} wins, or loses by 1` : `${team} wins, or loses by ${most} or fewer`;
-  return { win, push: whole ? `If ${team} loses by exactly ${line}, you get your chips back.` : null };
+  return most === 0 ? "wins" : most === 1 ? "wins, or loses by 1" : `wins, or loses by ${most} or fewer`;
 }
 
 /** 1234567 to "1,234,567". Written out so server and browser always agree. */

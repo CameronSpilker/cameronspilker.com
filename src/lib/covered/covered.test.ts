@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { chips, coverRule, formatLine, grade, payout, sideLine, signedChips } from "./lines.ts";
+import { chips, coverRule, formatLine, needs, grade, payout, sideLine, signedChips } from "./lines.ts";
 import { dayLabel, nflPlayoffRound, readEvent, readHomeLine, readScoreboard, roundName, tournamentRound } from "./espn.ts";
 import { canRebuy, checkStake, cleanStartingChips, cleanUsername, rankStandings } from "./rules.ts";
 import { LAST_MS, lockStage, SOON_MS } from "./kickoff.ts";
@@ -51,6 +51,16 @@ test("the slip says what has to happen in words", () => {
   assert.equal(coverRule("Boise State", 18.5).win, "Boise State wins, or loses by 18 or fewer");
   assert.equal(coverRule("Iowa", 0.5).win, "Iowa wins");
   assert.equal(coverRule("Iowa", 7).push, "If Iowa loses by exactly 7, you get your chips back.");
+});
+
+test("each side of a spread says what it needs, with no team name", () => {
+  assert.equal(needs(-6.5), "wins by 7 or more");
+  assert.equal(needs(6.5), "wins, or loses by 6 or fewer");
+  assert.equal(needs(-7), "wins by 8 or more", "a 7 point win is a push, not a cover");
+  assert.equal(needs(7), "wins, or loses by 6 or fewer", "a 7 point loss is a push, not a cover");
+  assert.equal(needs(1.5), "wins, or loses by 1");
+  assert.equal(needs(0.5), "wins");
+  assert.equal(needs(0), "wins");
 });
 
 test("chips format the same everywhere", () => {
