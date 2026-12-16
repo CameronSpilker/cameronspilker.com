@@ -720,12 +720,34 @@
   font-size: 0.6875rem;
   font-weight: 800;
 }
+/* A number alone on a ring's corner; its words are in the card. */
+.cv-tour-pin {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  font-size: 0.75rem;
+  background-color: var(--cv-gold);
+  color: var(--cv-ink);
+  border: 2px solid var(--cv-ink);
+}
+/* The same tag, in the card's list. */
+.cv-tour-key {
+  position: static;
+  gap: 0.3rem;
+  height: 24px;
+  padding-right: 0.55rem;
+  font-size: 0.75rem;
+}
+.cv-tour-key .cv-tour-n {
+  width: 1.1rem;
+  height: 1.1rem;
+  font-size: 0.625rem;
+}
+.cv-tour-key::before {
+  content: none;
+}
 .cv-tour-card {
   position: absolute;
-  left: 10px;
-  right: 10px;
-  max-width: 26rem;
-  margin: 0 auto;
   padding: 1rem 1rem 0.9rem;
   border-radius: 1rem;
   border: 2px solid var(--cv-gold);
@@ -747,6 +769,9 @@
   }
   .cv-tour-card > div:last-child {
     margin-top: 0.5rem;
+  }
+  .cv-tour-card ul {
+    margin-top: 0.4rem;
   }
 }
 
