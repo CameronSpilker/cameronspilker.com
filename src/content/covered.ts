@@ -126,6 +126,22 @@ export const covered = {
     rebought: "Used their rebuy",
   },
 
+  /** The short rules sheet, opened from a league's page, and the same list in its settings. */
+  rules: {
+    button: "Rules",
+    title: "How Covered works",
+    close: "Close",
+    kickoff: { lead: "Betting closes at kickoff.", text: "Once a game starts, no new bets." },
+    list: (startingChips: string, rebuysOn: boolean) => [
+      "Take a bet back any time before kickoff.",
+      "Point spreads only. Cover and you double your chips.",
+      "Land on the number, or the game is called off: you get your chips back.",
+      "Your line is locked the moment you bet.",
+      "Nobody sees your picks until kickoff.",
+      `Everyone starts on ${startingChips} chips. ${rebuysOn ? "Run out and you get one rebuy." : "No rebuys in this league."}`,
+    ],
+  },
+
   /** The rebuy switch, the same words on the new league form and in settings. */
   rebuy: {
     label: "Allow a rebuy",
@@ -263,6 +279,13 @@ export const covered = {
     tbd: "TBD",
     noLine: "Waiting on a line",
     closed: "Betting closed",
+    closesIn: (left: string) => `Closes in ${left}`,
+    betClosesIn: (left: string) => `closes in ${left}`,
+    betLeft: (left: string) => `${left} left`,
+    locksAtKickoff: "Betting locks at kickoff",
+    lastCall: "Last call · no bets after kickoff",
+    shut: "Betting closed at kickoff",
+    stamp: "Locked",
     final: "Final",
     live: "Live",
     void: "Called off, bets refunded",
@@ -318,6 +341,12 @@ export const covered = {
     place: (chips: string, pick: string) => `Lock it · ${chips} on ${pick}`,
     placing: "Placing",
     cancel: "Close",
+    /** The line under the slip's header, louder as kickoff nears. */
+    lock: {
+      calm: "Betting locks at kickoff. You can take a bet back until then.",
+      soon: "Locks at kickoff. You can take this bet back until then; after that it rides.",
+      last: (left: string) => `${left} left to bet. At kickoff this game locks and bets cannot be taken back.`,
+    },
     placed: "You're in.",
     placedLine: (chips: string, pick: string) => `${chips} chips on ${pick}`,
     done: "Done",

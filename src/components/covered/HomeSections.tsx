@@ -1,43 +1,10 @@
-import Link from "next/link";
 import { covered as copy } from "@/content/covered";
 import type { Game } from "@/lib/covered/types";
 import { TeamLogo } from "./TeamLogo";
-import { Matchup } from "./Matchup";
-import { LocalTime } from "./LocalTime";
-import { Countdown } from "./Countdown";
 import { StatusTag } from "./StatusTag";
 import { BetAmount } from "./BetStub";
 
 type MyBet = { id: string; gameId: string; side: "home" | "away"; line: number; stake: number; status: "open" | "won" | "lost" | "push" | "void"; paid: number | null };
-
-/**
- * Games still open that you have not picked yet, soonest first. Each shows
- * the matchup with a gauge of who the spread favours, and one Bet button that
- * opens the slip for the game, where you pick the team.
- */
-export function PickList({ league, games, now }: { league: string; games: Game[]; now: number }) {
-  return (
-    <ul className="space-y-3">
-      {games.map((g) => (
-        <li key={g.id} className="cv-panel overflow-hidden">
-          <div className="flex items-center justify-between gap-2 px-3.5 pt-2.5">
-            <span className="cv-label min-w-0 leading-snug">
-              <LocalTime iso={g.kickoff} />
-              {g.network ? ` · ${g.network}` : ""}
-            </span>
-            <Countdown iso={g.kickoff} now={now} className="cv-pill shrink-0 bg-[var(--cv-loss-solid)] text-white" />
-          </div>
-          <Matchup game={g} />
-          <div className="px-3 pt-4 pb-3">
-            <Link href={`/covered/l/${league}?bet=${g.id}`} className="cv-bet min-h-11 text-base">
-              {copy.game.bet}
-            </Link>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /** The games that ended most recently, with how your bet on each went. */
 export function LatestFinals({ games, myBets }: { games: Game[]; myBets: MyBet[] }) {

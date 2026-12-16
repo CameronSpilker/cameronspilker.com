@@ -129,3 +129,33 @@ export function Plus(p: Props) {
     </Glyph>
   );
 }
+
+/** Time left before kickoff. */
+export function Clock(p: Props) {
+  return (
+    <Glyph {...p} strokeWidth={1.75}>
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M8 4.75V8l2.25 1.5" />
+    </Glyph>
+  );
+}
+
+/** Betting on a game is locked: it kicked off. */
+export function Lock(p: Props) {
+  return (
+    <Glyph {...p} strokeWidth={1.75}>
+      <rect x="3" y="7" width="10" height="7" rx="1" fill="currentColor" />
+      <path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2" />
+    </Glyph>
+  );
+}
+
+/** The rules: a small book. */
+export function Book(p: Props) {
+  return (
+    <Glyph {...p} strokeWidth={1.6}>
+      <path d="M3 2.5h7.5a2 2 0 0 1 2 2v9H5a2 2 0 0 1-2-2z" />
+      <path d="M5.75 6h4M5.75 8.75h4" />
+    </Glyph>
+  );
+}

@@ -1,21 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useClock } from "./useClock";
 
 /**
  * Time left until kickoff, as "2h 14m" or "3d 4h". It starts from the
  * server's clock, so both sides render the same thing, then ticks on its own.
  */
 export function Countdown({ iso, now, className = "" }: { iso: string; now: number; className?: string }) {
-  const [t, setT] = useState(now);
-  useEffect(() => {
-    const id = window.setInterval(() => setT(Date.now()), 30_000);
-    const first = window.setTimeout(() => setT(Date.now()), 0);
-    return () => {
-      window.clearInterval(id);
-      window.clearTimeout(first);
-    };
-  }, []);
+  const t = useClock(now);
   const left = Date.parse(iso) - t;
   if (left <= 0) return null;
   return (

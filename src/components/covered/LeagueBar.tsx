@@ -3,13 +3,16 @@ import { covered as copy } from "@/content/covered";
 import { findSlate } from "@/lib/covered/slates";
 import { Check, ChevronDown, Plus, Sliders } from "./Icons";
 import { InviteButton } from "./InviteButton";
+import { RulesButton } from "./Rules";
 
 type LeagueLink = { code: string; name: string; slate: string };
+type ThisLeague = LeagueLink & { startingChips: number; rebuysOn: boolean };
 
 /**
  * The top of a league's page, saying plainly which league this is. Its name
  * opens a list of your other leagues (a `details`, so it works before any
- * script loads), and beside it sit the league's settings and its invite.
+ * script loads), and beside it sit the rules, the league's settings and its
+ * invite.
  */
 export function LeagueBar({
   league,
@@ -17,7 +20,7 @@ export function LeagueBar({
   inviteCode,
   settingsHref,
 }: {
-  league: LeagueLink;
+  league: ThisLeague;
   leagues: LeagueLink[];
   inviteCode: string;
   settingsHref: string;
@@ -64,6 +67,7 @@ export function LeagueBar({
         </div>
       </details>
       <div className="flex shrink-0 items-center gap-2">
+        <RulesButton startingChips={league.startingChips} rebuysOn={league.rebuysOn} />
         <Link href={settingsHref} className="cv-btn-ghost px-3 sm:px-4" aria-label={t.settings}>
           <Sliders size={16} />
           <span className="hidden sm:inline">{t.settings}</span>

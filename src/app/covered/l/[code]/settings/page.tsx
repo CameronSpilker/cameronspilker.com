@@ -10,6 +10,7 @@ import { Avatar } from "@/components/covered/Avatar";
 import { InviteButton } from "@/components/covered/InviteButton";
 import { LeagueSettingsForm } from "@/components/covered/LeagueSettingsForm";
 import { ArrowLeft } from "@/components/covered/Icons";
+import { RulesList } from "@/components/covered/Rules";
 import { requireProfile } from "../../../session";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,8 @@ export default async function LeagueSettingsPage({ params }: { params: Promise<{
 
         <section className="cv-panel mt-6 space-y-4 p-5">
           <h2 className="cv-label">{t.rules}</h2>
+          <RulesList startingChips={league.startingChips} rebuysOn={league.rebuysOn} />
+          <div className="border-t border-[var(--cv-line)]" />
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
             <dt className="cv-label pt-0.5">{t.games}</dt>
             <dd className="font-bold">{findSlate(league.slate)?.label ?? league.slate}</dd>
