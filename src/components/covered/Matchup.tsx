@@ -1,9 +1,10 @@
 import { covered as copy } from "@/content/covered";
 import { winChance, type Chance } from "@/lib/covered/chance";
-import { formatLine, needs, sideLine } from "@/lib/covered/lines";
+import { formatLine, sideLine } from "@/lib/covered/lines";
 import { findSlate } from "@/lib/covered/slates";
 import type { Game, Side, Team } from "@/lib/covered/types";
 import { TeamLogo } from "./TeamLogo";
+import { Need } from "./Need";
 import { inkOn, teamHex } from "./BetStub";
 
 /**
@@ -60,7 +61,7 @@ function TeamSide({ team, line, picked }: { team: Team | null; line: number | nu
         {team?.rank && <span className="cv-num text-[0.6875rem] font-normal text-[var(--cv-dim)]">#{team.rank}</span>}
       </span>
       {line !== null && <span className="cv-num text-sm font-bold text-[var(--cv-dim)]">{formatLine(line)}</span>}
-      {line !== null && <span className="text-[0.75rem] leading-snug text-balance">{copy.game.need(needs(line))}</span>}
+      {line !== null && <Need line={line} className="text-[0.75rem] leading-snug text-balance" />}
       {picked && <span className="sr-only">{copy.game.yours}</span>}
     </div>
   );

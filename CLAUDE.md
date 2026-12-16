@@ -327,7 +327,7 @@ sport (`src/lib/covered/chance.ts`, pure and tested), and the page says so under
 the games. Either team keeps a sliver of the arc, so a long shot still shows.
 Under each team, its line in words ("Wins by 7 or more", "Wins, or loses by 6 or fewer"), so nobody
 has to work out what a minus or a plus asks for. The words come from `needs` in `lines.ts`, pure and
-tested. The slip says the same: each team button carries its need, and once a
+tested, and `Need.tsx` sets the margin ("7 or more") in bold on one line. The slip says the same: each team button carries its need, and once a
 team is picked a dark box reads "You win if ..." above the win and lose strip,
 with the push case under it when the line is a whole number. The Rules sheet
 has a line each for a minus and a plus.

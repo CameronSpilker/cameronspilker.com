@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { chips, coverRule, formatLine, needs, grade, payout, sideLine, signedChips } from "./lines.ts";
+import { chips, coverRule, formatLine, needParts, needs, grade, payout, sideLine, signedChips } from "./lines.ts";
 import { dayLabel, nflPlayoffRound, readEvent, readHomeLine, readScoreboard, roundName, tournamentRound } from "./espn.ts";
 import { canRebuy, checkStake, cleanStartingChips, cleanUsername, rankStandings } from "./rules.ts";
 import { LAST_MS, lockStage, SOON_MS } from "./kickoff.ts";
@@ -61,6 +61,10 @@ test("each side of a spread says what it needs, with no team name", () => {
   assert.equal(needs(1.5), "wins, or loses by 1");
   assert.equal(needs(0.5), "wins");
   assert.equal(needs(0), "wins");
+  assert.deepEqual(needParts(-6.5), { lead: "wins by ", margin: "7 or more" });
+  assert.deepEqual(needParts(6.5), { lead: "wins, or loses by ", margin: "6 or fewer" });
+  assert.deepEqual(needParts(1.5), { lead: "wins, or loses by ", margin: "1" });
+  assert.deepEqual(needParts(0), { lead: "wins", margin: "" });
 });
 
 test("chips format the same everywhere", () => {
