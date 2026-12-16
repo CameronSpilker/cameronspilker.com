@@ -9,10 +9,11 @@ import type { Game, Side, Team } from "@/lib/covered/types";
 import { placeBetAction } from "@/app/covered/actions";
 import { TeamLogo } from "./TeamLogo";
 import { LocalTime } from "./LocalTime";
-import { Countdown } from "./Countdown";
+import { Countdown, until } from "./Countdown";
+import { lockStage } from "@/lib/covered/kickoff";
 import { Chip3D, ChipStack, chipLabel } from "./Chips";
 import { teamHex } from "./BetStub";
-import { ArrowUp, Check, Cross, Undo } from "./Icons";
+import { ArrowUp, Check, Clock, Cross, Lock, Undo } from "./Icons";
 
 const SPAN = 21;
 
@@ -112,6 +113,7 @@ export function BetSlip({
   }
 
   const busted = !valid && stake > balance;
+  const stage = lockStage(Date.parse(game.kickoff), now);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={s.title}>
@@ -132,6 +134,21 @@ export function BetSlip({
             </svg>
           </button>
         </div>
+        {/* Says that betting closes at kickoff, louder as it nears. */}
+        {done === null && (
+          <p className="cv-slip-lock mx-4 mb-2 sm:mx-5" data-stage={stage}>
+            {stage === "last" ? <Clock size={14} className="cv-tick" /> : <Lock size={13} />}
+            <span>
+              {stage === "calm"
+                ? s.lock.calm
+                : stage === "soon"
+                  ? s.lock.soon
+                  : stage === "last"
+                    ? s.lock.last(until(Date.parse(game.kickoff) - now))
+                    : s.errors.closed}
+            </span>
+          </p>
+        )}
 
         {done !== null ? (
           <div className="px-4 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-center sm:px-5">

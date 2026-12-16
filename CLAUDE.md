@@ -246,11 +246,27 @@ a change at 390 pixels wide before checking it on a desktop, and at 320 for
 overflow.
 
 A league's page opens with `LeagueBar`: which league this is, with a list of
-your others under its name, its settings and its invite.
+your others under its name, a Rules button, its settings and its invite. Rules
+opens a short sheet of bullets (`Rules.tsx`, copy in `rules` in
+`src/content/covered.ts`), kickoff first; the settings page shows the same
+list. Keep it to short lines, not paragraphs.
+
 `/covered/l/<code>/settings` shows every member the rules, the invite and the
 players; the person who started the league (or an admin) can change its name
 and turn the rebuy on or off there. Starting chips and the slate stay as the
 league began.
+
+Betting closes at kickoff, and every open game says so louder as it nears
+(`lockStage` in `src/lib/covered/kickoff.ts`, pure and tested). Far out the
+pill reads "Closes in 3d 4h" quietly; inside 12 hours the ticket gets a gold
+ring, the Bet button shows the time left and a strip says it locks at kickoff;
+in the last hour all of that turns red, with a last call strip and a clock
+that blinks on and off (never a fade, and still for reduced motion). After
+kickoff, until the feed says live, the ticket is stamped Locked and the Bet
+button becomes a dashed slot. The slip carries one line that follows the same
+steps. The board and home cards tick on their own (`useClock`), so a card
+locks without waiting for a refresh. The pieces are in `Closes.tsx` and the
+`.cv-closes`, `.cv-lock`, `.cv-lockstrip` rules in `covered.css`.
 
 Icons are drawn in SVG (`Icons.tsx`, plus the bottom bar's in `AppNav.tsx`),
 never emoji or symbol characters like arrows and ticks, so they look the same on

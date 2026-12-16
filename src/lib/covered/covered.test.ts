@@ -11,6 +11,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { chips, coverRule, formatLine, grade, payout, sideLine, signedChips } from "./lines.ts";
 import { dayLabel, nflPlayoffRound, readEvent, readHomeLine, readScoreboard, roundName, tournamentRound } from "./espn.ts";
 import { canRebuy, checkStake, cleanStartingChips, cleanUsername, rankStandings } from "./rules.ts";
+import { LAST_MS, lockStage, SOON_MS } from "./kickoff.ts";
 import { findSlate, onBoard, openSlates, SLATES, SPORTS as SPORTS_FOR_TEST, syncDays } from "./slates.ts";
 
 test("a line reads from either side", () => {
@@ -580,4 +581,17 @@ test("basketball spreads mean more than football ones, and chances stay between 
   assert.equal(winChance(-60, "cbb").home, 99);
   assert.equal(winChance(60, "cbb").home, 1);
   assert.equal(winChance(-7, "unknown").home, winChance(-7, "nfl").home);
+});
+
+test("a game gets louder as kickoff nears, then closes", () => {
+  const k = Date.parse("2027-01-01T20:00:00Z");
+  assert.equal(lockStage(k, k - 3 * 24 * 3600_000), "calm");
+  assert.equal(lockStage(k, k - SOON_MS - 1), "calm");
+  assert.equal(lockStage(k, k - SOON_MS), "soon");
+  assert.equal(lockStage(k, k - LAST_MS - 1), "soon");
+  assert.equal(lockStage(k, k - LAST_MS), "last");
+  assert.equal(lockStage(k, k - 1), "last");
+  assert.equal(lockStage(k, k), "closed", "closed at kickoff itself");
+  assert.equal(lockStage(k, k + 60_000), "closed");
+  assert.equal(lockStage(NaN, k), "closed", "a bad kickoff never reads as open");
 });

@@ -11,7 +11,9 @@ import { LocalTime } from "./LocalTime";
 import { TeamLogo } from "./TeamLogo";
 import { Avatar } from "./Avatar";
 import { StatusTag } from "./StatusTag";
-import { Countdown } from "./Countdown";
+import { lockStage } from "@/lib/covered/kickoff";
+import { BetTime, ClosesPill, LockFrame, LockStrip, Shut } from "./Closes";
+import { useClock } from "./useClock";
 import { ChipStack } from "./Chips";
 import { BetAmount, inkOn, teamHex } from "./BetStub";
 import { Matchup } from "./Matchup";
@@ -62,6 +64,8 @@ export function Board({
   /** For a long slate, the days the board covers, said above it. */
   span?: { back: number; ahead: number };
 }) {
+  // Ticks, so a ticket gets louder and then locks without waiting for a refresh.
+  const clock = useClock(now);
   const [slip, setSlip] = useState<{ game: Game; side: Side | null } | null>(() => {
     const g = initialPick && games.find((x) => x.id === initialPick.gameId);
     const open = g && g.home && g.away && g.state === "pre" && g.homeLine !== null && Date.parse(g.kickoff) > now;
@@ -103,7 +107,7 @@ export function Board({
                 bets={bets.filter((b) => b.gameId === g.id)}
                 tickets={tickets[g.id] ?? 0}
                 startingChips={startingChips}
-                now={now}
+                now={clock}
                 canBet={balance > 0}
                 onBet={() => setSlip({ game: g, side: null })}
               />
@@ -118,7 +122,7 @@ export function Board({
           side={slip.side}
           balance={balance}
           startingChips={startingChips}
-          now={now}
+          now={clock}
           onClose={() => setSlip(null)}
         />
       )}
@@ -147,7 +151,8 @@ function GameTicket({
 }) {
   const t = copy.game;
   const ready = game.home !== null && game.away !== null;
-  const kicked = Date.parse(game.kickoff) <= now || game.state !== "pre";
+  const stage = lockStage(Date.parse(game.kickoff), now);
+  const kicked = stage === "closed" || game.state !== "pre";
   const open = ready && game.state === "pre" && game.homeLine !== null && !kicked;
   const scored = game.state === "in" || game.state === "post";
   const bowl = game.round.split(" · ")[1];
@@ -163,10 +168,8 @@ function GameTicket({
       <StatusTag status="void">{t.void}</StatusTag>
     ) : !ready ? null : game.homeLine === null ? (
       <span className="cv-label">{t.noLine}</span>
-    ) : !open ? (
-      <span className="cv-label">{t.closed}</span>
     ) : (
-      <Countdown iso={game.kickoff} now={now} className="cv-pill bg-[var(--cv-loss-solid)] text-white" />
+      <ClosesPill kickoff={game.kickoff} now={now} stage={open ? stage : "closed"} />
     );
 
   const meta = (
@@ -203,78 +206,88 @@ function GameTicket({
   return (
     <article>
       {meta}
-      <div className={`cv-panel overflow-hidden ${mine.length > 0 ? "rounded-b-none" : ""}`}>
-        {/* Before kickoff, the matchup and who the spread favours; after, the score. */}
-        {game.state === "pre" ? (
-          <Matchup game={game} picked={mine.filter((b) => b.status !== "void").map((b) => b.side)} />
-        ) : (
-          <div className="grid grid-cols-2">
-            {(["away", "home"] as const).map((sd) => {
-              const team = game[sd]!;
-              const line = game.homeLine === null ? null : sideLine(game.homeLine, sd);
-              const score = scored ? (sd === "home" ? game.homeScore : game.awayScore) : null;
-              const other = scored ? (sd === "home" ? game.awayScore : game.homeScore) : null;
-              const lost = game.state === "post" && score !== null && other !== null && score < other;
-              const picked = mine.some((b) => b.side === sd && b.status !== "void");
-              return <Half key={sd} team={team} side={sd} line={line} score={score} lost={lost} picked={picked} />;
-            })}
-          </div>
-        )}
+      <LockFrame stage={open ? stage : "closed"}>
+        <div className={`cv-panel relative overflow-hidden ${mine.length > 0 ? "rounded-b-none" : ""}`}>
+          {/* Before kickoff, the matchup and who the spread favours; after, the score. */}
+          {game.state === "pre" ? (
+            <div className={kicked ? "cv-locked" : ""}>
+              <Matchup game={game} picked={mine.filter((b) => b.status !== "void").map((b) => b.side)} />
+              {kicked && <span className="cv-stamp">{t.stamp}</span>}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2">
+              {(["away", "home"] as const).map((sd) => {
+                const team = game[sd]!;
+                const line = game.homeLine === null ? null : sideLine(game.homeLine, sd);
+                const score = scored ? (sd === "home" ? game.homeScore : game.awayScore) : null;
+                const other = scored ? (sd === "home" ? game.awayScore : game.homeScore) : null;
+                const lost = game.state === "post" && score !== null && other !== null && score < other;
+                const picked = mine.some((b) => b.side === sd && b.status !== "void");
+                return <Half key={sd} team={team} side={sd} line={line} score={score} lost={lost} picked={picked} />;
+              })}
+            </div>
+          )}
 
-        {game.state === "pre" && !(open && canBet) && <div className="h-4" />}
-        {open && canBet && (
-          <div className={`px-3.5 pb-3.5 ${game.state === "pre" ? "pt-4" : ""}`}>
-            <button onClick={onBet} className="cv-bet min-h-12 text-base" data-more={mine.some((b) => b.status !== "void")}>
-              {mine.some((b) => b.status !== "void") ? t.betMore : t.bet}
-            </button>
-          </div>
-        )}
+          {/* Kicked off, but the feed has not said live yet: the Bet button's place, shut. */}
+          {game.state === "pre" && kicked && <Shut />}
+          {game.state === "pre" && !kicked && !(open && canBet) && <div className="h-4" />}
+          {open && canBet && (
+            <div className={`px-3.5 pb-3.5 ${game.state === "pre" ? "pt-4" : ""}`}>
+              <button onClick={onBet} className="cv-bet min-h-12 text-base" data-more={mine.some((b) => b.status !== "void")}>
+                {mine.some((b) => b.status !== "void") ? t.betMore : t.bet}
+                <BetTime kickoff={game.kickoff} now={now} stage={stage} />
+              </button>
+            </div>
+          )}
 
-        {showPicks && (
-          <div className="px-4 pt-1 pb-3.5">
-            {kicked ? (
-              <Picks game={game} bets={everyone} split={split} />
-            ) : (
-              <p className="cv-label normal-case tracking-normal">{t.tickets(tickets)}</p>
-            )}
-          </div>
-        )}
-        {open && game.lineManual && <p className="px-4 pb-3 text-[0.6875rem] text-[var(--cv-dim)]">{t.manualLine}</p>}
-      </div>
-
-      {mine.length > 0 && (
-        <div className="cv-panel rounded-t-none shadow-none">
-          <div className="cv-perf mx-4" />
-          <ul className="divide-y divide-[var(--cv-line)] px-4">
-            {mine.map((b) => {
-              const team = b.side === "home" ? game.home! : game.away!;
-              return (
-                <li key={b.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-2 py-3">
-                  <span className="cv-pill text-white" style={{ backgroundColor: teamHex(team) }}>
-                    {t.yours}
-                  </span>
-                  <span className="cv-num text-sm font-bold">
-                    {team.abbr || team.short} {formatLine(b.line)}
-                  </span>
-                  <span className="ml-auto flex items-center gap-2">
-                    {b.status === "open" && <ChipStack amount={b.stake} startingChips={startingChips} scale={0.45} />}
-                    <BetAmount bet={b} />
-                  </span>
-                  {b.status === "open" && open && (
-                    <form action={cancelBetAction} className="flex w-full justify-end">
-                      <input type="hidden" name="league" value={league} />
-                      <input type="hidden" name="bet" value={b.id} />
-                      <button className="cv-btn-ghost min-h-10 border-2 py-1.5 text-[0.8125rem]">
-                        <Undo size={13} /> {copy.bets.takeBack}
-                      </button>
-                    </form>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          {showPicks && (
+            <div className="px-4 pt-1 pb-3.5">
+              {kicked ? (
+                <Picks game={game} bets={everyone} split={split} />
+              ) : (
+                <p className="cv-label normal-case tracking-normal">{t.tickets(tickets)}</p>
+              )}
+            </div>
+          )}
+          {open && game.lineManual && <p className="px-4 pb-3 text-[0.6875rem] text-[var(--cv-dim)]">{t.manualLine}</p>}
+          {open && mine.length === 0 && <LockStrip stage={stage} />}
         </div>
-      )}
+
+        {mine.length > 0 && (
+          <div className="cv-panel overflow-hidden rounded-t-none shadow-none">
+            <div className="cv-perf mx-4" />
+            <ul className="divide-y divide-[var(--cv-line)] px-4">
+              {mine.map((b) => {
+                const team = b.side === "home" ? game.home! : game.away!;
+                return (
+                  <li key={b.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-2 py-3">
+                    <span className="cv-pill text-white" style={{ backgroundColor: teamHex(team) }}>
+                      {t.yours}
+                    </span>
+                    <span className="cv-num text-sm font-bold">
+                      {team.abbr || team.short} {formatLine(b.line)}
+                    </span>
+                    <span className="ml-auto flex items-center gap-2">
+                      {b.status === "open" && <ChipStack amount={b.stake} startingChips={startingChips} scale={0.45} />}
+                      <BetAmount bet={b} />
+                    </span>
+                    {b.status === "open" && open && (
+                      <form action={cancelBetAction} className="flex w-full justify-end">
+                        <input type="hidden" name="league" value={league} />
+                        <input type="hidden" name="bet" value={b.id} />
+                        <button className="cv-btn-ghost min-h-10 border-2 py-1.5 text-[0.8125rem]">
+                          <Undo size={13} /> {copy.bets.takeBack}
+                        </button>
+                      </form>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            {open && <LockStrip stage={stage} />}
+          </div>
+        )}
+      </LockFrame>
     </article>
   );
 }
