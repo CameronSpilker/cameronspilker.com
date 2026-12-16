@@ -126,6 +126,50 @@ export const covered = {
     rebought: "Used their rebuy",
   },
 
+  /**
+   * The tour on first sign in, over the league page. Each step lights up parts
+   * of the real page and points at them with a numbered tag. **Bold** in a
+   * body is set bold.
+   */
+  tour: {
+    label: "Tour",
+    count: (n: number, total: number) => `Tour · ${n} of ${total}`,
+    skip: "Skip",
+    back: "Back",
+    next: "Next",
+    done: "Let's play",
+    steps: {
+      league: {
+        title: "This is your league",
+        body: (chips: string) => `Everyone starts with **${chips} chips**. Win the most by the end of the season and you take the league.`,
+        tags: { league: "Your league. Tap to switch", stack: "Your chips and your place" },
+      },
+      game: {
+        title: "Pick a game",
+        body: "Under each team it says what it needs to **cover**, like \"Wins by **7 or more**\". Tap Bet before kickoff.",
+        tags: { closes: "Betting closes at kickoff", bet: "Tap Bet to pick a side" },
+      },
+      slip: {
+        title: "Stack your chips",
+        body: "Cover and you **double it**. Miss and it is gone. Take it back any time before kickoff.",
+        tags: { sides: "Pick a team", chips: "Tap chips to stack them", lock: "Lock it in" },
+      },
+      progress: {
+        title: "See how you're doing",
+        body: "Your stack and what is riding sit at the top. **My bets** has every pick you have made and how it went.",
+        tags: { hero: "Your stack, game by game", bets: "Your picks and how they went" },
+      },
+      badges: {
+        title: "Earn badges",
+        body: "They sit on your picture for the league to see. **3, 5 or 10** covers in a row light the flame; a miss puts it out.",
+        tags: { crown: "Crown: the chip leader", streak: "Flame: covers in a row", key: "What each badge means" },
+      },
+    },
+    replayTitle: "How Covered works",
+    replayBody: "The five step tour from your first sign in.",
+    replay: "Replay tour",
+  },
+
   /** The short rules sheet, opened from a league's page, and the same list in its settings. */
   rules: {
     button: "Rules",

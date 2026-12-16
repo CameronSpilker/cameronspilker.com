@@ -166,7 +166,7 @@ export function BetSlip({
         ) : (
           <>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3 sm:px-5">
-              <div className="grid grid-cols-2 gap-2">
+              <div data-tour="slip-sides" className="grid grid-cols-2 gap-2">
                 {(["away", "home"] as const).map((sd) => {
                   const t = sd === "home" ? game.home! : game.away!;
                   return (
@@ -252,7 +252,7 @@ export function BetSlip({
                 </span>
               </div>
 
-              <div className="mt-2 grid grid-cols-5 gap-1.5">
+              <div data-tour="slip-chips" className="mt-2 grid grid-cols-5 gap-1.5">
                 {values.map((c) => (
                   <button
                     key={c.value}
@@ -275,7 +275,7 @@ export function BetSlip({
             <div className="shrink-0 border-t border-[var(--cv-line)] px-4 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-5">
               {busted && <p className="mb-2 text-sm font-semibold text-[var(--cv-loss)]">{s.errors.too_big}</p>}
               {error && <p className="mb-2 text-sm font-semibold text-[var(--cv-loss)]">{error}</p>}
-              <button onClick={place} disabled={!valid || pending || side === null} className="cv-btn w-full py-4 text-base">
+              <button data-tour="slip-lock" onClick={place} disabled={!valid || pending || side === null} className="cv-btn w-full py-4 text-base">
                 {pending ? s.placing : side === null ? s.pickFirst : s.place(chips(shown), pick)}
               </button>
             </div>

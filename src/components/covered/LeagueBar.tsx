@@ -29,7 +29,7 @@ export function LeagueBar({
   return (
     <div className="mb-3 flex items-start justify-between gap-2">
       <details className="cv-switch group relative min-w-0">
-        <summary className="flex cursor-pointer list-none items-start gap-1.5 rounded-md py-1 pr-1 [&::-webkit-details-marker]:hidden">
+        <summary data-tour="league" className="flex cursor-pointer list-none items-start gap-1.5 rounded-md py-1 pr-1 [&::-webkit-details-marker]:hidden">
           <span className="min-w-0">
             <span className="cv-label block leading-snug">
               {t.league} · {findSlate(league.slate)?.short}

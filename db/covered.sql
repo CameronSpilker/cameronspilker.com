@@ -65,6 +65,8 @@ create table if not exists covered.leagues (
 -- Whether someone who goes broke may buy back in once. The league's maker
 -- turns it on in league settings; off unless they do.
 alter table covered.leagues add column if not exists rebuys_on boolean not null default false;
+-- When the person finished or skipped the first sign in tour. Null until then.
+alter table covered.users add column if not exists toured_at timestamptz;
 
 create table if not exists covered.members (
   league_id  uuid not null references covered.leagues (id) on delete cascade,

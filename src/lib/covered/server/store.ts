@@ -56,6 +56,11 @@ export type ProfileInput = {
   favTeam: { id: string; name: string; logo: string | null; color: string | null } | null;
 };
 
+/** The first sign in tour is done (finished or skipped). The first time is kept. */
+export async function markToured(userId: string): Promise<void> {
+  await db()`update covered.users set toured_at = coalesce(toured_at, now()) where id = ${userId}`;
+}
+
 export async function saveProfile(userId: string, p: ProfileInput): Promise<void> {
   try {
     await db()`

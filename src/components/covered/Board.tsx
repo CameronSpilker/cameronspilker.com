@@ -14,6 +14,7 @@ import { StatusTag } from "./StatusTag";
 import { lockStage } from "@/lib/covered/kickoff";
 import { BetTime, ClosesPill, LockFrame, LockStrip, Shut } from "./Closes";
 import { useClock } from "./useClock";
+import { TOUR_SLIP } from "./Tour";
 import { ChipStack } from "./Chips";
 import { BetAmount, inkOn, teamHex } from "./BetStub";
 import { Matchup } from "./Matchup";
@@ -71,6 +72,18 @@ export function Board({
     const open = g && g.home && g.away && g.state === "pre" && g.homeLine !== null && Date.parse(g.kickoff) > now;
     return open && balance > 0 ? { game: g, side: initialPick.side } : null;
   });
+
+  // The tour opens the slip on the first open game to show it, and closes it
+  // again. Nothing is placed: the tour covers the slip and catches every tap.
+  useEffect(() => {
+    const onTour = (e: Event) => {
+      if (!(e as CustomEvent<{ open: boolean }>).detail.open) return setSlip(null);
+      const g = games.find((x) => x.home && x.away && x.state === "pre" && x.homeLine !== null && Date.parse(x.kickoff) > Date.now());
+      if (g && balance > 0) setSlip({ game: g, side: null });
+    };
+    window.addEventListener(TOUR_SLIP, onTour);
+    return () => window.removeEventListener(TOUR_SLIP, onTour);
+  }, [games, balance]);
 
   // Once the slip has opened from a link, drop the link's query, so a reload
   // or a refresh does not open it again.
@@ -204,7 +217,7 @@ function GameTicket({
   const showPicks = kicked ? everyone.length > 0 : tickets > 0;
 
   return (
-    <article>
+    <article data-tour-game={open && canBet ? "" : undefined}>
       {meta}
       <LockFrame stage={open ? stage : "closed"}>
         <div className={`cv-panel relative overflow-hidden ${mine.length > 0 ? "rounded-b-none" : ""}`}>

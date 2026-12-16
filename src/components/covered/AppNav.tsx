@@ -100,13 +100,13 @@ export function AppNav({
     );
     if (onTab && item.tab) {
       return (
-        <button key={item.key} type="button" onClick={() => onTab(item.tab!)} aria-current={on ? "page" : undefined} className={className}>
+        <button key={item.key} data-tour={`nav-${item.key}`} type="button" onClick={() => onTab(item.tab!)} aria-current={on ? "page" : undefined} className={className}>
           {inner}
         </button>
       );
     }
     return (
-      <Link key={item.key} href={item.href} aria-current={on ? "page" : undefined} className={className}>
+      <Link key={item.key} data-tour={`nav-${item.key}`} href={item.href} aria-current={on ? "page" : undefined} className={className}>
         {inner}
       </Link>
     );

@@ -33,6 +33,8 @@ export type User = {
   favTeamLogo: string | null;
   favTeamColor: string | null;
   avatarAt: string | null;
+  /** When they finished or skipped the first sign in tour; null until then. */
+  touredAt: string | null;
 };
 
 export function hashToken(token: string): string {
@@ -99,6 +101,7 @@ type UserRow = {
   fav_team_logo: string | null;
   fav_team_color: string | null;
   avatar_at: Date | null;
+  toured_at?: Date | null;
 };
 
 export function toUser(r: UserRow): User {
@@ -112,6 +115,7 @@ export function toUser(r: UserRow): User {
     favTeamLogo: localLogo(r.fav_team_id) ?? r.fav_team_logo,
     favTeamColor: r.fav_team_color,
     avatarAt: r.avatar_at ? r.avatar_at.toISOString() : null,
+    touredAt: r.toured_at ? r.toured_at.toISOString() : null,
   };
 }
 
@@ -122,7 +126,7 @@ export const currentUser = cache(async (): Promise<User | null> => {
   if (!token) return null;
   const rows = await db()<UserRow[]>`
     select u.id, u.email, u.display_name, u.username, u.fav_team_id, u.fav_team_name,
-           u.fav_team_logo, u.fav_team_color, u.avatar_at
+           u.fav_team_logo, u.fav_team_color, u.avatar_at, u.toured_at
     from covered.sessions s join covered.users u on u.id = s.user_id
     where s.token_hash = ${hashToken(token)} and s.expires_at > now()`;
   return rows[0] ? toUser(rows[0]) : null;

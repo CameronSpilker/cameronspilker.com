@@ -34,8 +34,8 @@ export function LeagueHero({
 }) {
   const t = copy.league;
   return (
-    <div>
-      <div className="flex items-center justify-between gap-3">
+    <div data-tour="hero">
+      <div data-tour="stack" className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <Chip3D color="gold" size={50} />
           <p className="cv-wide truncate text-[2.625rem] leading-none min-[360px]:text-[3.25rem] sm:text-6xl">
