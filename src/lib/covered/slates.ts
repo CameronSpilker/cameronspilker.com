@@ -158,11 +158,11 @@ export function openSlates(now: number): Slate[] {
  * The Eastern days a sync reads for a daily slate, as ESPN's YYYYMMDD: from
  * yesterday (so a late final lands) to a week ahead, or the board's window,
  * kept inside the slate's dates. `behind` adds the days of earlier games still
- * not final, so a night nobody loaded a page still gets settled.
+ * not final, so a night nobody loaded a page still gets settled. `ahead` of 0
+ * reads only yesterday and today, for the quick syncs between full ones.
  */
-export function syncDays(slate: Slate, now: number, behind: string[] = []): string[] {
+export function syncDays(slate: Slate, now: number, behind: string[] = [], ahead = slate.window?.ahead ?? 7): string[] {
   const today = easternDay(now);
-  const ahead = slate.window?.ahead ?? 7;
   const days = new Set<string>();
   for (let d = addDays(today, -1); d <= addDays(today, ahead); d = addDays(d, 1)) days.add(d);
   for (const d of behind.slice(-7)) days.add(d);

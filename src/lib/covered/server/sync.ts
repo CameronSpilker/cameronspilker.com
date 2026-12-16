@@ -3,12 +3,16 @@
  * Server only.
  *
  * There is no always-on worker. Pages call `freshen`, which runs a sync at most
- * once a minute per slate (whoever loads a page first after a minute pays a
- * few hundred milliseconds), and a daily cron calls `syncSlate` as a backstop.
+ * once every five minutes per slate (whoever loads a page first after that
+ * pays a few hundred milliseconds), and a daily cron calls `syncSlate` as a
+ * backstop.
  *
- * A short slate is one call for every game. A long one reads only the days
- * around today, plus the days of earlier games that are still not final, so a
- * season of college basketball costs a handful of calls, not thousands.
+ * ESPN's feed is undocumented and has no published limit, so it is read
+ * sparingly. A short slate is one call for every game. A long one reads one
+ * call per day: a quick sync reads only yesterday and today (where scores and
+ * finals change), plus the days of earlier games still not final, and at most
+ * once an hour a full sync also reads the days ahead, whose lines and kickoffs
+ * move slowly. A busy NFL Sunday costs about two calls every five minutes.
  */
 import { readScoreboard } from "../espn.ts";
 import { grade, payout } from "../lines.ts";
@@ -17,18 +21,31 @@ import type { BetResult, Game, Side } from "../types.ts";
 import { db } from "./db.ts";
 import { record } from "./ledger.ts";
 
-const MIN_GAP_SECONDS = 60;
+/** Least time between two syncs of a slate from page loads. */
+const QUICK_GAP_SECONDS = 5 * 60;
+/** Least time between two reads of a daily slate's days ahead. */
+const FULL_GAP_SECONDS = 60 * 60;
 
-export async function freshen(slate: string): Promise<void> {
+/**
+ * Takes the right to sync for one gap. `sync_state` holds a row per key and
+ * only one request can move it forward, so two page loads never both sync.
+ */
+async function claim(key: string, gapSeconds: number): Promise<boolean> {
   const sql = db();
-  await sql`insert into covered.sync_state (slate) values (${slate}) on conflict do nothing`;
+  await sql`insert into covered.sync_state (slate) values (${key}) on conflict do nothing`;
   const claimed = await sql`
     update covered.sync_state set ran_at = now()
-    where slate = ${slate} and ran_at < now() - make_interval(secs => ${MIN_GAP_SECONDS})
+    where slate = ${key} and ran_at < now() - make_interval(secs => ${gapSeconds})
     returning slate`;
-  if (!claimed.length) return;
+  return claimed.length > 0;
+}
+
+export async function freshen(slate: string): Promise<void> {
+  if (!(await claim(slate, QUICK_GAP_SECONDS))) return;
+  // The days ahead keep their own clock, under a second key in the same table.
+  const full = await claim(`${slate}:ahead`, FULL_GAP_SECONDS);
   try {
-    await syncSlate(slate);
+    await syncSlate(slate, { full });
   } catch (error) {
     // A feed outage must not take the pages down with it. Bets still settle
     // on the next good sync.
@@ -36,10 +53,16 @@ export async function freshen(slate: string): Promise<void> {
   }
 }
 
-export async function syncSlate(slateKey: string): Promise<{ games: number; settled: number }> {
+/**
+ * Reads a slate from ESPN and settles what finished. `full` (the default, for
+ * the cron and the admin button) reads a daily slate's days ahead too; without
+ * it only yesterday, today and any late days are read.
+ */
+export async function syncSlate(slateKey: string, { full = true }: { full?: boolean } = {}): Promise<{ games: number; settled: number }> {
   const slate = findSlate(slateKey);
   if (!slate) throw new Error(`unknown slate ${slateKey}`);
-  const urls = slate.feed ? (isCurrent(slate) ? [slate.feed] : []) : syncDays(slate, Date.now(), await unfinishedDays(slate.key)).map(slate.daily!);
+  const behind = slate.feed ? [] : await unfinishedDays(slate.key);
+  const urls = slate.feed ? (isCurrent(slate) ? [slate.feed] : []) : syncDays(slate, Date.now(), behind, full ? undefined : 0).map(slate.daily!);
   const pages = await Promise.all(
     urls.map(async (url) => {
       const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(6000) });

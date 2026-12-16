@@ -428,6 +428,14 @@ test("a daily slate syncs yesterday to its window ahead, inside its dates, plus 
   assert.deepEqual(syncDays(slate("nfl-2026"), Date.parse("2027-01-09T17:00:00Z")), ["20270108", "20270109", "20270110"]);
 });
 
+test("a quick sync reads only yesterday and today, plus late days", () => {
+  const nfl = slate("nfl-2026");
+  const now = Date.parse("2026-12-15T17:00:00Z");
+  assert.deepEqual(syncDays(nfl, now, [], 0), ["20261214", "20261215"]);
+  assert.deepEqual(syncDays(nfl, now, ["2026-12-10"], 0), ["20261210", "20261214", "20261215"]);
+  assert.equal(syncDays(nfl, now).length, 10, "a full sync still reads the window ahead");
+});
+
 test("a long slate's board shows the days around now; a short one shows everything", () => {
   const now = Date.parse("2026-12-15T17:00:00Z");
   const cbb = slate("cbb-2027");

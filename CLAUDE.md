@@ -206,8 +206,13 @@ How it stays private and honest:
   string (`src/lib/covered/report.ts`, pure and tested; queries in
   `server/report.ts`). `/covered/admin/report/ledger.csv` is the same ledger
   as a download, up to 50,000 rows, and answers 404 to anyone not an admin.
-- There is no worker. Pages sync with ESPN at most once a minute per slate and
-  settle any final games; a daily Vercel cron (`vercel.json`) is the backstop.
+- There is no worker. Pages sync with ESPN at most once every five minutes
+  per slate and settle any final games; a daily Vercel cron (`vercel.json`,
+  09:17 UTC, which is 2:17 a.m. Mountain in winter) is the backstop. ESPN
+  publishes no rate limit, so the feed is read sparingly: a page's quick sync
+  of a daily slate reads only yesterday, today and days with games still not
+  final, and the days ahead are read at most once an hour, by the cron, or by
+  the admin Sync button. Keep new ESPN calls inside these syncs.
 
 Setup: Covered has its own Supabase project (`covered`), kept apart from the
 gift list's so neither can reach the other's tables. Run `db/covered.sql`
