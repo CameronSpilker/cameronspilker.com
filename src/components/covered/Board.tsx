@@ -74,16 +74,17 @@ export function Board({
   });
 
   // The tour opens the slip on the first open game to show it, and closes it
-  // again. Nothing is placed: the tour covers the slip and catches every tap.
+  // again. Nothing is placed: the tour covers the slip and catches every tap,
+  // so it opens even with no chips left (all of them riding, say).
   useEffect(() => {
     const onTour = (e: Event) => {
       if (!(e as CustomEvent<{ open: boolean }>).detail.open) return setSlip(null);
       const g = games.find((x) => x.home && x.away && x.state === "pre" && x.homeLine !== null && Date.parse(x.kickoff) > Date.now());
-      if (g && balance > 0) setSlip({ game: g, side: null });
+      if (g) setSlip({ game: g, side: null });
     };
     window.addEventListener(TOUR_SLIP, onTour);
     return () => window.removeEventListener(TOUR_SLIP, onTour);
-  }, [games, balance]);
+  }, [games]);
 
   // Once the slip has opened from a link, drop the link's query, so a reload
   // or a refresh does not open it again.
@@ -217,7 +218,7 @@ function GameTicket({
   const showPicks = kicked ? everyone.length > 0 : tickets > 0;
 
   return (
-    <article data-tour-game={open && canBet ? "" : undefined}>
+    <article data-tour-game={open ? "" : undefined}>
       {meta}
       <LockFrame stage={open ? stage : "closed"}>
         <div className={`cv-panel relative overflow-hidden ${mine.length > 0 ? "rounded-b-none" : ""}`}>
