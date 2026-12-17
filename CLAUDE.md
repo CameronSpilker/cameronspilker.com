@@ -264,6 +264,10 @@ the lit parts on a wide screen, and puts a tag only where it is fully clear
 (on screen, off the card, rings and other tags). When no spot is clear, the
 tag's number sits on its ring's corner and its words move into the card; when
 the card still has to cover a lit part, it drops its paragraph for that step.
+A step shows only once it has settled (scrolled, measured, sized): until then
+the page is dim with nothing on it, and once shown its card stays put. With no
+chips left the Bet button is gone, so step two lights the ticket instead, and
+the tour opens the slip regardless of the balance.
 Check a change at 390, 375 by 667 and 320 by 568. Finishing or skipping sets
 `covered.users.toured_at` once, and it never shows again on its own; Profile
 has Replay tour, which opens the league page with `?tour=1`.

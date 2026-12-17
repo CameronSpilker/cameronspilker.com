@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { covered as copy } from "@/content/covered";
 import { chips } from "@/lib/covered/lines";
 import { finishTourAction } from "@/app/covered/actions";
@@ -10,7 +10,8 @@ import type { Tab } from "./AppNav";
 export const TOUR_TAB = "cv-tour-tab";
 export const TOUR_SLIP = "cv-tour-slip";
 
-type Target = { sel: string[]; label: string };
+/** What to light, by selectors tried in order; `alt` stands in when none of them is there. */
+type Target = { sel: string[]; label: string; alt?: Target };
 type Step = { title: string; body: string; tab: Tab; slip: boolean; scroll: "top" | "first"; targets: Target[]; fallback?: Target };
 
 function steps(startingChips: number): Step[] {
@@ -34,7 +35,8 @@ function steps(startingChips: number): Step[] {
       scroll: "first",
       targets: [
         { sel: ["[data-tour-game] .cv-closes"], label: t.game.tags.closes },
-        { sel: ["[data-tour-game] .cv-bet"], label: t.game.tags.bet },
+        // With no chips left there is no Bet button, so the ticket itself is lit.
+        { sel: ["[data-tour-game] .cv-bet"], label: t.game.tags.bet, alt: { sel: ["[data-tour-game] .cv-panel"], label: t.game.tags.needs } },
       ],
     },
     {
@@ -72,16 +74,17 @@ function steps(startingChips: number): Step[] {
   ];
 }
 
-/** The first element a target names that is on screen at all. */
-function find(t: Target): HTMLElement | null {
+/** The first element a target names that is on screen at all, else its stand in's. */
+function locate(t: Target): { t: Target; el: HTMLElement } | null {
   for (const s of t.sel) {
     for (const el of Array.from(document.querySelectorAll<HTMLElement>(s))) {
       const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) return el;
+      if (r.width > 0 && r.height > 0) return { t, el };
     }
   }
-  return null;
+  return t.alt ? locate(t.alt) : null;
 }
+const find = (t: Target) => locate(t)?.el ?? null;
 
 type Lit = { n: number; label: string; x: number; y: number; w: number; h: number };
 
@@ -111,7 +114,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
  * with the slip open, say), its number sits on the ring's corner instead and
  * its words move into the card, so nothing is ever drawn over anything else.
  */
-export function layout(lit: Lit[], widths: number[], W: number, H: number, cardH: number) {
+export function layout(lit: Lit[], widths: number[], W: number, H: number, cardH: number, fixed?: { l: number; t: number }) {
   const rings = lit.map(ring);
   const screen: Box = { l: EDGE, t: EDGE, r: W - EDGE, b: H - EDGE };
   const inside = (b: Box) => b.l >= screen.l && b.t >= screen.t && b.r <= screen.r && b.b <= screen.b;
@@ -129,7 +132,8 @@ export function layout(lit: Lit[], widths: number[], W: number, H: number, cardH
   }
   let card: Box = { l: mid, t: H - EDGE - cardH, r: mid + cardW, b: H - EDGE };
   let best = Infinity;
-  for (const spot of spots) {
+  // Once a step is showing, its card stays put, so it never jumps while the page moves.
+  for (const spot of fixed ? [fixed] : spots) {
     const l = clamp(spot.l, EDGE, W - EDGE - cardW);
     const t = clamp(spot.t, EDGE, H - EDGE - cardH);
     const c = { l, t, r: l + cardW, b: t + cardH };
@@ -202,7 +206,8 @@ function Rich({ text }: { text: string }) {
  * it catches every tap, so nothing on the page is pressed by accident.
  */
 export function Tour({ startingChips, replay }: { startingChips: number; replay: boolean }) {
-  const all = steps(startingChips);
+  // Built once, so the step effect below runs once per step rather than every render.
+  const all = useMemo(() => steps(startingChips), [startingChips]);
   const [open, setOpen] = useState(false);
   const [i, setI] = useState(0);
   const [lit, setLit] = useState<Lit[]>([]);
@@ -229,15 +234,15 @@ export function Tour({ startingChips, replay }: { startingChips: number; replay:
 
   const measure = useCallback(() => {
     setView({ w: window.innerWidth, h: window.innerHeight });
-    let targets = step.targets.map((t) => ({ t, el: find(t) })).filter((x) => x.el);
+    let targets = step.targets.map(locate).filter((x) => x !== null);
     if (targets.length === 0 && step.fallback) {
-      const el = find(step.fallback);
-      targets = el ? [{ t: step.fallback, el }] : [];
+      const x = locate(step.fallback);
+      targets = x ? [x] : [];
     }
     litStep.current = i;
     setLit(
       targets.map(({ t, el }, k) => {
-        const r = el!.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
         return { n: k + 1, label: t.label, x: r.left, y: r.top, w: r.width, h: r.height };
       }),
     );
@@ -259,7 +264,6 @@ export function Tour({ startingChips, replay }: { startingChips: number; replay:
         }
       }
       measure();
-      next.current?.focus();
     }, 80);
     return () => window.clearTimeout(id);
   }, [open, step, measure]);
@@ -278,7 +282,12 @@ export function Tour({ startingChips, replay }: { startingChips: number; replay:
   // When even the best spot would cover a lit part, the card drops its
   // paragraph for that step (the tags still say what to do), which can then
   // shrink it once.
-  const { card: at, covers, tags } = layout(lit, widths, view.w, view.h, cardH);
+  // A step shows only once it has settled: scrolled, measured and sized. Until
+  // then the page stays dim with nothing on it, so the card and tags appear
+  // once, in place, rather than hopping about while the page moves under them.
+  const [shown, setShown] = useState<{ i: number; l: number; t: number } | null>(null);
+  const ready = shown?.i === i;
+  const { card: at, covers, tags } = layout(lit, widths, view.w, view.h, cardH, ready ? shown : undefined);
   const pins = tags.filter((l) => l.side === "pin");
   const title = (
     <h2 id="cv-tour-title" className="cv-wide mt-2 text-[1.375rem] leading-[1.05] uppercase">
@@ -308,16 +317,22 @@ export function Tour({ startingChips, replay }: { startingChips: number; replay:
     if (changed) settle.current.n += 1;
   }, [cardH, lit, widths, i, open, view.w, view.h, short]);
 
-  // Only once the step has settled (scrolled, measured) does a card that
-  // still covers a lit part go short, so a passing frame never trims it
-  // (a change in between clears the timer).
+  // Settled means nothing has changed for a moment (any change clears the
+  // timer). A card that still covers a lit part goes short first, so a
+  // passing frame never trims it, and then the step shows.
   useEffect(() => {
-    if (!open || short || !covers) return;
+    if (!open || ready) return;
     const id = window.setTimeout(() => {
-      if (litStep.current === i) setShortStep(i);
-    }, 400);
+      if (litStep.current !== i) return;
+      if (covers && !short) setShortStep(i);
+      else setShown({ i, l: at.l, t: at.t });
+    }, 120);
     return () => window.clearTimeout(id);
-  }, [open, short, covers, i]);
+  }, [open, ready, covers, short, i, lit, cardH, widths, at.l, at.t]);
+
+  useEffect(() => {
+    if (ready) next.current?.focus();
+  }, [ready]);
 
   const finish = useCallback(() => {
     setOpen(false);
@@ -373,9 +388,8 @@ export function Tour({ startingChips, replay }: { startingChips: number; replay:
         <defs>
           <mask id="cv-tour-mask">
             <rect width="100%" height="100%" fill="white" />
-            {lit.map((l) => (
-              <rect key={l.n} x={l.x - PAD} y={l.y - PAD} width={l.w + PAD * 2} height={l.h + PAD * 2} rx={12} fill="black" />
-            ))}
+            {ready &&
+              lit.map((l) => <rect key={l.n} x={l.x - PAD} y={l.y - PAD} width={l.w + PAD * 2} height={l.h + PAD * 2} rx={12} fill="black" />)}
           </mask>
         </defs>
         <rect width="100%" height="100%" fill="rgba(4, 16, 12, 0.8)" mask="url(#cv-tour-mask)" />
@@ -397,27 +411,28 @@ export function Tour({ startingChips, replay }: { startingChips: number; replay:
         ))}
       </div>
 
-      {tags.map((l) => (
-        <div key={l.n} aria-hidden="true">
-          <div className="cv-tour-ring" style={{ left: l.x - PAD, top: l.y - PAD, width: l.w + PAD * 2, height: l.h + PAD * 2 }} />
-          {l.side === "pin" ? (
-            <span className="cv-tour-n cv-tour-pin" style={{ left: l.left, top: l.top }}>
-              {l.n}
-            </span>
-          ) : (
-            <div
-              className="cv-tour-tag"
-              data-side={l.side}
-              style={{ left: l.left, top: l.top, maxWidth: view.w - EDGE * 2, ["--arrow" as string]: `${l.arrow}px` }}
-            >
-              <span className="cv-tour-n">{l.n}</span>
-              {l.label}
-            </div>
-          )}
-        </div>
-      ))}
+      {ready &&
+        tags.map((l) => (
+          <div key={l.n} aria-hidden="true">
+            <div className="cv-tour-ring" style={{ left: l.x - PAD, top: l.y - PAD, width: l.w + PAD * 2, height: l.h + PAD * 2 }} />
+            {l.side === "pin" ? (
+              <span className="cv-tour-n cv-tour-pin" style={{ left: l.left, top: l.top }}>
+                {l.n}
+              </span>
+            ) : (
+              <div
+                className="cv-tour-tag"
+                data-side={l.side}
+                style={{ left: l.left, top: l.top, maxWidth: view.w - EDGE * 2, ["--arrow" as string]: `${l.arrow}px` }}
+              >
+                <span className="cv-tour-n">{l.n}</span>
+                {l.label}
+              </div>
+            )}
+          </div>
+        ))}
 
-      <div ref={card} className="cv-panel cv-tour-card" style={{ left: at.l, top: at.t, width: at.r - at.l }}>
+      <div ref={card} className="cv-panel cv-tour-card" style={{ left: at.l, top: at.t, width: at.r - at.l, visibility: ready ? "visible" : "hidden" }}>
         {/* Short, the count folds away (the dots still show it) and Skip joins the title. */}
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">

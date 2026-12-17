@@ -147,7 +147,7 @@ export const covered = {
       game: {
         title: "Pick a game",
         body: "Under each team it says what it needs to **cover**, like \"Wins by **7 or more**\". Tap Bet before kickoff.",
-        tags: { closes: "Betting closes at kickoff", bet: "Tap Bet to pick a side" },
+        tags: { closes: "Betting closes at kickoff", bet: "Tap Bet to pick a side", needs: "What each side needs to cover" },
       },
       slip: {
         title: "Stack your chips",
