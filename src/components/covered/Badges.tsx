@@ -274,6 +274,65 @@ export function LeaderChip({ size, small = false }: { size: number; small?: bool
 }
 
 /**
+ * Place chips: a chip for where someone stands, gold, silver and bronze for
+ * the top three and a plain cream chip after that. They share the badges'
+ * build (face, solid edge underneath, rim inserts) but hold still: motion is
+ * kept for streaks and the crown. A solid cream centre with the place as a
+ * big number and a small "ST", "ND" or "RD" keeps one from reading as a bet
+ * chip of that value. Their gold is a duller metal than the crown's.
+ */
+const PLACE = [
+  { face: "#d9ad3c", edge: "#8a6410", insert: "#fff4d6", ink: "#2a1e05" },
+  { face: "#b7bcc4", edge: "#6c717a", insert: "#f7f7f4", ink: "#1d1f24" },
+  { face: "#bd7a3e", edge: "#6f3f15", insert: "#fbe9d4", ink: "#2b1707" },
+] as const;
+const PLAIN = { face: "#efe5cb", edge: "#a99b75", insert: "#fffaf0", ink: "#1d1a14" };
+
+/**
+ * One place chip. `small` drops the suffix and the inner ring so the number
+ * still reads at 24 pixels; at that size it fits beside a name.
+ */
+export function PlaceChip({ place, size, small = false }: { place: number; size: number; small?: boolean }) {
+  const c = place >= 1 && place <= 3 ? PLACE[place - 1] : PLAIN;
+  const digits = String(place).length;
+  const num = small ? (digits > 1 ? 30 : 38) : digits > 1 ? 24 : 32;
+  return (
+    <svg width={size} height={size * 1.06} viewBox="0 0 100 106" role="img" aria-label={copy.badges.place(place)} className="block shrink-0">
+      <circle cx="50" cy="56" r="46" fill={c.edge} />
+      <circle cx="50" cy="50" r="46" fill={c.face} />
+      <Rim insert={c.insert} small={small} />
+      <circle cx="50" cy="50" r={small ? 30 : 26} fill={c.insert} stroke={c.edge} strokeWidth="2.5" />
+      <text
+        x="50"
+        y={small ? 51 : 46}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={num}
+        fontWeight="900"
+        fill={c.ink}
+        style={{ fontFamily: "var(--font-archivo)", fontStretch: "112%" }}
+      >
+        {place}
+      </text>
+      {!small && (
+        <text
+          x="50"
+          y="66"
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize="10"
+          fontWeight="800"
+          fill={c.ink}
+          style={{ fontFamily: "var(--font-archivo)", fontStretch: "125%", letterSpacing: "1px" }}
+        >
+          {copy.badges.placeSuffix(place)}
+        </text>
+      )}
+    </svg>
+  );
+}
+
+/**
  * A picture with its badge. The crown wins the corner when someone holds both,
  * and the chip leader's picture also gets a dashed gold ring that turns.
  */

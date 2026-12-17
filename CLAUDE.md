@@ -340,6 +340,13 @@ tongues flicker, a light band sweeps, the crown flips and sparkles. Those are
 still flat, hard-edged shapes rather than glows, live in `covered.css` under
 `.cv-b-*`, and stop when the phone asks for less motion.
 
+Place chips (`PlaceChip` in `Badges.tsx`) show where someone stands: gold,
+silver and bronze for the top three, cream after that, the place as a big
+number on a solid cream centre with a small ST, ND or RD under it, so none
+reads as a bet chip. They share the badges' build but hold still, and their
+gold is a duller metal than the crown's. The podium and the catch up use
+them; `small` drops the suffix for sizes under about 30 pixels.
+
 Once a game kicks off, its picks come out (`Reveal.tsx`): a bar split by chips
 in the two teams' colours, each side's chips, then one row per pick with the
 person, their side and line, and the stake (or, once settled, what it made).
@@ -350,8 +357,8 @@ section with the games under way. The grouping is `reveal` in
 `src/lib/covered/recap.ts`, pure and tested in `recap.test.ts`.
 
 Coming back to the home or a league page after bets settled opens a catch up
-sheet (`CatchUp.tsx`): your net since your last visit, your place as a medal
-(`Medal` in `Standings.tsx`: gold, silver, bronze, then cream) with an arrow
+sheet (`CatchUp.tsx`): your net since your last visit, your place as a place chip
+(`PlaceChip`, above) with an arrow
 and the number of spots you moved, each of your results with its final, and
 the league's best night and any miss by a point or less. Keep it to numbers
 and marks: Cameron asked for few words here. `catchUp` in `recap.ts` works it out from settled bets, so

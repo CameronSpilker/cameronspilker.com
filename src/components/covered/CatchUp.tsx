@@ -8,7 +8,7 @@ import type { LeagueCatchUp } from "@/lib/covered/server/view";
 import { Avatar } from "./Avatar";
 import { BetAmount } from "./BetStub";
 import { LocalTime } from "./LocalTime";
-import { Medal } from "./Standings";
+import { PlaceChip } from "./Badges";
 import { TeamLogo } from "./TeamLogo";
 import { Trend } from "./Icons";
 
@@ -24,7 +24,7 @@ function wasClosed(key: string): boolean {
 
 /**
  * What settled while you were away, as a sheet from the bottom on your first
- * page back: your net, your place as a medal with an arrow for the spots you
+ * page back: your net, your place as a chip with an arrow for the spots you
  * moved, each result with its final (your team's score first), and the
  * league's best night and closest miss. Numbers and marks, few words.
  *
@@ -87,7 +87,7 @@ export function CatchUp({ data, pick }: { data: LeagueCatchUp | null; pick?: { h
             </button>
           </div>
 
-          {/* What you made, and where it put you: a medal with your place, and the spots you moved beside it. */}
+          {/* What you made, and where it put you: a place chip, and the spots you moved beside it. */}
           <div className="mt-4 flex items-center justify-between gap-4">
             <p className={`cv-wide text-[2.75rem] leading-none ${c.net > 0 ? "cv-up" : c.net < 0 ? "cv-down" : ""}`}>
               {c.mine.length === 0 ? "" : c.net === 0 ? "±0" : signedChips(c.net)}
@@ -99,7 +99,7 @@ export function CatchUp({ data, pick }: { data: LeagueCatchUp | null; pick?: { h
                   {Math.abs(moved)}
                 </span>
               )}
-              <Medal place={c.rank.now} size={38} />
+              <PlaceChip place={c.rank.now} size={46} />
             </div>
           </div>
 

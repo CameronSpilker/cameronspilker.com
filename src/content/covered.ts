@@ -391,6 +391,9 @@ export const covered = {
 
   badges: {
     title: "Badges",
+    /** A place chip: "3rd place" to a screen reader, "RD" in small type beside the 3. */
+    place: (n: number) => `${ordinal(n)} place`,
+    placeSuffix: (n: number) => ordinal(n).slice(String(n).length).toUpperCase(),
     warm: "Warm",
     hot: "Hot",
     fire: "On fire",

@@ -3,7 +3,7 @@ import { covered as copy } from "@/content/covered";
 import { chips, signedChips } from "@/lib/covered/lines";
 import type { BetResult } from "@/lib/covered/types";
 import type { Badge } from "@/lib/covered/badges";
-import { BadgedAvatar, StreakPill } from "./Badges";
+import { BadgedAvatar, PlaceChip, StreakPill } from "./Badges";
 
 export type StandingRow = {
   rank: number;
@@ -28,31 +28,13 @@ export type StandingRow = {
 
 const PODIUM = [
   { place: 1, ring: "#e8b84a", height: "h-24" },
-  { place: 2, ring: "#c9ccd1", height: "h-16" },
-  { place: 3, ring: "#c98a4b", height: "h-12" },
+  { place: 2, ring: "#c9ccd1", height: "h-[4.5rem]" },
+  { place: 3, ring: "#c98a4b", height: "h-14" },
 ];
 
 /**
- * A place as a medal: gold, silver and bronze for the top three, a plain cream
- * disc after that, with the number on it.
- */
-export function Medal({ place, size = 40 }: { place: number; size?: number }) {
-  const disc = place <= 3 ? PODIUM[place - 1].ring : "#efe5cb";
-  return (
-    <svg width={size} height={size * 1.25} viewBox="0 0 32 40" role="img" aria-label={`#${place}`} className="shrink-0">
-      <path d="M8 0h7l4 14h-7z" fill="#0f3a2c" />
-      <path d="M24 0h-7l-4 14h7z" fill="#1a5a43" />
-      <circle cx="16" cy="25" r="13" fill={disc} stroke="#1d1a14" strokeOpacity="0.25" strokeWidth="1.5" />
-      <circle cx="16" cy="25" r="9.5" fill="none" stroke="#1d1a14" strokeOpacity="0.18" strokeWidth="1" />
-      <text x="16" y="30" textAnchor="middle" fontSize={place > 9 ? 11 : 14} fontWeight="800" fill="#1d1a14" fontFamily="var(--font-archivo), system-ui">
-        {place}
-      </text>
-    </svg>
-  );
-}
-
-/**
- * The top three on blocks, gold, silver and bronze, straight on the felt.
+ * The top three on blocks, gold, silver and bronze, straight on the felt,
+ * each with its place chip.
  * Second stands on the left and third on the right, as podiums do.
  */
 export function Podium({ league, rows }: { league: string; rows: StandingRow[] }) {
@@ -78,10 +60,10 @@ export function Podium({ league, rows }: { league: string; rows: StandingRow[] }
             <span className={`mt-1.5 w-full truncate text-sm font-extrabold ${r.me ? "text-[var(--cv-gold)]" : ""}`}>{first(r.displayName)}</span>
             <span className={`cv-num text-xs font-bold ${tone(r.profit)}`}>{signedChips(r.profit)}</span>
             <span
-              className={`cv-wide mt-2 grid w-full place-items-center rounded-t-xl text-3xl text-[var(--cv-ink)] ${p.height}`}
-              style={{ backgroundColor: p.ring }}
+              className={`mt-2 grid w-full place-items-center rounded-t-xl border-t-4 bg-[var(--cv-panel-2)] ${p.height}`}
+              style={{ borderColor: p.ring }}
             >
-              {r.rank}
+              <PlaceChip place={r.rank} size={r.rank === 1 ? 46 : 38} small />
             </span>
           </Link>
         );
