@@ -7,8 +7,8 @@ import type { Side } from "@/lib/covered/types";
 import { findSlate } from "@/lib/covered/slates";
 import { isAdminEmail } from "@/lib/covered/server/db";
 import { freshen, renderTime } from "@/lib/covered/server/sync";
-import { leagueForMember, myLeagues } from "@/lib/covered/server/store";
-import { leagueView } from "@/lib/covered/server/view";
+import { leagueForMember, markSeen, myLeagues } from "@/lib/covered/server/store";
+import { leagueCatchUp, leagueView } from "@/lib/covered/server/view";
 import { CoveredChrome } from "@/components/covered/CoveredChrome";
 import { Board } from "@/components/covered/Board";
 import { BetStub, BetSummary } from "@/components/covered/BetStub";
@@ -20,6 +20,7 @@ import { Podium, Standings } from "@/components/covered/Standings";
 import { BadgeKey } from "@/components/covered/Badges";
 import { LeagueTabs, type Tab } from "@/components/covered/LeagueTabs";
 import { Tour } from "@/components/covered/Tour";
+import { CatchUp } from "@/components/covered/CatchUp";
 import { rebuyAction } from "../../actions";
 import { requireProfile } from "../../session";
 import { ArrowRight } from "@/components/covered/Icons";
@@ -45,7 +46,12 @@ export default async function LeaguePage({
   if (!league) notFound();
   await freshen(league.slate);
 
-  const [v, leagues] = await Promise.all([leagueView(league, user.id), myLeagues(user.id)]);
+  // The tour runs once, on the first league page someone opens, and again from
+  // their profile. It comes first: while it plays the visit is not marked, so
+  // the catch up waits for the next one.
+  const replay = query.tour === "1";
+  const tour = replay || !user.touredAt;
+  const [v, leagues, since] = await Promise.all([leagueView(league, user.id), myLeagues(user.id), tour ? null : markSeen(league.id, user.id)]);
   const t = copy.league;
   const now = renderTime();
   const gameById = new Map(v.games.map((g) => [g.id, g]));
@@ -61,15 +67,12 @@ export default async function LeaguePage({
   const tab: Tab = query.tab === "standings" || query.tab === "bets" ? query.tab : "games";
   const side: Side | null = query.side === "home" || query.side === "away" ? query.side : null;
   const initialPick = query.bet ? { gameId: query.bet, side } : undefined;
-  // The tour runs once, on the first league page someone opens, and again from their profile.
-  const replay = query.tour === "1";
-  const tour = replay || !user.touredAt;
 
   return (
     <>
       <CoveredChrome user={user} bar={false} />
       <LiveRefresh seconds={live ? 30 : 90} />
-      {tour && <Tour startingChips={league.startingChips} replay={replay} />}
+      {tour ? <Tour startingChips={league.startingChips} replay={replay} /> : <CatchUp data={leagueCatchUp(v, user.id, since)} />}
       <main className="mx-auto w-full max-w-5xl px-4 pt-3 sm:px-6 sm:pt-6">
         <section>
           <LeagueBar league={league} leagues={leagues} inviteCode={league.inviteCode} settingsHref={`/covered/l/${league.code}/settings`} />

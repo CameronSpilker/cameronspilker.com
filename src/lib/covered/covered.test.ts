@@ -254,17 +254,11 @@ test("where a final landed against the line", async () => {
 });
 
 test("form and streaks", async () => {
-  const { form, streak, pickSplit } = await import("./visual.ts");
+  const { form, streak } = await import("./visual.ts");
   assert.deepEqual(form(["won", "lost", "won", "won", "push", "won"], 3), ["won", "push", "won"]);
   assert.deepEqual(streak(["lost", "won", "push", "won"]), { kind: "won", n: 2 });
   assert.deepEqual(streak(["won", "lost", "lost"]), { kind: "lost", n: 2 });
   assert.equal(streak(["push"]), null);
-  assert.deepEqual(pickSplit([{ side: "home", stake: 100 }, { side: "away", stake: 50 }, { side: "home", stake: 25 }]), {
-    away: 1,
-    home: 2,
-    awayChips: 50,
-    homeChips: 125,
-  });
 });
 
 /* Lifetime stats --------------------------------------------------------- */

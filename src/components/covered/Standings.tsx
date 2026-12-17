@@ -3,7 +3,7 @@ import { covered as copy } from "@/content/covered";
 import { chips, signedChips } from "@/lib/covered/lines";
 import type { BetResult } from "@/lib/covered/types";
 import type { Badge } from "@/lib/covered/badges";
-import { BadgedAvatar, StreakPill } from "./Badges";
+import { BadgedAvatar, PlaceChip, StreakPill } from "./Badges";
 
 export type StandingRow = {
   rank: number;
@@ -28,12 +28,13 @@ export type StandingRow = {
 
 const PODIUM = [
   { place: 1, ring: "#e8b84a", height: "h-24" },
-  { place: 2, ring: "#c9ccd1", height: "h-16" },
-  { place: 3, ring: "#c98a4b", height: "h-12" },
+  { place: 2, ring: "#c9ccd1", height: "h-[4.5rem]" },
+  { place: 3, ring: "#c98a4b", height: "h-14" },
 ];
 
 /**
- * The top three on blocks, gold, silver and bronze, straight on the felt.
+ * The top three on blocks, gold, silver and bronze, straight on the felt,
+ * each with its place chip.
  * Second stands on the left and third on the right, as podiums do.
  */
 export function Podium({ league, rows }: { league: string; rows: StandingRow[] }) {
@@ -59,10 +60,10 @@ export function Podium({ league, rows }: { league: string; rows: StandingRow[] }
             <span className={`mt-1.5 w-full truncate text-sm font-extrabold ${r.me ? "text-[var(--cv-gold)]" : ""}`}>{first(r.displayName)}</span>
             <span className={`cv-num text-xs font-bold ${tone(r.profit)}`}>{signedChips(r.profit)}</span>
             <span
-              className={`cv-wide mt-2 grid w-full place-items-center rounded-t-xl text-3xl text-[var(--cv-ink)] ${p.height}`}
-              style={{ backgroundColor: p.ring }}
+              className={`mt-2 grid w-full place-items-center rounded-t-xl border-t-4 bg-[var(--cv-panel-2)] ${p.height}`}
+              style={{ borderColor: p.ring }}
             >
-              {r.rank}
+              <PlaceChip place={r.rank} size={r.rank === 1 ? 46 : 38} small />
             </span>
           </Link>
         );

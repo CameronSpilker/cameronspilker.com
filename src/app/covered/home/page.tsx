@@ -3,8 +3,8 @@ import { covered as copy } from "@/content/covered";
 import { chips, signedChips } from "@/lib/covered/lines";
 import { findSlate } from "@/lib/covered/slates";
 import { freshen, renderTime } from "@/lib/covered/server/sync";
-import { isOpen, leagueForMember, myLeagues } from "@/lib/covered/server/store";
-import { leagueView } from "@/lib/covered/server/view";
+import { isOpen, leagueForMember, markSeen, myLeagues } from "@/lib/covered/server/store";
+import { leagueCatchUp, leagueView } from "@/lib/covered/server/view";
 import { CoveredChrome, currentLeague } from "@/components/covered/CoveredChrome";
 import { Chip3D } from "@/components/covered/Chips";
 import { LeagueHero } from "@/components/covered/LeagueHero";
@@ -12,6 +12,8 @@ import { LiveRefresh } from "@/components/covered/LiveRefresh";
 import { BetStub } from "@/components/covered/BetStub";
 import { LatestFinals } from "@/components/covered/HomeSections";
 import { PickList } from "@/components/covered/PickList";
+import { CatchUp } from "@/components/covered/CatchUp";
+import { RevealCard } from "@/components/covered/Reveal";
 import { Standings } from "@/components/covered/Standings";
 import { requireProfile } from "../session";
 import { ArrowRight } from "@/components/covered/Icons";
@@ -33,8 +35,9 @@ export default async function CoveredHome() {
   const others = leagues.filter((l) => l.code !== primary?.code);
 
   if (primary) await freshen(primary.slate);
-  const view = primary ? await leagueView(primary, user.id) : null;
+  const [view, since] = primary ? await Promise.all([leagueView(primary, user.id), markSeen(primary.id, user.id)]) : [null, null];
   const now = renderTime();
+  const catchUp = view ? leagueCatchUp(view, user.id, since) : null;
 
   const live = view?.games.some((g) => g.state === "in") ?? false;
   const picked = new Set(view?.myBets.filter((b) => b.status !== "void").map((b) => b.gameId));
@@ -43,6 +46,12 @@ export default async function CoveredHome() {
   const riding = view?.myBets.filter((b) => b.status === "open") ?? [];
   const finals = (view?.games.filter((g) => g.state === "post") ?? []).slice(-3).reverse();
   const gameById = new Map(view?.games.map((g) => [g.id, g]));
+  // Games under way with picks in this league, newest kickoff first: the moment the picks come out.
+  const revealed = (view?.games ?? [])
+    .filter((g) => Date.parse(g.kickoff) <= now && (g.state === "pre" || g.state === "in"))
+    .filter((g) => view!.boardBets.some((b) => b.gameId === g.id && b.status !== "void"))
+    .reverse()
+    .slice(0, 3);
 
   // The top five, and you, wherever you are.
   const top = view ? view.ranked.slice(0, 5) : [];
@@ -53,6 +62,7 @@ export default async function CoveredHome() {
     <>
       <CoveredChrome user={user} here="home" />
       <LiveRefresh seconds={live ? 30 : 90} />
+      {primary && <CatchUp data={catchUp} pick={{ href: `/covered/l/${primary.code}`, open: toPick.length }} />}
       <main className="mx-auto w-full max-w-2xl px-4 pt-3 sm:px-6 sm:pt-8">
         {!primary || !view ? (
           <>
@@ -86,6 +96,16 @@ export default async function CoveredHome() {
                 spark={view.spark}
               />
             </div>
+
+            {revealed.length > 0 && (
+              <Section title={copy.reveal.homeTitle} count={revealed.length} more={{ href: `/covered/l/${primary.code}`, label: t.allGames }}>
+                <div className="space-y-3">
+                  {revealed.map((g) => (
+                    <RevealCard key={g.id} game={g} bets={view.boardBets.filter((b) => b.gameId === g.id)} />
+                  ))}
+                </div>
+              </Section>
+            )}
 
             <Section title={t.makePicks} count={toPick.length} more={{ href: `/covered/l/${primary.code}`, label: t.allGames }}>
               {toPick.length > 0 ? (

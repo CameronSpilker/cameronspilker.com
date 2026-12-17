@@ -77,6 +77,10 @@ create table if not exists covered.members (
   joined_at  timestamptz not null default now(),
   primary key (league_id, user_id)
 );
+-- When the member last opened this league's home or league page. The catch up
+-- shows what settled after it; null until their first visit after this landed.
+alter table covered.members add column if not exists seen_at timestamptz;
+
 create index if not exists members_user on covered.members (user_id);
 
 create table if not exists covered.games (

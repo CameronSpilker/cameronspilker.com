@@ -2,6 +2,7 @@ import { rankStandings } from "../rules.ts";
 import { profitSeries } from "../series.ts";
 import { form, streak } from "../visual.ts";
 import { leagueBadges, NO_BADGE } from "../badges.ts";
+import { catchUp } from "../recap.ts";
 import type { BetResult } from "../types.ts";
 import { findSlate, onBoard } from "../slates.ts";
 import { games as loadGames, members as loadMembers, ticketCounts, visibleBets, type League } from "./store.ts";
@@ -113,3 +114,40 @@ export function leagueBadgeMap(
     .sort((a, b) => (kickoffs.get(a.gameId) ?? 0) - (kickoffs.get(b.gameId) ?? 0) || a.placedAt.localeCompare(b.placedAt));
   return badgesFrom(rankStandings(people), settled);
 }
+
+/**
+ * What settled in a league since `since`, for the catch up sheet: your
+ * results with their games, how far you moved, and the league's best night
+ * and closest miss, with names and teams filled in. Null when there is
+ * nothing to say.
+ */
+export function leagueCatchUp(v: LeagueView, userId: string, since: string | null) {
+  const c = catchUp({ me: userId, since, people: v.people, bets: v.boardBets, games: v.games });
+  if (!c) return null;
+  const games = new Map(v.games.map((g) => [g.id, g]));
+  const who = (id: string) => {
+    const p = v.people.find((x) => x.userId === id);
+    return { userId: id, name: p?.displayName.split(" ")[0] ?? "?", avatarAt: p?.avatarAt ?? null, color: p?.favTeamColor ?? null, me: id === userId };
+  };
+  const mine = c.mine.flatMap(({ bet, net, points }) => {
+    const game = games.get(bet.gameId);
+    if (!game?.home || !game.away) return [];
+    return [{ id: bet.id, side: bet.side, line: bet.line, stake: bet.stake, status: bet.status, paid: bet.paid, net, points, game }];
+  });
+  const beatGame = c.beat ? games.get(c.beat.gameId) : undefined;
+  const beatBet = c.beat ? v.boardBets.find((b) => b.gameId === c.beat!.gameId && b.userId === c.beat!.userId && b.status === "lost") : undefined;
+  return {
+    since: c.since,
+    net: c.net,
+    rank: c.rank,
+    games: c.games,
+    mine,
+    best: c.best ? { ...who(c.best.userId), net: c.best.net } : null,
+    beat:
+      c.beat && beatGame && beatBet
+        ? { ...who(c.beat.userId), points: c.beat.points, team: (beatBet.side === "home" ? beatGame.home : beatGame.away)?.short ?? "" }
+        : null,
+  };
+}
+
+export type LeagueCatchUp = NonNullable<ReturnType<typeof leagueCatchUp>>;

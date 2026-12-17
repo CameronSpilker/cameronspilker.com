@@ -5,6 +5,13 @@
  * hold no strings of their own. Chips are play money; the copy says so once,
  * plainly, and otherwise just calls them chips.
  */
+/** 1st, 2nd, 3rd, 4th, 11th, 21st. */
+function ordinal(n: number): string {
+  const tens = n % 100;
+  const suffix = tens >= 11 && tens <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${n}${suffix}`;
+}
+
 export const covered = {
   name: "Covered",
   /** The browser tab and link previews. */
@@ -195,6 +202,35 @@ export const covered = {
     off: "Off: run out of chips and you are done for the season.",
   },
 
+  /** A game's picks once it kicks off: who is on each side, and with how much. */
+  reveal: {
+    title: "League picks",
+    you: "You",
+    alone: (name: string, team: string, me: boolean) => `${me ? "You're" : `${name}'s`} alone on ${team}`,
+    showAll: (n: number) => `Show all ${n}`,
+    showFewer: "Show fewer",
+    homeTitle: "Picks are in",
+  },
+
+
+  /** The sheet that opens on a return visit with what settled while you were away. */
+  catchUp: {
+    title: "While you were away",
+    since: "Since",
+    you: "You",
+    /** For a screen reader: the arrow and the medal say this without words. */
+    rank: (was: number, now: number) =>
+      now < was ? `Up ${was - now}, now ${ordinal(now)}` : now > was ? `Down ${now - was}, now ${ordinal(now)}` : `Still ${ordinal(now)}`,
+    best: "Best night",
+    beat: "Bad beat",
+    /** How close a bad beat was: "by ½", "by 1". */
+    by: (points: number) => `by ${Math.abs(points) === 0.5 ? "½" : Math.abs(points)}`,
+    pick: (n: number) => `Make your picks · ${n} open`,
+    done: "Got it",
+    close: "Close",
+  },
+
+
   home: {
     greeting: (name: string) => `Hey, ${name}`,
     leagues: "Your leagues",
@@ -355,6 +391,9 @@ export const covered = {
 
   badges: {
     title: "Badges",
+    /** A place chip: "3rd place" to a screen reader, "RD" in small type beside the 3. */
+    place: (n: number) => `${ordinal(n)} place`,
+    placeSuffix: (n: number) => ordinal(n).slice(String(n).length).toUpperCase(),
     warm: "Warm",
     hot: "Hot",
     fire: "On fire",
