@@ -11,7 +11,7 @@ export const gamesIndex = {
   title: "Little games",
   lede: "Small games that run in your browser. No accounts, no ads.",
   all: "All games",
-  metaDescription: "Pixel Football, a retro LED football game, and Color Echo, a four color memory game.",
+  metaDescription: "Pixel Football, a retro LED football game, Color Echo, a four color memory game, and Stopwatch, a timing game.",
 } as const;
 
 export const pixelFootball = {
@@ -254,4 +254,67 @@ export const colorEcho = {
   },
 } as const;
 
-export const liveGames = [pixelFootball, colorEcho];
+export const stopwatch = {
+  slug: "stopwatch",
+  name: "Stopwatch",
+  label: "Timing game",
+  description: "Stop the clock on exactly 10.00 seconds. The digits go dark after 3, so the rest is in your head.",
+  lede: "Stop it on the number. The digits go dark after 3 seconds.",
+
+  target: { label: "Target", option: (s: number) => `${s}s` },
+  buttons: {
+    start: "Start",
+    stop: "Stop",
+    again: "Again",
+    sound: "Sound",
+    on: "On",
+    off: "Off",
+    soundIsOn: "Sound is on. Turn it off",
+    soundIsOff: "Sound is off. Turn it on",
+  },
+
+  /** The line under the readout. */
+  status: {
+    idle: (target: number) => `Aim for ${target}.00`,
+    running: "Counting",
+    dark: "Count it in your head",
+  },
+  /** The result, by grade. */
+  grades: {
+    perfect: "Dead on",
+    sharp: "Sharp",
+    close: "Close",
+    off: "Off",
+    lost: "Lost count",
+  },
+  off: (missH: number) => {
+    if (missH === 0) return "Exactly on it";
+    const s = (Math.abs(missH) / 100).toFixed(2);
+    return `${s}s ${missH < 0 ? "early" : "late"}`;
+  },
+  newBest: "New best",
+
+  announce: {
+    started: (target: number) => `Started. Stop at ${target} seconds.`,
+    stopped: (time: string, off: string) => `Stopped at ${time} seconds. ${off}.`,
+  },
+
+  best: {
+    title: "Your closest in this browser",
+    none: "None yet",
+  },
+
+  rules: {
+    title: "How to play",
+    items: [
+      "Press Start, then Stop as close to the target as you can.",
+      "The digits go dark after 3 seconds. Keep counting.",
+      "Dead on is exactly the target. Sharp is within 0.05, Close within 0.25, Off within a second.",
+      "Your closest stop for each target is kept in this browser.",
+    ],
+    keysTitle: "Keys",
+    keys: [{ k: "Space or Enter", v: "Start, stop, and go again" }],
+  },
+} as const;
+
+export const liveGames = [pixelFootball, colorEcho, stopwatch];

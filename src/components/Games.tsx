@@ -7,7 +7,7 @@ import { GameCard } from "./games/GameCard";
 export function Games() {
   return (
     <Section id="games" label={gamesIndex.label} title={gamesIndex.title} lede={gamesIndex.lede}>
-      <ul className="grid gap-5 md:grid-cols-2">
+      <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {liveGames.map((game) => (
           <li key={game.slug}>
             <GameCard game={game} />
