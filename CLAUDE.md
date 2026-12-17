@@ -341,9 +341,10 @@ still flat, hard-edged shapes rather than glows, live in `covered.css` under
 `.cv-b-*`, and stop when the phone asks for less motion.
 
 Place chips (`PlaceChip` in `Badges.tsx`) show where someone stands: gold,
-silver and bronze for the top three, cream after that, the place as a big
-number on a solid cream centre with a small ST, ND or RD under it, so none
-reads as a bet chip. They share the badges' build but hold still, and their
+silver and bronze for the top three, one greyed out chip for every place
+after that, so there are four in all. The place is a big number on a solid
+cream centre, with a small ST, ND or RD under it on the top three only, so
+none reads as a bet chip. They share the badges' build but hold still, and their
 gold is a duller metal than the crown's. The podium and the catch up use
 them; `small` drops the suffix for sizes under about 30 pixels.
 
