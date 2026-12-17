@@ -329,12 +329,12 @@ function Half({
   const hex = teamHex(team);
   return (
     <div className={`relative flex h-full flex-col ${home ? "text-right" : ""}`}>
-      {picked && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-[3px] ring-[var(--cv-gold)] ring-inset" />}
+      {picked && <span className="sr-only">{copy.game.yours}</span>}
       <div
         className={`flex h-[4.25rem] items-center justify-between gap-2 px-3.5 ${home ? "flex-row-reverse" : ""}`}
         style={{ backgroundColor: hex, color: inkOn(hex) }}
       >
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white">
+        <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white ${picked ? "ring-[3px] ring-[var(--cv-gold)]" : ""}`}>
           <TeamLogo team={team} size={34} />
         </span>
         {score !== null ? (

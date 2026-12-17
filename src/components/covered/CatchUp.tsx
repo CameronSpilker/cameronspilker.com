@@ -8,7 +8,7 @@ import type { LeagueCatchUp } from "@/lib/covered/server/view";
 import { Avatar } from "./Avatar";
 import { BetAmount } from "./BetStub";
 import { LocalTime } from "./LocalTime";
-import { StatusTag } from "./StatusTag";
+import { Medal } from "./Standings";
 import { TeamLogo } from "./TeamLogo";
 import { Trend } from "./Icons";
 
@@ -24,8 +24,9 @@ function wasClosed(key: string): boolean {
 
 /**
  * What settled while you were away, as a sheet from the bottom on your first
- * page back: your net and where it moved you, each of your results with the
- * final, and a line or two about the rest of the league.
+ * page back: your net, your place as a medal with an arrow for the spots you
+ * moved, each result with its final (your team's score first), and the
+ * league's best night and closest miss. Numbers and marks, few words.
  *
  * It keeps what it was first given. The page refreshes itself every minute or
  * so, and by then the visit is marked, so a refresh brings no catch up; the
@@ -65,7 +66,7 @@ export function CatchUp({ data, pick }: { data: LeagueCatchUp | null; pick?: { h
 
   if (!open || !shown) return null;
   const c = shown;
-  const dir = c.rank.now < c.rank.was ? "up" : c.rank.now > c.rank.was ? "down" : "even";
+  const moved = c.rank.was - c.rank.now;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={t.title}>
@@ -76,7 +77,7 @@ export function CatchUp({ data, pick }: { data: LeagueCatchUp | null; pick?: { h
             <div className="min-w-0">
               <h2 className="cv-wide text-xl leading-tight uppercase">{t.title}</h2>
               <p className="cv-label mt-1 leading-snug">
-                {t.since} <LocalTime iso={c.since} /> · {t.games(c.games)}
+                {t.since} <LocalTime iso={c.since} />
               </p>
             </div>
             <button onClick={close} className="cv-icon-btn shrink-0" aria-label={t.close}>
@@ -86,46 +87,40 @@ export function CatchUp({ data, pick }: { data: LeagueCatchUp | null; pick?: { h
             </button>
           </div>
 
-          {/* The headline: what you made, and where it put you. */}
-          <div className="mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-            {c.mine.length > 0 ? (
-              <div>
-                <p className="cv-label">{t.net}</p>
-                <p className={`cv-wide text-[2.5rem] leading-none ${c.net > 0 ? "cv-up" : c.net < 0 ? "cv-down" : ""}`}>
-                  {c.net === 0 ? "±0" : signedChips(c.net)}
-                </p>
-              </div>
-            ) : (
-              <p className="max-w-[15rem] text-sm text-[var(--cv-dim)]">{t.noBets}</p>
-            )}
-            <span className="cv-pill inline-flex items-center gap-1.5 bg-[var(--cv-gold)] text-[0.875rem] text-[var(--cv-ink)]">
-              <Trend dir={dir} size={13} />
-              {t.rank(c.rank.was, c.rank.now, c.rank.of)}
-            </span>
+          {/* What you made, and where it put you: a medal with your place, and the spots you moved beside it. */}
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <p className={`cv-wide text-[2.75rem] leading-none ${c.net > 0 ? "cv-up" : c.net < 0 ? "cv-down" : ""}`}>
+              {c.mine.length === 0 ? "" : c.net === 0 ? "±0" : signedChips(c.net)}
+            </p>
+            <div className="flex items-center gap-2" aria-label={t.rank(c.rank.was, c.rank.now)}>
+              {moved !== 0 && (
+                <span className={`cv-wide flex items-center gap-1 text-2xl leading-none ${moved > 0 ? "cv-up" : "cv-down"}`}>
+                  <Trend dir={moved > 0 ? "up" : "down"} size={18} />
+                  {Math.abs(moved)}
+                </span>
+              )}
+              <Medal place={c.rank.now} size={38} />
+            </div>
           </div>
 
           {c.mine.length > 0 && (
             <ul className="mt-4 divide-y divide-[var(--cv-line)] border-t border-[var(--cv-line)]">
               {c.mine.map((b) => {
                 const team = b.side === "home" ? b.game.home! : b.game.away!;
-                const how =
-                  b.points === null ? null : b.points > 0 ? t.covered(b.points) : b.points < 0 ? t.missed(b.points) : t.onNumber;
                 return (
                   <li key={b.id} className="flex items-center gap-3 py-3">
-                    <TeamLogo team={team} size={30} />
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white">
+                      <TeamLogo team={team} size={28} />
+                    </span>
                     <div className="min-w-0 flex-1">
                       <p className="cv-num text-sm leading-tight font-bold break-words">
-                        {team.short} {formatLine(b.line)}
+                        {team.abbr || team.short} {formatLine(b.line)}
                       </p>
-                      <p className="cv-num mt-0.5 text-xs leading-snug text-[var(--cv-dim)]">
-                        {b.game.away!.abbr} {b.game.awayScore} · {b.game.home!.abbr} {b.game.homeScore}
-                        {how && <span className="block">{how}</span>}
+                      <p className="cv-num mt-0.5 text-xs text-[var(--cv-dim)]">
+                        {b.side === "home" ? `${b.game.homeScore}–${b.game.awayScore}` : `${b.game.awayScore}–${b.game.homeScore}`}
                       </p>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      <StatusTag status={b.status}>{copy.bets[b.status]}</StatusTag>
-                      <BetAmount bet={b} />
-                    </div>
+                    <BetAmount bet={b} />
                   </li>
                 );
               })}
@@ -133,23 +128,24 @@ export function CatchUp({ data, pick }: { data: LeagueCatchUp | null; pick?: { h
           )}
 
           {(c.best || c.beat) && (
-            <section className="mt-4 rounded-xl bg-[var(--cv-panel-2)] p-3">
-              <h3 className="cv-label">{t.league}</h3>
-              <ul className="mt-2 space-y-2.5">
-                {c.best && (
-                  <li className="flex items-center gap-2.5 text-sm leading-snug">
-                    <Avatar userId={c.best.userId} avatarAt={c.best.avatarAt} name={c.best.name} color={c.best.color} size={26} />
-                    <span className="min-w-0">{t.best(c.best.name, signedChips(c.best.net), c.best.me)}</span>
-                  </li>
-                )}
-                {c.beat && (
-                  <li className="flex items-center gap-2.5 text-sm leading-snug">
-                    <Avatar userId={c.beat.userId} avatarAt={c.beat.avatarAt} name={c.beat.name} color={c.beat.color} size={26} />
-                    <span className="min-w-0">{t.beat(c.beat.name, c.beat.team, c.beat.points, c.beat.me)}</span>
-                  </li>
-                )}
-              </ul>
-            </section>
+            <ul className="mt-3 space-y-2 rounded-xl bg-[var(--cv-panel-2)] p-3">
+              {c.best && (
+                <li className="flex items-center gap-2.5 text-sm">
+                  <Avatar userId={c.best.userId} avatarAt={c.best.avatarAt} name={c.best.name} color={c.best.color} size={26} />
+                  <span className="min-w-0 flex-1 font-semibold break-words">{c.best.me ? t.you : c.best.name}</span>
+                  <span className="cv-label">{t.best}</span>
+                  <span className="cv-wide cv-up w-14 text-right">{signedChips(c.best.net)}</span>
+                </li>
+              )}
+              {c.beat && (
+                <li className="flex items-center gap-2.5 text-sm">
+                  <Avatar userId={c.beat.userId} avatarAt={c.beat.avatarAt} name={c.beat.name} color={c.beat.color} size={26} />
+                  <span className="min-w-0 flex-1 font-semibold break-words">{c.beat.me ? t.you : c.beat.name}</span>
+                  <span className="cv-label">{t.beat}</span>
+                  <span className="cv-wide cv-down w-14 text-right">{t.by(c.beat.points)}</span>
+                </li>
+              )}
+            </ul>
           )}
         </div>
 

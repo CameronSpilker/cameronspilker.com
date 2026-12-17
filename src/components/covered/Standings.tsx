@@ -33,6 +33,25 @@ const PODIUM = [
 ];
 
 /**
+ * A place as a medal: gold, silver and bronze for the top three, a plain cream
+ * disc after that, with the number on it.
+ */
+export function Medal({ place, size = 40 }: { place: number; size?: number }) {
+  const disc = place <= 3 ? PODIUM[place - 1].ring : "#efe5cb";
+  return (
+    <svg width={size} height={size * 1.25} viewBox="0 0 32 40" role="img" aria-label={`#${place}`} className="shrink-0">
+      <path d="M8 0h7l4 14h-7z" fill="#0f3a2c" />
+      <path d="M24 0h-7l-4 14h7z" fill="#1a5a43" />
+      <circle cx="16" cy="25" r="13" fill={disc} stroke="#1d1a14" strokeOpacity="0.25" strokeWidth="1.5" />
+      <circle cx="16" cy="25" r="9.5" fill="none" stroke="#1d1a14" strokeOpacity="0.18" strokeWidth="1" />
+      <text x="16" y="30" textAnchor="middle" fontSize={place > 9 ? 11 : 14} fontWeight="800" fill="#1d1a14" fontFamily="var(--font-archivo), system-ui">
+        {place}
+      </text>
+    </svg>
+  );
+}
+
+/**
  * The top three on blocks, gold, silver and bronze, straight on the felt.
  * Second stands on the left and third on the right, as podiums do.
  */
