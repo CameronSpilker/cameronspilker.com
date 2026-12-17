@@ -3,13 +3,11 @@
 import { useEffect, useState } from "react";
 import { covered as copy } from "@/content/covered";
 import { formatLine, sideLine } from "@/lib/covered/lines";
-import { pickSplit } from "@/lib/covered/visual";
 import type { BetStatus, Game, Side, Team } from "@/lib/covered/types";
 import { cancelBetAction } from "@/app/covered/actions";
 import { BetSlip } from "./BetSlip";
 import { LocalTime } from "./LocalTime";
 import { TeamLogo } from "./TeamLogo";
-import { Avatar } from "./Avatar";
 import { StatusTag } from "./StatusTag";
 import { lockStage } from "@/lib/covered/kickoff";
 import { BetTime, ClosesPill, LockFrame, LockStrip, Shut } from "./Closes";
@@ -19,9 +17,11 @@ import { ChipStack } from "./Chips";
 import { BetAmount, inkOn, teamHex } from "./BetStub";
 import { Matchup } from "./Matchup";
 import { Undo } from "./Icons";
+import { Reveal } from "./Reveal";
 
 export type BoardBet = {
   id: string;
+  userId: string;
   gameId: string;
   side: Side;
   line: number;
@@ -37,8 +37,8 @@ type BoardGame = Game & { lineManual: boolean };
 /**
  * Every game in the slate as a ticket, grouped by round. One Bet button under
  * each open ticket opens the slip, where you pick the team. Your own picks sit on the stub;
- * everyone else's show as a split bar once the game kicks off, and only as a
- * count before then.
+ * everyone else's show once the game kicks off (who, which side and how much),
+ * and only as a count before then.
  */
 export function Board({
   league,
@@ -214,7 +214,6 @@ function GameTicket({
     );
   }
 
-  const split = pickSplit(everyone);
   const showPicks = kicked ? everyone.length > 0 : tickets > 0;
 
   return (
@@ -257,7 +256,7 @@ function GameTicket({
           {showPicks && (
             <div className="px-4 pt-1 pb-3.5">
               {kicked ? (
-                <Picks game={game} bets={everyone} split={split} />
+                <Reveal game={game} bets={everyone} />
               ) : (
                 <p className="cv-label normal-case tracking-normal">{t.tickets(tickets)}</p>
               )}
@@ -348,44 +347,6 @@ function Half({
         {team.short}
         {team.rank && <span className="cv-num ml-1.5 align-middle text-xs font-normal normal-case text-[var(--cv-dim)]">#{team.rank}</span>}
       </p>
-    </div>
-  );
-}
-
-/** Who took which side, once it is no secret: a split bar and the faces under it. */
-function Picks({ game, bets, split }: { game: Game; bets: BoardBet[]; split: ReturnType<typeof pickSplit> }) {
-  const sides = (["away", "home"] as const).map((sd) => ({
-    sd,
-    n: split[sd],
-    hex: teamHex(game[sd]),
-    people: bets.filter((b) => b.side === sd),
-  }));
-  const total = split.away + split.home;
-  return (
-    <div>
-      <div className="flex items-baseline justify-between">
-        <span className="cv-label">{copy.game.theirs}</span>
-        <span className="cv-num text-xs text-[var(--cv-dim)]">
-          {split.away} · {split.home}
-        </span>
-      </div>
-      <div className="mt-1.5 flex h-3 gap-0.5 overflow-hidden rounded-full bg-[var(--cv-panel-2)]">
-        {sides.map(
-          (s) => s.n > 0 && <span key={s.sd} style={{ flexGrow: s.n / Math.max(1, total), backgroundColor: s.hex }} title={`${s.n}`} />,
-        )}
-      </div>
-      <div className="mt-2 flex justify-between">
-        {sides.map((s) => (
-          <span key={s.sd} className={`flex ${s.sd === "home" ? "flex-row-reverse" : ""}`}>
-            {s.people.slice(0, 6).map((b) => (
-              <span key={b.id} className={`rounded-full ring-2 ring-[var(--cv-cream)] ${s.sd === "home" ? "-ml-1.5" : "-mr-1.5"}`}>
-                <Avatar userId={b.who.userId} avatarAt={b.who.avatarAt} name={b.who.name} color={b.who.color} size={28} />
-              </span>
-            ))}
-            {s.people.length > 6 && <span className="cv-num self-center px-2 text-xs text-[var(--cv-dim)]">+{s.people.length - 6}</span>}
-          </span>
-        ))}
-      </div>
     </div>
   );
 }

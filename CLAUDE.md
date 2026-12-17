@@ -340,6 +340,27 @@ tongues flicker, a light band sweeps, the crown flips and sparkles. Those are
 still flat, hard-edged shapes rather than glows, live in `covered.css` under
 `.cv-b-*`, and stop when the phone asks for less motion.
 
+Once a game kicks off, its picks come out (`Reveal.tsx`): a bar split by chips
+in the two teams' colours, each side's players and chips, then one row per
+pick with the person, their side and line, and the stake (or, once settled,
+what it made). Your own row comes first; past six rows the rest sit behind
+Show all. Anyone alone against two or more gets a line saying so. The board
+shows it on each kicked off ticket, and the home screen has a Picks are in
+section with the games under way. The grouping is `reveal` in
+`src/lib/covered/recap.ts`, pure and tested in `recap.test.ts`.
+
+Coming back to the home or a league page after bets settled opens a catch up
+sheet (`CatchUp.tsx`): your net since your last visit, how far you moved in
+the standings, each of your results with the final and how far past or short
+of the line it landed, and around the league, the best night and any miss by
+a point or less. `catchUp` in `recap.ts` works it out from settled bets, so
+none of it is stored; the one thing stored is `covered.members.seen_at`, which
+`markSeen` in `server/store.ts` moves to now on each page load and which the
+catch up counts from. A refresh or a game ending while the page is open never
+pops it up, it waits while the tour plays, and the tab remembers one it closed
+so going back does not open it again. If `seen_at` is missing (the SQL not run
+yet), there is simply no catch up.
+
 A game before kickoff shows a gauge between its two teams (`Matchup.tsx`, on the
 board and the home cards): a half circle split in their colours at each side's
 chance to win, with the favourite's chance as the big number. The chance is an

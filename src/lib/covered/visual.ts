@@ -108,13 +108,3 @@ export function streak(results: Settled[]): { kind: "won" | "lost"; n: number } 
   }
   return kind ? { kind, n } : null;
 }
-
-/** Bets on each side of a game, for the league picks bar. */
-export function pickSplit(bets: { side: Side; stake: number }[]): { away: number; home: number; awayChips: number; homeChips: number } {
-  const out = { away: 0, home: 0, awayChips: 0, homeChips: 0 };
-  for (const b of bets) {
-    out[b.side]++;
-    out[b.side === "home" ? "homeChips" : "awayChips"] += b.stake;
-  }
-  return out;
-}

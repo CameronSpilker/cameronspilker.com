@@ -203,6 +203,25 @@ export async function joinLeague(inviteCode: string, userId: string): Promise<st
   return league.code;
 }
 
+/**
+ * Moves a member's last visit to now and returns the one before, which is
+ * what the catch up counts from. A failure (the column not added yet, say)
+ * returns null, which only means no catch up: it never stops a page loading.
+ */
+export async function markSeen(leagueId: string, userId: string): Promise<string | null> {
+  try {
+    const rows = await db()<{ was: Date | null }[]>`
+      with old as (select seen_at from covered.members where league_id = ${leagueId} and user_id = ${userId})
+      update covered.members set seen_at = now()
+      where league_id = ${leagueId} and user_id = ${userId}
+      returning (select seen_at from old) as was`;
+    return rows[0]?.was ? rows[0].was.toISOString() : null;
+  } catch (e) {
+    console.error("covered: could not mark a visit", e);
+    return null;
+  }
+}
+
 export type MyLeague = { code: string; name: string; slate: string; startingChips: number; balance: number; inPlay: number; profit: number; members: number };
 
 export async function myLeagues(userId: string): Promise<MyLeague[]> {

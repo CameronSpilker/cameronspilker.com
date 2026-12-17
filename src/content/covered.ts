@@ -5,6 +5,19 @@
  * hold no strings of their own. Chips are play money; the copy says so once,
  * plainly, and otherwise just calls them chips.
  */
+/** 1st, 2nd, 3rd, 4th, 11th, 21st. */
+function ordinal(n: number): string {
+  const tens = n % 100;
+  const suffix = tens >= 11 && tens <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${n}${suffix}`;
+}
+
+/** How far past or short of a line, in words: "half a point", "a point", "3.5 points". */
+function pointsWords(points: number): string {
+  const p = Math.abs(points);
+  return p === 0.5 ? "half a point" : p === 1 ? "a point" : `${p} points`;
+}
+
 export const covered = {
   name: "Covered",
   /** The browser tab and link previews. */
@@ -193,6 +206,40 @@ export const covered = {
     label: "Allow a rebuy",
     on: "Anyone who runs out of chips, with nothing still riding, can buy back in once for the starting amount. Standings rank by profit, so a rebuy lifts no one.",
     off: "Off: run out of chips and you are done for the season.",
+  },
+
+  /** A game's picks once it kicks off: who is on each side, and with how much. */
+  reveal: {
+    title: "League picks",
+    summary: (people: number, chips: string) => `${people === 1 ? "1 player" : `${people} players`} · ${chips} chips`,
+    side: (people: number) => (people === 1 ? "1 player" : `${people} players`),
+    you: "You",
+    alone: (name: string, team: string, me: boolean) => (me ? `You are the only one on ${team}.` : `${name} is the only one on ${team}.`),
+    showAll: (n: number) => `Show all ${n} picks`,
+    showFewer: "Show fewer",
+    homeTitle: "Picks are in",
+    homeNote: "Picks show here once a game kicks off.",
+  },
+
+  /** The sheet that opens on a return visit with what settled while you were away. */
+  catchUp: {
+    title: "While you were away",
+    since: "Since",
+    net: "Your net",
+    noBets: "None of your bets settled, but the league moved.",
+    rank: (was: number, now: number, of: number) =>
+      now < was ? `Up ${was - now} to ${ordinal(now)} of ${of}` : now > was ? `Down ${now - was} to ${ordinal(now)} of ${of}` : `Still ${ordinal(now)} of ${of}`,
+    covered: (points: number) => `Covered by ${pointsWords(points)}`,
+    missed: (points: number) => `Missed by ${pointsWords(points)}`,
+    onNumber: "Landed on the number",
+    league: "Around the league",
+    games: (n: number) => (n === 1 ? "1 game settled" : `${n} games settled`),
+    best: (name: string, net: string, me: boolean) => (me ? `You had the best night, ${net}.` : `${name} had the best night, ${net}.`),
+    beat: (name: string, team: string, points: number, me: boolean) =>
+      `Bad beat: ${me ? "you" : name} missed on ${team} by ${pointsWords(points)}.`,
+    pick: (n: number) => `Make your picks · ${n} open`,
+    done: "Got it",
+    close: "Close",
   },
 
   home: {
