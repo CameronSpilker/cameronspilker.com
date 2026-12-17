@@ -231,14 +231,15 @@ league and the bet are made up and labelled Example; their data lives in
 `landing` in `src/content/covered.ts`. Only the next game on the board, when
 there is one, is real.
 
-A pasted Covered link shows Covered, not the portfolio: the layout sets its
-own Open Graph title and description, and `opengraph-image.tsx` draws a 1200
-by 630 card (`ShareCard.tsx`: chip mark, wordmark, a line, a winning ticket
-with chips). An invite link's preview names its league ("Join Sunday Crew on
-Covered") with its own card; the name is no secret from whoever holds the
-link, since the page it opens shows it too. Copy is in `share` in
-`src/content/covered.ts`. The card's fonts come from Google Fonts at render
-time and fall back to the default if that fails.
+A pasted Covered link shows Covered, not the portfolio, in iMessage, Android
+Messages, WhatsApp, Slack and email alike: the layout sets Open Graph and
+Twitter tags (absolute URLs from `metadataBase`), and `opengraph-image.tsx`
+and `twitter-image.tsx` draw the same 1200 by 630 PNG, about 90 KB, well
+under WhatsApp's limit (`ShareCard.tsx`: chip mark, wordmark, one line, a
+winning ticket with Oregon and Ohio State logos read from
+`public/covered/logos`, and chips). Every Covered link, invites included,
+gets this one card: it says what Covered is, never whose league it is.
+Cameron asked for that. Copy is in `share` in `src/content/covered.ts`.
 
 It is built for a phone first. Every signed in page has the same bar along
 the bottom (`AppNav.tsx`, drawn by `CoveredChrome`), at every width, with the

@@ -21,12 +21,10 @@ export const covered = {
   /** The card a messaging app shows when someone pastes a Covered link. */
   share: {
     alt: "Covered: bet the spread against your friends",
+    title: "Covered · Bet the spread with friends",
+    description: "Pick a side, stack your chips, and see who covers. Play chips only, invite only.",
     headline: "Bet the spread against your friends.",
     label: "Play chips · Invite only",
-    invited: "You're invited",
-    inviteTitle: (league: string) => `Join ${league} on Covered`,
-    inviteDescription: (slate: string, players: number) =>
-      `${slate} · ${players === 1 ? "1 player" : `${players} players`} so far. Bet the spread with play chips.`,
     ticket: { pick: "Your pick", won: "Won", away: "ORE", home: "OSU", line: "−6.5", paid: "+250" },
   },
 

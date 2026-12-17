@@ -1,11 +1,13 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { covered as copy } from "@/content/covered";
 
 /**
  * The picture a messaging app shows for a Covered link, 1200 by 630: the
  * chip mark and the wordmark on the felt, a line under them, and a winning
- * ticket stub with chips on its corner. An invite link swaps the line for the
- * league's name.
+ * ticket stub with real team logos and chips on its corner. Every Covered link
+ * gets this one card: it says what Covered is, never whose league it is.
  *
  * Drawn with next/og, which takes flat SVG and flexbox and nothing else, so
  * this repeats the chip and ticket shapes rather than importing the page's
@@ -43,6 +45,16 @@ function fonts(): Promise<Font[]> {
   return fontCache;
 }
 
+/** A team logo from this site's own copies, as a data URI. Missing or unreadable, the ticket shows the abbreviation alone. */
+async function logo(file: string): Promise<string | null> {
+  try {
+    const bytes = await readFile(join(process.cwd(), "public", "covered", "logos", file));
+    return `data:image/png;base64,${bytes.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
 function Mark({ size }: { size: number }) {
   return (
     <svg width={size} height={size * 1.06} viewBox="0 0 32 34">
@@ -71,17 +83,26 @@ function TopChip({ size, face, edge, insert = "#f4ead2" }: { size: number; face:
   );
 }
 
-function Ticket() {
+function Ticket({ logos }: { logos: { away: string | null; home: string | null } }) {
   const t = copy.share.ticket;
   return (
     <div style={{ display: "flex", flexDirection: "column", width: 380, background: CREAM, borderRadius: 22, overflow: "hidden", transform: "rotate(-4deg)", boxShadow: "0 14px 0 #0a2a20" }}>
       <div style={{ display: "flex", height: 132 }}>
-        <div style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", background: "#154733", color: "#ffffff", fontFamily: "Archivo", fontSize: 54 }}>
-          {t.away}
-        </div>
-        <div style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", background: "#ba0c2f", color: "#ffffff", fontFamily: "Archivo", fontSize: 54 }}>
-          {t.home}
-        </div>
+        {[
+          { abbr: t.away, color: "#154733", src: logos.away },
+          { abbr: t.home, color: "#ba0c2f", src: logos.home },
+        ].map((team) => (
+          <div key={team.abbr} style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", background: team.color }}>
+            {team.src ? (
+              <div style={{ display: "flex", width: 98, height: 98, borderRadius: 999, background: "#ffffff", alignItems: "center", justifyContent: "center" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={team.src} width={72} height={72} alt="" />
+              </div>
+            ) : (
+              <div style={{ display: "flex", color: "#ffffff", fontFamily: "Archivo", fontSize: 54 }}>{team.abbr}</div>
+            )}
+          </div>
+        ))}
       </div>
       <div style={{ display: "flex", flexDirection: "column", padding: "26px 30px 30px" }}>
         <div style={{ display: "flex", fontFamily: "Plex", fontSize: 22, color: "#6b6250", letterSpacing: 2 }}>{t.pick.toUpperCase()}</div>
@@ -100,9 +121,10 @@ function Ticket() {
   );
 }
 
-/** The whole card. `line` is the big sentence under the wordmark; `kicker` sits above it in mono. */
-export async function shareCard({ line, kicker }: { line: string; kicker?: string }) {
+/** The whole card. */
+export async function shareCard() {
   const t = copy.share;
+  const [away, home] = await Promise.all([logo("2483.png"), logo("194.png")]);
   return new ImageResponse(
     (
       <div style={{ display: "flex", width: "100%", height: "100%", background: FELT, padding: "0 70px", alignItems: "center", justifyContent: "space-between" }}>
@@ -111,12 +133,11 @@ export async function shareCard({ line, kicker }: { line: string; kicker?: strin
             <Mark size={84} />
             <div style={{ display: "flex", marginLeft: 22, fontFamily: "Archivo", fontSize: 88, color: CREAM, letterSpacing: -2 }}>COVERED</div>
           </div>
-          {kicker && <div style={{ display: "flex", marginTop: 44, fontFamily: "Plex", fontSize: 26, color: GOLD, letterSpacing: 2 }}>{kicker.toUpperCase()}</div>}
-          <div style={{ display: "flex", marginTop: kicker ? 10 : 44, fontFamily: "Archivo", fontSize: line.length > 34 ? 50 : 60, lineHeight: 1.08, color: CREAM }}>{line}</div>
+          <div style={{ display: "flex", marginTop: 40, fontFamily: "Archivo", fontSize: 50, lineHeight: 1.1, color: CREAM }}>{t.headline}</div>
           <div style={{ display: "flex", marginTop: 26, fontFamily: "Plex", fontSize: 26, color: DIM, letterSpacing: 1 }}>{t.label}</div>
         </div>
         <div style={{ display: "flex", position: "relative", width: 440, height: 470, alignItems: "center", justifyContent: "center" }}>
-          <Ticket />
+          <Ticket logos={{ away, home }} />
           <div style={{ display: "flex", position: "absolute", left: -34, bottom: -10 }}>
             <TopChip size={96} face="#6d3bb0" edge="#45227a" />
           </div>
