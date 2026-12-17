@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { covered as copy } from "@/content/covered";
 import { chips } from "@/lib/covered/lines";
@@ -10,6 +11,23 @@ import { ChipMark } from "@/components/covered/ChipMark";
 import { joinLeagueAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
+
+/** An invite link's preview names the league, so the person it was sent to knows what it is. */
+export async function generateMetadata({ params }: { params: Promise<{ invite: string }> }): Promise<Metadata> {
+  const { invite } = await params;
+  const league =
+    setupGaps().length === 0 && /^[a-z0-9]{1,24}$/.test(invite) ? await leagueByInvite(invite).catch(() => null) : null;
+  if (!league) return {};
+  const title = copy.share.inviteTitle(league.name);
+  const description = copy.share.inviteDescription(findSlate(league.slate)?.label ?? "", league.members);
+  return {
+    title,
+    description,
+    openGraph: { title, description, siteName: copy.metaTitle, url: `/covered/join/${invite}`, type: "website" },
+    twitter: { card: "summary_large_image", title, description },
+    robots: { index: false },
+  };
+}
 
 /** Where an invite link lands. Signing in from here is what lets someone new in. */
 export default async function JoinPage({ params }: { params: Promise<{ invite: string }> }) {
