@@ -22,9 +22,10 @@ export const covered = {
   share: {
     alt: "Covered: bet the spread against your friends",
     title: "Covered · Bet the spread with friends",
-    description: "Pick a side, stack your chips, and see who covers. Play chips only, invite only.",
+    description: "Pick a side, stack your chips, see who covers. Leagues with friends, streak badges, and NFL, college football and college hoops.",
     headline: "Bet the spread against your friends.",
-    label: "Play chips · Invite only",
+    /** The greatest hits, one short line each, with a chip for a bullet. */
+    highlights: ["Leagues with your friends", "Badges for hot streaks", "NFL, college football and hoops"],
     ticket: { pick: "Your pick", won: "Won", away: "ORE", home: "OSU", line: "−6.5", paid: "+250" },
   },
 

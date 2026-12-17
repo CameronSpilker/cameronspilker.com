@@ -5,7 +5,8 @@ import { covered as copy } from "@/content/covered";
 
 /**
  * The picture a messaging app shows for a Covered link, 1200 by 630: the
- * chip mark and the wordmark on the felt, a line under them, and a winning
+ * chip mark and the wordmark (ED in gold) on the felt, a line and three
+ * highlights under them, and a winning
  * ticket stub with real team logos and chips on its corner. Every Covered link
  * gets this one card: it says what Covered is, never whose league it is.
  *
@@ -20,6 +21,8 @@ const CREAM = "#f7f0dd";
 const DIM = "#a9c3b6";
 const INK = "#1d1a14";
 const GOLD = "#dfa62f";
+/** The wordmark's ED, the same gold as on the site. */
+const WORD_GOLD = "#e8b84a";
 const WIN = "#1f9d55";
 
 type Font = { name: string; data: ArrayBuffer; weight: 600 | 900; style: "normal" };
@@ -83,6 +86,13 @@ function TopChip({ size, face, edge, insert = "#f4ead2" }: { size: number; face:
   );
 }
 
+/** Chip colours for the highlight bullets: 25 blue, 50 red, 250 purple, as on the table. */
+const BULLETS = [
+  { face: "#1f5fbf", edge: "#113c80" },
+  { face: "#c8243a", edge: "#841324" },
+  { face: "#6d3bb0", edge: "#45227a" },
+];
+
 function Ticket({ logos }: { logos: { away: string | null; home: string | null } }) {
   const t = copy.share.ticket;
   return (
@@ -131,18 +141,27 @@ export async function shareCard() {
         <div style={{ display: "flex", flexDirection: "column", width: 600 }}>
           <div style={{ display: "flex", alignItems: "center" }}>
             <Mark size={84} />
-            <div style={{ display: "flex", marginLeft: 22, fontFamily: "Archivo", fontSize: 88, color: CREAM, letterSpacing: -2 }}>COVERED</div>
+            <div style={{ display: "flex", marginLeft: 22, fontFamily: "Archivo", fontSize: 88, color: CREAM, letterSpacing: -2 }}>
+              COVER<span style={{ color: WORD_GOLD }}>ED</span>
+            </div>
           </div>
-          <div style={{ display: "flex", marginTop: 40, fontFamily: "Archivo", fontSize: 50, lineHeight: 1.1, color: CREAM }}>{t.headline}</div>
-          <div style={{ display: "flex", marginTop: 26, fontFamily: "Plex", fontSize: 26, color: DIM, letterSpacing: 1 }}>{t.label}</div>
+          <div style={{ display: "flex", marginTop: 30, fontFamily: "Archivo", fontSize: 50, lineHeight: 1.1, color: CREAM }}>{t.headline}</div>
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 28 }}>
+            {t.highlights.map((line, i) => (
+              <div key={line} style={{ display: "flex", alignItems: "center", marginTop: i === 0 ? 0 : 14 }}>
+                <TopChip size={34} face={BULLETS[i].face} edge={BULLETS[i].edge} />
+                <div style={{ display: "flex", marginLeft: 16, fontFamily: "Plex", fontSize: 28, color: CREAM }}>{line}</div>
+              </div>
+            ))}
+          </div>
         </div>
         <div style={{ display: "flex", position: "relative", width: 440, height: 470, alignItems: "center", justifyContent: "center" }}>
           <Ticket logos={{ away, home }} />
-          <div style={{ display: "flex", position: "absolute", left: -34, bottom: -10 }}>
-            <TopChip size={96} face="#6d3bb0" edge="#45227a" />
+          <div style={{ display: "flex", position: "absolute", right: -40, bottom: -44 }}>
+            <TopChip size={92} face="#6d3bb0" edge="#45227a" />
           </div>
-          <div style={{ display: "flex", position: "absolute", left: 40, bottom: -30 }}>
-            <TopChip size={74} face="#c8243a" edge="#841324" />
+          <div style={{ display: "flex", position: "absolute", right: 38, bottom: -62 }}>
+            <TopChip size={72} face="#c8243a" edge="#841324" />
           </div>
         </div>
       </div>
