@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   title: copy.metaTitle,
   description: copy.metaDescription,
   robots: { index: true, follow: false },
+  // A pasted link shows Covered, not the rest of the site. The picture is opengraph-image.tsx beside this file.
+  openGraph: { title: copy.share.title, description: copy.share.description, siteName: copy.metaTitle, url: "/covered", type: "website" },
+  twitter: { card: "summary_large_image", title: copy.share.title, description: copy.share.description },
   // Added to a phone's home screen, it opens full screen as "Covered".
   appleWebApp: { capable: true, title: "Covered", statusBarStyle: "black-translucent" },
 };
