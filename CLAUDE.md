@@ -154,6 +154,12 @@ the only cue. Its notes go through the same beeper as Pixel Football, via
 `beeper.notes`, and its bests per round count live in `localStorage`. Its notes (C, D, E, G) are
 its own: keep them that way rather than copying any real handheld's tones.
 
+Stopwatch is the timing game: stop the clock on 5, 10 or 30 seconds, with the
+digits dark after 3. Its rules are `src/lib/games/stopwatch.ts`, pure and
+tested in `stopwatch.test.ts`, in whole hundredths. The page owns the animation
+frame and reacts on pointer down, since a tap's lift costs a tenth of a second.
+The closest stop per target lives in `localStorage`.
+
 ## Covered
 
 `/covered` is a spread betting game for friends, with play chips. It is not a

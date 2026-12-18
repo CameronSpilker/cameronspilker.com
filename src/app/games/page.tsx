@@ -20,7 +20,7 @@ export default function GamesPage() {
         </h1>
         <p className="mt-5 max-w-2xl text-base leading-relaxed sm:text-lg">{gamesIndex.lede}</p>
 
-        <ul className="mt-12 grid gap-4 sm:grid-cols-2">
+        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {liveGames.map((game) => (
             <li key={game.slug}>
               <GameCard game={game} />
