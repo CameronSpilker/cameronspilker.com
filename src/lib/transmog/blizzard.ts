@@ -1,0 +1,169 @@
+/**
+ * Readers for Blizzard's Game Data and Profile API responses.
+ *
+ * Pure: each takes parsed JSON and returns the small shape the page uses, or
+ * leaves a field out when the response does not have it. The API is documented
+ * but its responses vary by item and expansion, so nothing here assumes a field
+ * is present.
+ */
+
+import { slotByBlizzard, type Gender, type SlotKey } from "./data.ts";
+
+type Json = Record<string, unknown>;
+
+const obj = (v: unknown): Json => (v && typeof v === "object" && !Array.isArray(v) ? (v as Json) : {});
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
+
+/** Search results name things as `{ en_US: "..." }`; single reads give a string. */
+function text(v: unknown): string | undefined {
+  if (typeof v === "string") return v || undefined;
+  return str(obj(v).en_US);
+}
+
+export type WornPiece = { slot: SlotKey; id: number; name: string };
+
+export type CharacterView = {
+  name: string;
+  realm: string;
+  level: number;
+  classId: number;
+  className: string;
+  raceId: number;
+  raceName: string;
+  gender: Gender;
+  /** What each visible slot looks like now: the transmog if there is one. */
+  wearing: WornPiece[];
+};
+
+export function readCharacter(profile: unknown, equipment: unknown): CharacterView | null {
+  const p = obj(profile);
+  const name = str(p.name);
+  const classId = num(obj(p.character_class).id);
+  const raceId = num(obj(p.race).id);
+  if (!name || !classId || !raceId) return null;
+
+  const wearing: WornPiece[] = [];
+  for (const raw of arr(obj(equipment).equipped_items)) {
+    const e = obj(raw);
+    const slot = slotByBlizzard(str(obj(e.slot).type) ?? "");
+    if (!slot) continue;
+    const mog = obj(obj(e.transmog).item);
+    const id = num(mog.id) ?? num(obj(e.item).id);
+    const itemName = text(mog.name) ?? text(e.name);
+    if (id) wearing.push({ slot: slot.key, id, name: itemName ?? `Item ${id}` });
+  }
+
+  return {
+    name,
+    realm: text(obj(p.realm).name) ?? "",
+    level: num(p.level) ?? 1,
+    classId,
+    className: text(obj(p.character_class).name) ?? "",
+    raceId,
+    raceName: text(obj(p.race).name) ?? "",
+    gender: str(obj(p.gender).type) === "FEMALE" ? "female" : "male",
+    wearing,
+  };
+}
+
+/** The full body render, else the inset, else nothing. */
+export function readRender(media: unknown): string | undefined {
+  const assets = arr(obj(media).assets).map(obj);
+  const pick = (key: string) => str(assets.find((a) => a.key === key)?.value);
+  return pick("main-raw") ?? pick("main") ?? pick("inset");
+}
+
+export function readIcon(media: unknown): string | undefined {
+  const icon = arr(obj(media).assets)
+    .map(obj)
+    .find((a) => a.key === "icon");
+  const url = str(icon?.value);
+  return url?.startsWith("https://render.worldofwarcraft.com/") ? url : undefined;
+}
+
+export type Quality = "POOR" | "COMMON" | "UNCOMMON" | "RARE" | "EPIC" | "LEGENDARY" | "ARTIFACT" | "HEIRLOOM";
+
+export type FoundItem = {
+  id: number;
+  name: string;
+  requiredLevel: number;
+  kind: string;
+  quality?: string;
+};
+
+export type SearchPage = { items: FoundItem[]; pageCount: number };
+
+export function readSearch(body: unknown): SearchPage {
+  const b = obj(body);
+  const items: FoundItem[] = [];
+  for (const r of arr(b.results)) {
+    const d = obj(obj(r).data);
+    const id = num(d.id);
+    const name = text(d.name);
+    if (!id || !name) continue;
+    // A grey item is a vendor trash look; it clutters every slot.
+    const quality = str(obj(d.quality).type);
+    if (quality === "POOR") continue;
+    items.push({
+      id,
+      name,
+      requiredLevel: num(d.required_level) ?? 0,
+      kind: text(obj(d.item_subclass).name) ?? text(obj(d.inventory_type).name) ?? "",
+      quality,
+    });
+  }
+  return { items, pageCount: num(b.pageCount) ?? 1 };
+}
+
+export type Source =
+  | { kind: "drop"; boss: string; instance: string; more: number }
+  | { kind: "auction" }
+  | { kind: "unknown" };
+
+export type ItemDetail = {
+  id: number;
+  name: string;
+  quality?: string;
+  requiredLevel: number;
+  binding?: string;
+  source: Source;
+};
+
+/** Encounters from `/data/wow/search/journal-encounter` whose loot has the item. */
+export function readDrops(body: unknown): { boss: string; instance: string }[] {
+  const out: { boss: string; instance: string }[] = [];
+  for (const r of arr(obj(body).results)) {
+    const d = obj(obj(r).data);
+    const boss = text(d.name);
+    const instance = text(obj(d.instance).name);
+    if (boss && instance) out.push({ boss, instance });
+  }
+  return out;
+}
+
+/**
+ * Where to go for an item. A boss that drops it beats everything; failing that,
+ * an item that binds when equipped can be traded, so the auction house is the
+ * place to look. Anything else (quests, vendors, world drops, the shop) the API
+ * does not say, so the page sends the person to Wowhead's sources tab.
+ */
+export function readItem(item: unknown, drops: { boss: string; instance: string }[]): ItemDetail | null {
+  const i = obj(item);
+  const id = num(i.id);
+  const name = text(i.name);
+  if (!id || !name) return null;
+  const binding = str(obj(obj(i.preview_item).binding).type);
+  let source: Source = { kind: "unknown" };
+  if (drops.length) source = { kind: "drop", boss: drops[0].boss, instance: drops[0].instance, more: drops.length - 1 };
+  else if (binding === "ON_EQUIP") source = { kind: "auction" };
+  return {
+    id,
+    name,
+    quality: str(obj(i.quality).type),
+    requiredLevel: num(i.required_level) ?? 0,
+    binding,
+    source,
+  };
+}

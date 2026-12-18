@@ -42,6 +42,7 @@ src/
 │   ├── debt/       # Month by month payoff simulation, in whole cents
 │   ├── covered/    # Covered: spread rules, ESPN reader, standings (pure, tested); server/ holds DB, sign in, sync
 │   ├── games/      # Pixel Football and Color Echo rules (pure, tested) and the Web Audio beeper
+│   ├── transmog/   # Transmog planner: classes, search rules, Wowhead links, outfits (pure, tested); server/ holds the Blizzard key
 │   └── gifts/      # Gift list: ids, prices, page reader, input checks; server/ holds the DB
 └── content/
     ├── site.ts        # name, tagline, contact links, Full Data Stack Lab URLs
@@ -51,6 +52,7 @@ src/
     ├── lab.ts         # the Lab section: stats, the nightly countdown, links out
     ├── tools.ts       # copy for everything under /tools
     ├── games.ts       # copy for everything under /games
+    ├── transmog.ts    # copy for /transmog
     └── covered.ts     # copy for everything under /covered
 ```
 
@@ -436,6 +438,38 @@ priced, which is most of a basketball night. The slates now are the 2026
 College Football Playoff, the NFL 2026 regular season and playoffs, men's
 college basketball 2026-27 (conference tournaments included) and the 2027 NCAA
 Tournament. A league can be made for a slate until its last day.
+
+## Transmog
+
+`/transmog` is a World of Warcraft outfit planner: look up a character by
+region, realm and name (no sign in), or start from a class, race, body and
+level, then pick a look for each of the 13 visible slots. Only gear the class
+can wear at that level shows up (`queriesFor` in `src/lib/transmog/data.ts`).
+
+It is not a tool, because Blizzard's API cannot be called from a page: every
+call needs a token made with a client secret, and Battle.net offers no public
+client flow. So it has one server piece, `src/lib/transmog/server/api.ts`,
+behind four GET routes under `/transmog/api` (character, search, item,
+realms). Cameron agreed to that. It holds the key and stores nothing: game data
+is cached by Next's fetch cache, a character for five minutes. The routes only
+pass Blizzard values that passed the checks in `query.ts`, so they are never a
+general proxy. Keep it that way, and keep saved outfits in `localStorage` and
+shared outfits in the URL fragment (`shareFragment`), not in a database.
+
+The 3D view is Wowhead's, not ours: "See it in 3D" builds a dressing room link
+(`dressingRoomUrl` in `wowhead.ts`). Wowhead does not document that format; it
+follows the one the Narcissus add-on writes, so if Wowhead changes it the link
+breaks first. Rendering models on this site would mean proxying Wowhead's model
+files, which it asks people not to do at any scale.
+
+The punch list says where each piece comes from: a boss from the journal API
+first, else "check the auction house" when the item binds on equip, else a link
+to Wowhead's sources. Live auction prices would need a stored hourly snapshot,
+so they are not here.
+
+Setup: `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET` from a client made at
+develop.battle.net (no redirect URI needed). Without them the page says it is
+not switched on.
 
 ## Before pushing
 

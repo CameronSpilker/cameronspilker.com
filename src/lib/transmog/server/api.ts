@@ -1,0 +1,186 @@
+/**
+ * The planner's only server code: it holds the Blizzard API key and asks
+ * Blizzard on a visitor's behalf. It stores nothing. Game data (items, icons,
+ * realms) is cached by Next's fetch cache because it is the same for everyone;
+ * character lookups are cached for five minutes so a refresh does not cost a
+ * call.
+ *
+ * Blizzard does not let a page call its API without a secret, which is the
+ * whole reason this exists. See the Transmog section of CLAUDE.md.
+ */
+
+import { NextResponse } from "next/server";
+import { classById, queriesFor, type Region, type SlotKey } from "../data.ts";
+import { itemSearchParams } from "../query.ts";
+import {
+  readCharacter,
+  readDrops,
+  readIcon,
+  readItem,
+  readRender,
+  readSearch,
+  type CharacterView,
+  type FoundItem,
+  type ItemDetail,
+  type WornPiece,
+} from "../blizzard.ts";
+
+export class NotConfigured extends Error {}
+export class Upstream extends Error {
+  constructor(public status: number) {
+    super(`blizzard ${status}`);
+  }
+}
+
+export function transmogEnabled(): boolean {
+  return Boolean(process.env.BLIZZARD_CLIENT_ID && process.env.BLIZZARD_CLIENT_SECRET);
+}
+
+const DAY = 86_400;
+let token: { value: string; expires: number } | null = null;
+
+async function accessToken(): Promise<string> {
+  const id = process.env.BLIZZARD_CLIENT_ID;
+  const secret = process.env.BLIZZARD_CLIENT_SECRET;
+  if (!id || !secret) throw new NotConfigured();
+  if (token && token.expires > Date.now() + 60_000) return token.value;
+
+  const res = await fetch("https://oauth.battle.net/token", {
+    method: "POST",
+    headers: {
+      authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}`,
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body: "grant_type=client_credentials",
+    cache: "no-store",
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!res.ok) throw new Upstream(res.status);
+  const body = (await res.json()) as { access_token?: string; expires_in?: number };
+  if (!body.access_token) throw new Upstream(502);
+  token = { value: body.access_token, expires: Date.now() + (body.expires_in ?? 3600) * 1000 };
+  return token.value;
+}
+
+type Namespace = "static" | "dynamic" | "profile";
+
+/** One Blizzard call. Null for a 404, which for a character means not found. */
+async function get(region: Region, path: string, ns: Namespace, revalidate: number, params = new URLSearchParams()): Promise<unknown | null> {
+  params.set("namespace", `${ns}-${region}`);
+  params.set("locale", "en_US");
+  const url = `https://${region}.api.blizzard.com${path}?${params}`;
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch(url, {
+      headers: { authorization: `Bearer ${await accessToken()}` },
+      next: { revalidate },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (res.status === 404) return null;
+    if (res.status === 401 && attempt === 0) {
+      token = null;
+      continue;
+    }
+    if (!res.ok) throw new Upstream(res.status);
+    return res.json();
+  }
+  throw new Upstream(401);
+}
+
+async function icon(region: Region, id: number): Promise<string | undefined> {
+  try {
+    return readIcon(await get(region, `/data/wow/media/item/${id}`, "static", 30 * DAY));
+  } catch {
+    return undefined;
+  }
+}
+
+export type WithIcon<T> = T & { icon?: string };
+
+export type CharacterResult = Omit<CharacterView, "wearing"> & {
+  wearing: WithIcon<WornPiece>[];
+  render?: string;
+};
+
+export async function lookUpCharacter(region: Region, realm: string, name: string): Promise<CharacterResult | null> {
+  const base = `/profile/wow/character/${realm}/${encodeURIComponent(name)}`;
+  const [profile, equipment, media] = await Promise.all([
+    get(region, base, "profile", 300),
+    get(region, `${base}/equipment`, "profile", 300),
+    get(region, `${base}/character-media`, "profile", 300).catch(() => null),
+  ]);
+  if (!profile) return null;
+  const character = readCharacter(profile, equipment);
+  if (!character) return null;
+  const wearing = await Promise.all(character.wearing.map(async (w) => ({ ...w, icon: await icon(region, w.id) })));
+  return { ...character, wearing, render: readRender(media) };
+}
+
+export async function searchItems(
+  region: Region,
+  classId: number,
+  slot: SlotKey,
+  level: number,
+  text: string,
+  page: number,
+): Promise<{ items: WithIcon<FoundItem>[]; more: boolean }> {
+  const cls = classById(classId);
+  if (!cls) return { items: [], more: false };
+  const pages = await Promise.all(
+    queriesFor(slot, cls).map(async (q) =>
+      readSearch(await get(region, "/data/wow/search/item", "static", DAY, itemSearchParams(q, { level, text, page }))),
+    ),
+  );
+  const seen = new Set<number>();
+  const items = pages
+    .flatMap((p) => p.items)
+    .filter((i) => (seen.has(i.id) ? false : (seen.add(i.id), true)))
+    .sort((a, b) => b.id - a.id);
+  const withIcons = await Promise.all(items.map(async (i) => ({ ...i, icon: await icon(region, i.id) })));
+  return { items: withIcons, more: pages.some((p) => p.pageCount > page) };
+}
+
+export async function itemDetail(region: Region, id: number): Promise<WithIcon<ItemDetail> | null> {
+  const params = new URLSearchParams({ "items.item.id": String(id), _pageSize: "5" });
+  const [item, drops, art] = await Promise.all([
+    get(region, `/data/wow/item/${id}`, "static", DAY),
+    get(region, "/data/wow/search/journal-encounter", "static", DAY, params).catch(() => null),
+    icon(region, id),
+  ]);
+  const detail = readItem(item, readDrops(drops));
+  return detail ? { ...detail, icon: art } : null;
+}
+
+export async function realmList(region: Region): Promise<{ name: string; slug: string }[]> {
+  const body = (await get(region, "/data/wow/realm/index", "dynamic", DAY)) as { realms?: { name?: unknown; slug?: unknown }[] } | null;
+  return (body?.realms ?? [])
+    .map((r) => ({ name: typeof r.name === "string" ? r.name : "", slug: typeof r.slug === "string" ? r.slug : "" }))
+    .filter((r) => r.name && r.slug)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** JSON out, cached at the edge for `seconds` since none of it is private. */
+export function json(body: unknown, seconds: number, status = 200) {
+  return NextResponse.json(body, {
+    status,
+    headers: { "cache-control": seconds ? `public, s-maxage=${seconds}, stale-while-revalidate=${seconds}` : "no-store" },
+  });
+}
+
+export function fail(error: string, status = 400) {
+  return json({ error }, 0, status);
+}
+
+export async function handle(run: () => Promise<Response>): Promise<Response> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof NotConfigured) return fail("not_configured", 503);
+    if (error instanceof Upstream) {
+      console.error("transmog", error.message);
+      return fail(error.status === 429 ? "busy" : "upstream", 502);
+    }
+    console.error("transmog", error);
+    return fail("server_error", 500);
+  }
+}
