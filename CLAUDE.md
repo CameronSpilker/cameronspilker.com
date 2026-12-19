@@ -469,8 +469,14 @@ away; quality chips and the order stay in view. The count says how many looks
 the filters show out of all there are, with a button for the ones above the
 level cap, so a short list never reads as everything. A look is worn from its
 easiest item (`byEase`: plainest quality, then lowest level, then item level),
-and opening a look lists every item that has it, easiest first, each with its
-sources on Wowhead. Hidden and favourite looks live in `localStorage`, and so
+and opening a look lists every item that has it, easiest first, each with
+where it comes from (a boss, the auction house when it binds on equip, else
+Wowhead) and a Wowhead link. Those sources are the punch list's item lookup,
+asked for only when a look is opened, for its first eight items, and kept in
+the store, so scrolling the list never reaches Blizzard. On a phone the 3D
+view above the list shrinks to its top half once the list is scrolled (two
+thresholds, so it cannot flicker) and grows back at the top; the model keeps
+its size and the box crops it, so it never has to redraw. Hidden and favourite looks live in `localStorage`, and so
 does the last character looked up (`transmog.character.v1`: region and name
 only), so the form is filled in next time, with a Forget button. The Sets
 tab tries on Classic's armor sets whole (`sets.ts`, pure and tested, kept to

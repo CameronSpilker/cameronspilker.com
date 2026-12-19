@@ -54,5 +54,6 @@ export const api = {
     const pairs = await Promise.all(ids.map(async (id) => [id, await models.get(`${region}:${id}`)!] as const));
     return Object.fromEntries(pairs);
   },
-  item: (region: Region, id: number) => get<{ item: Detail }>("item", { region, id }).then((b) => b.item),
+  /** One item and where it comes from, asked for once per item per visit (the punch list and an opened look share it). */
+  item: (region: Region, id: number) => once(`i:${region}:${id}`, () => get<{ item: Detail }>("item", { region, id }).then((b) => b.item)),
 };

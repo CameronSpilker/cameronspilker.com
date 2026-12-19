@@ -1,19 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MAX_LEVEL, QUALITY_COLORS, SLOTS, kindsFor, type ClassInfo, type Region, type SlotKey } from "@/lib/transmog/data";
 import { DEFAULT_FILTERS, PREFS_KEY, QUALITIES, SOON, browse, readPrefs, toggle, type Filters, type LookGroup, type Prefs, type SortBy } from "@/lib/transmog/browse";
 import { setLevel, setSlots, setsFor, type ArmorSet } from "@/lib/transmog/sets";
 import type { Piece, Pieces } from "@/lib/transmog/outfits";
 import { transmog as copy } from "@/content/transmog";
 import { itemUrl } from "@/lib/transmog/wowhead";
-import { api, type Found, type SetWithIcons } from "./client";
+import { whereText } from "./where";
+import { api, type Detail, type Found, type SetWithIcons } from "./client";
 import { ItemIcon, qualityColor } from "./ItemIcon";
 import { SlotStrip } from "./Doll";
 
 const t = copy.browser;
 const label = (key: SlotKey) => SLOTS.find((s) => s.key === key)?.label ?? key;
 const PAGE = 60;
+/** Items in an opened look whose sources are asked for. A look rarely has more; past this, Wowhead has them. */
+const SOURCES = 8;
 
 const asPiece = (i: Found): Piece => ({ id: i.id, name: i.name, icon: i.icon });
 
@@ -98,6 +101,17 @@ export function Browser({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // On a phone the 3D view gives up most of its height once the list is
+  // scrolled, so there is room to browse, and comes back at the top. Two
+  // thresholds, so the list growing under the finger cannot flip it back.
+  const [compact, setCompact] = useState(false);
+  const list = useRef<HTMLDivElement>(null);
+  const onScroll = () => {
+    const y = list.current?.scrollTop ?? 0;
+    if (!compact && y > 48) setCompact(true);
+    else if (compact && y < 4) setCompact(false);
+  };
+
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
   const current = pieces[slot];
   const soon = Math.min(level + SOON, MAX_LEVEL);
@@ -122,8 +136,11 @@ export function Browser({
         </header>
 
         {preview ? (
-          <div className="relative mx-3 mt-2 h-[34dvh] min-h-48 shrink-0 overflow-hidden rounded-[4px] border border-[#2a2216] bg-[radial-gradient(ellipse_at_50%_35%,#2b2417_0%,#0d0b08_70%)]">
-            {preview}
+          <div
+            className={`relative mx-3 mt-2 shrink-0 overflow-hidden rounded-[4px] border border-[#2a2216] bg-[radial-gradient(ellipse_at_50%_35%,#2b2417_0%,#0d0b08_70%)] transition-[height] duration-200 motion-reduce:transition-none ${compact ? "h-[16dvh] min-h-28" : "h-[34dvh] min-h-48"}`}
+          >
+            {/* The model keeps its full size and the box crops it from the top, so a helm or shoulders stay in view. */}
+            <div className="absolute inset-x-0 top-0 h-[34dvh] min-h-48">{preview}</div>
           </div>
         ) : null}
 
@@ -233,7 +250,11 @@ export function Browser({
           </div>
         ) : null}
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div
+          ref={list}
+          onScroll={preview ? onScroll : undefined}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        >
           {view === "looks" ? (
             <Looks
               key={`${slot}:${chosenKinds.join(",")}`}
@@ -393,6 +414,7 @@ function Looks({
         {looks.slice(0, shown).map((g) => (
           <LookRow
             key={g.key}
+            region={region}
             look={g}
             wearing={wearing}
             fav={favs.has(g.key)}
@@ -429,6 +451,7 @@ function ItemLine({ item, small, tag }: { item: Found; small?: boolean; tag?: st
 }
 
 function LookRow({
+  region,
   look,
   wearing,
   fav,
@@ -439,6 +462,7 @@ function LookRow({
   onFav,
   onHide,
 }: {
+  region: Region;
   look: LookGroup;
   wearing: number | undefined;
   fav: boolean;
@@ -485,35 +509,69 @@ function LookRow({
           {open ? copy.browser.fewer : copy.browser.sameLook(others)}
         </button>
       ) : null}
-      {open ? (
-        <div className="ml-[3.1rem] border-l border-[#3a3022] pb-1.5">
-          <p className="px-2 pb-1 text-[11px] text-[var(--tm-dim)]">{t.easiestNote}</p>
-          <ul>
-            {items.map((i, n) => (
-              <li key={i.id} className="flex items-center gap-1 pr-1">
-                <button
-                  type="button"
-                  onClick={() => onWear(i)}
-                  aria-pressed={i.id === wearing}
-                  className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left"
-                >
-                  <ItemIcon src={i.icon} quality={i.quality} size={28} />
-                  <ItemLine item={i} small tag={n === 0 ? t.easiest : undefined} />
-                </button>
-                <a
-                  href={itemUrl(i.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="shrink-0 px-1.5 py-1 text-[11px] text-[var(--tm-gold-soft)] underline"
-                >
-                  {t.sources}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      {open ? <Ways region={region} items={items} wearing={wearing} onWear={onWear} /> : null}
     </li>
+  );
+}
+
+/**
+ * Every item that has one look, easiest first, each with where it comes
+ * from. Sources are asked for only once a look is opened, and each item's
+ * answer is kept on the server, so browsing never asks Blizzard for them.
+ */
+function Ways({ region, items, wearing, onWear }: { region: Region; items: Found[]; wearing: number | undefined; onWear: (item: Found) => void }) {
+  const [details, setDetails] = useState<Record<number, Detail | "error">>({});
+  const ids = items.slice(0, SOURCES).map((i) => i.id).join(",");
+
+  useEffect(() => {
+    let live = true;
+    for (const id of ids.split(",").map(Number)) {
+      api
+        .item(region, id)
+        .then((d) => live && setDetails((prev) => ({ ...prev, [id]: d })))
+        .catch(() => live && setDetails((prev) => ({ ...prev, [id]: "error" })));
+    }
+    return () => {
+      live = false;
+    };
+  }, [region, ids]);
+
+  const where = (id: number) => {
+    const d = details[id];
+    return d === "error" ? whereText({ kind: "unknown" }) : whereText(d?.source);
+  };
+
+  return (
+    <div className="ml-[3.1rem] border-l border-[#3a3022] pb-1.5">
+      <p className="px-2 pb-1 text-[11px] text-[var(--tm-dim)]">{t.easiestNote}</p>
+      <ul>
+        {items.map((i, n) => (
+          <li key={i.id} className="flex items-center gap-1 pr-1">
+            <button
+              type="button"
+              onClick={() => onWear(i)}
+              aria-pressed={i.id === wearing}
+              className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left"
+            >
+              <ItemIcon src={i.icon} quality={i.quality} size={28} />
+              <span className="min-w-0 flex-1">
+                <ItemLine item={i} small tag={n === 0 ? t.easiest : undefined} />
+                {n < SOURCES ? <span className="block text-[11px] text-[var(--tm-text)]">{where(i.id)}</span> : null}
+              </span>
+            </button>
+            <a
+              href={itemUrl(i.id)}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={t.sourcesLabel(i.name)}
+              className="shrink-0 px-1.5 py-1 text-[11px] text-[var(--tm-gold-soft)] underline"
+            >
+              {t.sources}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
