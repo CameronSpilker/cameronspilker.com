@@ -64,11 +64,23 @@ function Figure() {
   );
 }
 
+/** The middle without 3D: Blizzard's picture of a looked up character, else an outline. */
+export function Still({ render }: { render?: string }) {
+  const picture = renderSrc(render);
+  return picture ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={picture} alt="" className="absolute inset-0 h-full w-full scale-[1.2] object-contain object-[50%_40%]" />
+  ) : (
+    <div className="absolute inset-0 grid place-items-center">
+      <Figure />
+    </div>
+  );
+}
+
 /**
  * The character pane: armor down the left and right of the character, weapons
- * underneath, as in the game. The picture is Blizzard's render of how the
- * character looks in game today; the outfit being planned shows in 3D on
- * Wowhead, since the game's models cannot be drawn here.
+ * underneath, as in the game. The middle is the outfit in 3D (`Preview`),
+ * or Blizzard's picture of the character when there is no 3D to show.
  */
 export function Doll({
   pieces,
@@ -76,6 +88,7 @@ export function Doll({
   active,
   usable,
   render,
+  stage,
   onPick,
   children,
 }: {
@@ -84,8 +97,10 @@ export function Doll({
   active: SlotKey | null;
   usable: (slot: SlotKey) => boolean;
   render?: string;
+  /** What fills the middle: the 3D preview. Without it, the picture or an outline. */
+  stage?: React.ReactNode;
   onPick: (slot: SlotKey) => void;
-  /** Laid over the foot of the picture: the 3D button. */
+  /** Laid over the foot of the picture: the Wowhead button. */
   children?: React.ReactNode;
 }) {
   const size = "clamp(40px, 12.2vw, 54px)";
@@ -93,22 +108,14 @@ export function Doll({
     <SlotButton key={key} slot={key} pieces={pieces} quality={quality} active={active === key} usable={usable(key)} size={size} onPick={onPick} />
   );
   const picture = renderSrc(render);
-
   return (
     <div>
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2">
         <div className="flex flex-col gap-1.5">{PAPER_DOLL.left.map(slot)}</div>
         <figure className="relative overflow-hidden rounded-[4px] border border-[#2a2216] bg-[radial-gradient(ellipse_at_50%_35%,#2b2417_0%,#0d0b08_70%)] shadow-[inset_0_0_30px_#000]">
-          {picture ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={picture} alt="" className="absolute inset-0 h-full w-full scale-[1.2] object-contain object-[50%_40%]" />
-          ) : (
-            <div className="absolute inset-0 grid place-items-center">
-              <Figure />
-            </div>
-          )}
+          {stage ?? <Still render={render} />}
           <figcaption className="tm-serif absolute inset-x-0 top-1.5 text-center text-[10px] tracking-wider text-[var(--tm-dim)] uppercase [text-shadow:0_1px_2px_#000]">
-            {picture ? copy.doll.inGame : null}
+            {!stage && picture ? copy.doll.inGame : null}
           </figcaption>
           {children ? <div className="absolute inset-x-2 bottom-2">{children}</div> : null}
         </figure>

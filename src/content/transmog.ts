@@ -49,8 +49,8 @@ export const transmog = {
   doll: {
     inGame: "In game now",
     noPicture: "No picture for a character built from scratch",
-    threeD: "See it in 3D",
-    threeDNote: "Opens Wowhead's dressing room with every piece on. The face and hair are the default ones.",
+    threeD: "Open on Wowhead",
+    threeDNote: "Opens Wowhead's dressing room with every piece on, on your character's body.",
     tapSlot: "Tap a slot to change it.",
     empty: "Empty",
     noSlot: "This class has nothing for this slot",
@@ -67,6 +67,13 @@ export const transmog = {
     change: "Change character",
     reset: "Back to what they wear",
     level: "Level",
+  },
+
+  preview: {
+    loading: "Loading 3D",
+    hint: "Drag to turn",
+    failed: "The 3D model did not load. Open it on Wowhead instead.",
+    missing: (n: number) => `${n} ${n === 1 ? "piece has" : "pieces have"} no 3D model yet`,
   },
 
   browser: {

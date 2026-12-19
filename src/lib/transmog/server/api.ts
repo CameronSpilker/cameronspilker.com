@@ -17,7 +17,7 @@ import { classById, kindsFor, type Region, type SlotKey } from "../data.ts";
 import { catalogParams } from "../query.ts";
 import type { ArmorSet } from "../sets.ts";
 import { searchKey } from "../keep.ts";
-import { readDisplay } from "../model.ts";
+import { readDisplay, type ItemModel } from "../model.ts";
 import { readIcon as readStoredIcon, readMany, remember, writeIcon, writeMany } from "./store.ts";
 import {
   isIconUrl,
@@ -343,4 +343,40 @@ export async function displayFor(region: Region, appearance: number): Promise<nu
     return display ? { display } : null;
   });
   return found?.display ?? null;
+}
+
+/**
+ * What the 3D viewer needs for each item: its display id and inventory type.
+ * Items are looked up in searches of up to a hundred ids, then each new
+ * appearance once; the answer per item is kept with the items.
+ */
+export async function modelsFor(region: Region, ids: number[]): Promise<Record<number, ItemModel>> {
+  const unique = [...new Set(ids)];
+  const kept = await readMany<ItemModel>(region, "item", unique.map((id) => `model:${id}`));
+  const out: Record<number, ItemModel> = {};
+  for (const id of unique) {
+    const k = kept.get(`model:${id}`);
+    if (k?.current) out[id] = k.body;
+  }
+  const wanted = unique.filter((id) => !out[id]);
+  if (wanted.length) {
+    const pages = await Promise.all(
+      chunk(wanted, 100).map((part) =>
+        get(region, "/data/wow/search/item", "static", DAY, new URLSearchParams({ id: part.join("||"), _pageSize: String(part.length) }))
+          .then(readSearch)
+          .catch(() => ({ items: [] as FoundItem[], pageCount: 0 })),
+      ),
+    );
+    const byId = new Map(pages.flatMap((p) => p.items).map((i) => [i.id, i]));
+    const fresh: { key: string; body: ItemModel }[] = [];
+    await inTurn(wanted, 10, async (id) => {
+      const item = byId.get(id);
+      if (!item) return;
+      const display = item.appearance ? await displayFor(region, item.appearance).catch(() => null) : null;
+      out[id] = { display, type: item.type };
+      fresh.push({ key: `model:${id}`, body: out[id] });
+    });
+    writeMany(region, "item", fresh);
+  }
+  return out;
 }

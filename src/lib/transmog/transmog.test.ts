@@ -10,7 +10,7 @@ import { setSlots, setsFor, type ArmorSet } from "./sets.ts";
 import { ALPHABET, decode, dressingRoomUrl, encode } from "./wowhead.ts";
 import { listText, parseOutfits, readShareFragment, shareFragment, upsertOutfit, type Outfit } from "./outfits.ts";
 import { isCurrent, MAX_AGE, searchKey } from "./keep.ts";
-import { modelCache, modelPath, readDisplay } from "./model.ts";
+import { maleModel, modelCache, modelPath, readDisplay, viewerSlot } from "./model.ts";
 import { iconSrc, isIconUrl, isRenderUrl, readCharacter, readClasses, readItem, readItemSet, readMediaSearch, readRender, readSearch, renderSrc, type FoundItem } from "./blizzard.ts";
 
 test("Classic's nine classes, each with gear for every slot but maybe off hand and ranged", () => {
@@ -346,4 +346,17 @@ test("an appearance's display id", () => {
   assert.equal(readDisplay({ id: 1 }), null);
   assert.equal(readDisplay(null), null);
   assert.equal(readDisplay({ item_display_info_id: "7" }), null);
+});
+
+test("pieces go in the viewer's slots, male models only", () => {
+  assert.equal(maleModel(1), 1);
+  assert.equal(maleModel(8), 15);
+  assert.equal(viewerSlot("head", "HEAD"), 1);
+  assert.equal(viewerSlot("chest", "ROBE"), 20);
+  assert.equal(viewerSlot("chest", undefined), 5);
+  assert.equal(viewerSlot("back", "CLOAK"), 16);
+  assert.equal(viewerSlot("mainHand", "TWOHWEAPON"), 21);
+  assert.equal(viewerSlot("offHand", "SHIELD"), 14);
+  assert.equal(viewerSlot("offHand", "WEAPON"), 22);
+  assert.equal(viewerSlot("ranged", "RANGEDRIGHT"), 26);
 });

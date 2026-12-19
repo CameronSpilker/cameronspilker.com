@@ -1,8 +1,9 @@
 import type { Region, SlotKey } from "@/lib/transmog/data";
 import type { FoundItem, ItemDetail } from "@/lib/transmog/blizzard";
 import type { CharacterResult, SetWithIcons, WithIcon } from "@/lib/transmog/server/api";
+import type { ItemModel } from "@/lib/transmog/model";
 
-export type { CharacterResult, SetWithIcons };
+export type { CharacterResult, SetWithIcons, ItemModel };
 export type Found = WithIcon<FoundItem>;
 export type Detail = WithIcon<ItemDetail>;
 
@@ -28,6 +29,8 @@ function once<T>(key: string, load: () => Promise<T>): Promise<T> {
   return p;
 }
 
+const models = new Map<string, Promise<ItemModel>>();
+
 export const api = {
   character: (region: Region, name: string, surname: string) =>
     get<{ character: CharacterResult }>("character", { region, name, surname }).then((b) => b.character),
@@ -36,5 +39,20 @@ export const api = {
       get<{ items: Found[] }>("catalog", { region, slot, class: classId, level, kind }).then((b) => b.items),
     ),
   sets: (region: Region) => once(`s:${region}`, () => get<{ sets: SetWithIcons[] }>("sets", { region }).then((b) => b.sets)),
+  /** What the 3D viewer draws for each item, asked for once per item per visit. */
+  models: async (region: Region, ids: number[]): Promise<Record<number, ItemModel>> => {
+    const want = [...new Set(ids)].filter((id) => !models.has(`${region}:${id}`));
+    for (let i = 0; i < want.length; i += 20) {
+      const part = want.slice(i, i + 20);
+      const p = get<{ items: Record<number, ItemModel> }>("models", { region, items: part.join(",") }).then((b) => b.items);
+      for (const id of part) {
+        const one = p.then((all) => all[id] ?? { display: null });
+        models.set(`${region}:${id}`, one);
+        one.catch(() => models.delete(`${region}:${id}`));
+      }
+    }
+    const pairs = await Promise.all(ids.map(async (id) => [id, await models.get(`${region}:${id}`)!] as const));
+    return Object.fromEntries(pairs);
+  },
   item: (region: Region, id: number) => get<{ item: Detail }>("item", { region, id }).then((b) => b.item),
 };

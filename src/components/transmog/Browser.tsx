@@ -43,6 +43,7 @@ export function Browser({
   usable,
   quality,
   threeD,
+  preview,
   onSlot,
   onWear,
   onWearMany,
@@ -58,6 +59,8 @@ export function Browser({
   usable: (slot: SlotKey) => boolean;
   quality: (id: number) => string | undefined;
   threeD: string;
+  /** The 3D view, on a phone only: on a wide screen the character beside it has one. */
+  preview: React.ReactNode;
   onSlot: (slot: SlotKey) => void;
   onWear: (slot: SlotKey, piece: Piece | undefined, quality?: string) => void;
   onWearMany: (pieces: Partial<Record<SlotKey, Found>>) => void;
@@ -116,6 +119,12 @@ export function Browser({
             <Icon d={CLOSE} />
           </button>
         </header>
+
+        {preview ? (
+          <div className="relative mx-3 mt-2 h-[34dvh] min-h-48 shrink-0 overflow-hidden rounded-[4px] border border-[#2a2216] bg-[radial-gradient(ellipse_at_50%_35%,#2b2417_0%,#0d0b08_70%)]">
+            {preview}
+          </div>
+        ) : null}
 
         <div className="lg:hidden">
           <SlotStrip pieces={pieces} quality={quality} active={slot} usable={usable} onPick={onSlot} />

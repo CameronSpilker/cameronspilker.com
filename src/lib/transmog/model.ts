@@ -6,6 +6,8 @@
  * the files are Wowhead's. Pure, so it is tested.
  */
 
+import type { SlotKey } from "./data.ts";
+
 export const MODEL_HOST = "https://wow.zamimg.com";
 
 /**
@@ -40,3 +42,50 @@ export function readDisplay(body: unknown): number | null {
   const id = (body as Record<string, unknown>).item_display_info_id;
   return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : null;
 }
+
+/** The viewer's model for a race: the male one, which the viewer numbers race * 2 - 1. Cameron chose male only. */
+export const maleModel = (raceId: number) => raceId * 2 - 1;
+
+/**
+ * The viewer slot a piece goes in: Blizzard's inventory type, by number, the
+ * way Wowhead's dressing room passes it, with weapons placed by the hand they
+ * are in.
+ */
+const BY_TYPE: Record<string, number> = {
+  HEAD: 1,
+  SHOULDER: 3,
+  BODY: 4,
+  CHEST: 5,
+  WAIST: 6,
+  LEGS: 7,
+  FEET: 8,
+  WRIST: 9,
+  HAND: 10,
+  CLOAK: 16,
+  TABARD: 19,
+  ROBE: 20,
+};
+
+export function viewerSlot(slot: SlotKey, type: string | undefined): number | null {
+  if (slot === "mainHand") return 21;
+  if (slot === "offHand") return type === "SHIELD" ? 14 : type === "HOLDABLE" ? 23 : 22;
+  if (slot === "ranged") return type === "THROWN" ? 25 : type === "RANGEDRIGHT" ? 26 : 15;
+  if (type && BY_TYPE[type]) return BY_TYPE[type];
+  const fallback: Partial<Record<SlotKey, number>> = {
+    head: 1,
+    shoulder: 3,
+    shirt: 4,
+    chest: 5,
+    waist: 6,
+    legs: 7,
+    feet: 8,
+    wrist: 9,
+    hands: 10,
+    back: 16,
+    tabard: 19,
+  };
+  return fallback[slot] ?? null;
+}
+
+/** What the viewer needs for one item: what to draw and what kind of piece it is. */
+export type ItemModel = { display: number | null; type?: string };

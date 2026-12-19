@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ARMOR_NAMES, CLASS_COLORS, SLOTS, armorAt, classById, kindsFor, raceById, type Region, type SlotKey } from "@/lib/transmog/data";
 import {
   STORAGE_KEY,
@@ -19,11 +19,26 @@ import { transmog as copy } from "@/content/transmog";
 import { api, type CharacterResult, type Detail } from "./client";
 import { whereText } from "./where";
 import { ItemIcon, qualityColor } from "./ItemIcon";
-import { Doll } from "./Doll";
+import { Doll, Still } from "./Doll";
+import { Preview } from "./Preview";
 import { Browser } from "./Browser";
 import { Start } from "./Start";
 
 type Tab = "outfit" | "list" | "saved";
+
+const WIDE = "(min-width: 1024px)";
+/** Whether the browser sits beside the character (wide) or covers it (a phone). */
+function useWide(): boolean {
+  return useSyncExternalStore(
+    (on) => {
+      const m = window.matchMedia(WIDE);
+      m.addEventListener("change", on);
+      return () => m.removeEventListener("change", on);
+    },
+    () => window.matchMedia(WIDE).matches,
+    () => false,
+  );
+}
 
 function wearingPieces(c: CharacterResult): Pieces {
   const out: Pieces = {};
@@ -48,6 +63,7 @@ export function Planner() {
   const [flash, setFlash] = useState<string | null>(null);
   const [drawing, setDrawing] = useState(false);
   const asked = useRef(new Set<number>());
+  const wide = useWide();
 
   // Saved outfits and a shared link are both read after hydration.
   useEffect(() => {
@@ -325,7 +341,18 @@ export function Planner() {
               </p>
             </div>
 
-            <Doll pieces={pieces} quality={quality} active={active} usable={usable} render={character?.render} onPick={pick}>
+            <Doll
+              pieces={pieces}
+              quality={quality}
+              active={active}
+              usable={usable}
+              render={character?.render}
+              stage={
+                // One 3D view at a time: on a phone the browser has its own while it is open.
+                wide || !active ? <Preview region={region} raceId={look.raceId} pieces={pieces} fallback={<Still render={character?.render} />} /> : undefined
+              }
+              onPick={pick}
+            >
               <a href={threeD} target="_blank" rel="noreferrer" className="tm-btn w-full">
                 {copy.doll.threeD}
               </a>
@@ -379,6 +406,7 @@ export function Planner() {
               usable={usable}
               quality={quality}
               threeD={threeD}
+              preview={wide ? null : <Preview region={region} raceId={look.raceId} pieces={pieces} />}
               onSlot={pick}
               onWear={wear}
               onWearMany={(set) => {
