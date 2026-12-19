@@ -138,6 +138,8 @@ export function readSearch(body: unknown): SearchPage {
     // A grey item is a vendor trash look; it clutters every slot.
     const quality = str(obj(d.quality).type);
     if (quality === "POOR") continue;
+    // Blizzard's placeholder items ("DNT LEGS", "[PH] ...") are not in the game.
+    if (/^(DNT\b|\[PH\])/i.test(name)) continue;
     items.push({
       id,
       name,

@@ -162,13 +162,15 @@ test("a character reads its transmog over its real gear", () => {
   assert.equal(readRender({ assets: [{ key: "inset", value: "i" }, { key: "main-raw", value: "m" }] }), "m");
 });
 
-test("search results drop grey items and missing names", () => {
+test("search results drop grey items, placeholders and missing names", () => {
   const page = readSearch({
     pageCount: 3,
     results: [
       { data: { id: 1, name: { en_US: "Hat" }, required_level: 10, item_subclass: { name: { en_US: "Plate" } }, quality: { type: "RARE" } } },
       { data: { id: 2, name: { en_US: "Junk" }, quality: { type: "POOR" } } },
       { data: { id: 3 } },
+      { data: { id: 4, name: { en_US: "DNT LEGS" }, quality: { type: "UNCOMMON" } } },
+      { data: { id: 5, name: { en_US: "[PH] Robe" }, quality: { type: "EPIC" } } },
     ],
   });
   assert.deepEqual(page, { pageCount: 3, items: [{ id: 1, name: "Hat", requiredLevel: 10, kind: "Plate", quality: "RARE" }] });
