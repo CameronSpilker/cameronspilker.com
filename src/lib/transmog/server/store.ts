@@ -111,7 +111,21 @@ export function writeMany(region: Region, kind: Kept, rows: { key: string; body:
  * is asked and the answer kept. If Blizzard fails, an old row is better than
  * nothing. Null answers (not found) are not kept.
  */
-export async function remember<T>(region: Region, kind: Kept, key: string, load: () => Promise<T | null>): Promise<T | null> {
+export function remember<T>(region: Region, kind: Kept, key: string, load: () => Promise<T | null>): Promise<T | null> {
+  // Visitors asking for the same thing at once share one trip to Blizzard,
+  // so a cold copy (all the sets, say) is gathered once, not once each.
+  const id = `${region}:${kind}:${key}`;
+  let p = inFlight.get(id) as Promise<T | null> | undefined;
+  if (!p) {
+    p = readThrough(region, kind, key, load).finally(() => inFlight.delete(id));
+    inFlight.set(id, p);
+  }
+  return p;
+}
+
+const inFlight = new Map<string, Promise<unknown>>();
+
+async function readThrough<T>(region: Region, kind: Kept, key: string, load: () => Promise<T | null>): Promise<T | null> {
   const kept = (await readMany<T>(region, kind, [key])).get(key);
   if (kept?.current) return kept.body;
   try {

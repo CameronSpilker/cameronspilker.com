@@ -13,16 +13,16 @@ import type { FoundItem } from "./blizzard.ts";
 export type LookGroup = {
   /** The appearance id, or the item's own id (negated) when Blizzard gave none. */
   key: number;
-  /** The piece to wear for this look: the one you can use soonest. */
+  /** The piece to wear for this look: the easiest one to get (see `byEase`). */
   pick: FoundItem;
-  /** Every item with this look, soonest first. */
+  /** Every item with this look, easiest first. */
   items: FoundItem[];
 };
 
 export const lookKey = (item: FoundItem): number => item.appearance ?? -item.id;
 
 export type LevelCap = "now" | "soon" | "any";
-export type SortBy = "level" | "ilvl" | "name";
+export type SortBy = "level" | "ilvlUp" | "ilvlDown" | "name";
 
 export const QUALITIES = ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"] as const;
 
@@ -54,7 +54,19 @@ export function maxLevelFor(cap: LevelCap, level: number): number {
   return Infinity;
 }
 
-const byPick = (a: FoundItem, b: FoundItem) => a.requiredLevel - b.requiredLevel || b.ilvl - a.ilvl || a.id - b.id;
+const rank = (q: string | undefined) => {
+  const i = (QUALITIES as readonly string[]).indexOf(q ?? "");
+  return i < 0 ? QUALITIES.length : i;
+};
+
+/**
+ * Easiest to get first. For a look, only the look matters, so the plainest
+ * item wins: a lower quality (a green from the world or the auction house
+ * before a blue from a dungeon, before an epic from a raid), then a lower
+ * level, then a lower item level.
+ */
+export const byEase = (a: FoundItem, b: FoundItem) =>
+  rank(a.quality) - rank(b.quality) || a.requiredLevel - b.requiredLevel || a.ilvl - b.ilvl || a.id - b.id;
 
 export function groupLooks(items: FoundItem[]): LookGroup[] {
   const groups = new Map<number, FoundItem[]>();
@@ -66,7 +78,7 @@ export function groupLooks(items: FoundItem[]): LookGroup[] {
     } else groups.set(key, [item]);
   }
   return [...groups].map(([key, list]) => {
-    const sorted = [...list].sort(byPick);
+    const sorted = [...list].sort(byEase);
     return { key, pick: sorted[0], items: sorted };
   });
 }
@@ -95,7 +107,24 @@ export function toggle(list: number[], key: number): number[] {
  * quality and text; a look shows if any of its items does, and offers only
  * those. Favourites come first, then the chosen order.
  */
-export function browse(items: FoundItem[], level: number, f: Filters, prefs: Prefs): { looks: LookGroup[]; hiddenCount: number } {
+export type Browsed = {
+  looks: LookGroup[];
+  hiddenCount: number;
+  /** Looks of these kinds at any level and quality, so the page can say what the filters leave out. */
+  total: number;
+  /** How many more looks "Any level" would show with the other filters as they are. */
+  aboveCap: number;
+};
+
+export function browse(items: FoundItem[], level: number, f: Filters, prefs: Prefs): Browsed {
+  const shown = pick(items, level, f, prefs);
+  const all = f.cap === "any" && !f.qualities.length && !f.text.trim();
+  const total = all ? shown.looks.length : pick(items, level, { ...f, cap: "any", qualities: [], text: "" }, prefs).looks.length;
+  const aboveCap = f.cap === "any" ? 0 : pick(items, level, { ...f, cap: "any" }, prefs).looks.length - shown.looks.length;
+  return { ...shown, total, aboveCap };
+}
+
+function pick(items: FoundItem[], level: number, f: Filters, prefs: Prefs): { looks: LookGroup[]; hiddenCount: number } {
   const max = maxLevelFor(f.cap, level);
   const text = f.text.trim().toLowerCase();
   const fits = (i: FoundItem) =>
@@ -117,7 +146,8 @@ export function browse(items: FoundItem[], level: number, f: Filters, prefs: Pre
   const order: Record<SortBy, (a: LookGroup, b: LookGroup) => number> = {
     // Closest to your level first: the best looks you can wear now or soon.
     level: (a, b) => b.pick.requiredLevel - a.pick.requiredLevel || b.pick.ilvl - a.pick.ilvl,
-    ilvl: (a, b) => Math.max(...b.items.map((i) => i.ilvl)) - Math.max(...a.items.map((i) => i.ilvl)),
+    ilvlUp: (a, b) => a.pick.ilvl - b.pick.ilvl,
+    ilvlDown: (a, b) => b.pick.ilvl - a.pick.ilvl,
     name: (a, b) => a.pick.name.localeCompare(b.pick.name),
   };
   looks.sort((a, b) => Number(favs.has(b.key)) - Number(favs.has(a.key)) || order[f.sort](a, b) || a.key - b.key);

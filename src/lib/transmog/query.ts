@@ -44,6 +44,9 @@ export function searchText(input: string | null): string {
 /** Blizzard's largest page. A whole kind (all plate helms, all daggers) fits in one. */
 export const CATALOG_PAGE = 1000;
 
+/** The most pages one kind may take, as a ceiling on calls should a kind ever outgrow one. */
+export const CATALOG_PAGES = 3;
+
 /**
  * Query string for `/data/wow/search/item` that asks for every item of one
  * kind at every level, so the page can filter and group without asking again.

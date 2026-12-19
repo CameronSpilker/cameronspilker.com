@@ -464,8 +464,22 @@ beside the character from the `lg` breakpoint, and tapping a look puts it on
 at once. Looks are items grouped by Blizzard's appearance id, so items drawn
 alike are one row (recolours are separate looks). Filters start at the class's
 best armor and up to two levels past the character (`browse.ts`, pure and
-tested), with other armor, cosmetics, any level, quality, order and a name
-search a tap away. Hidden and favourite looks live in `localStorage`, and so
+tested). Every filter (type, level, quality, order, name, favourites and
+hidden) lives in one sheet behind a Filters button, which shows how many are
+changed; beside it a line says what is on. The sheet rises from the bottom
+on a phone and hangs from the top of the browser's column on a wide screen,
+changes show behind it at once, and its button reads "Show 14 looks". The count says how many looks
+the filters show out of all there are, with a button for the ones above the
+level cap, so a short list never reads as everything. A look is worn from its
+easiest item (`byEase`: plainest quality, then lowest level, then item level),
+and opening a look lists every item that has it, easiest first, each with
+where it comes from (a boss, the auction house when it binds on equip, else
+Wowhead) and a Wowhead link. Those sources are the punch list's item lookup,
+asked for only when a look is opened, for its first eight items, and kept in
+the store, so scrolling the list never reaches Blizzard. On a phone the 3D
+view above the list shrinks to its top half once the list is scrolled (two
+thresholds, so it cannot flicker) and grows back at the top; the model keeps
+its size and the box crops it, so it never has to redraw. Hidden and favourite looks live in `localStorage`, and so
 does the last character looked up (`transmog.character.v1`: region and name
 only), so the form is filled in next time, with a Forget button. The Sets
 tab tries on Classic's armor sets whole (`sets.ts`, pure and tested, kept to
@@ -521,7 +535,10 @@ Blizzard allows 100 requests a second and 36,000 an hour per client, so the
 planner keeps a copy of Forever's game data in Postgres and asks Blizzard once
 per thing, not once per visitor. Cameron asked for that. `server/store.ts`
 reads through `transmog.data` (an item's details, an item's icon URL, a page
-of search results) and `transmog.icons` (icon images, byte for byte). A copy
+of search results) and `transmog.icons` (icon images, byte for byte). Visitors asking for the same row at once share one trip
+(`remember` holds it in flight), an item Blizzard has no icon for is stored
+as an empty string so it is not asked again, and a 429 waits a second and
+tries once more. A copy
 is asked for again after an age per kind (`keep.ts`, pure and tested: items 30
 days, icon URLs 90, searches 7, images never), and an old copy is served if
 Blizzard does not answer. Nothing about a person is stored: characters are
