@@ -103,9 +103,17 @@ async function accessToken(region: Region = "us"): Promise<string> {
 type Namespace = "static" | "dynamic" | "profile";
 
 /** One Blizzard call. Null for a 404, which for a character means not found. */
-async function get(region: Region, path: string, ns: Namespace, revalidate: number, params = new URLSearchParams()): Promise<unknown | null> {
+async function get(
+  region: Region,
+  path: string,
+  ns: Namespace,
+  revalidate: number,
+  params = new URLSearchParams(),
+  game: "forever" | "classic" = "forever",
+): Promise<unknown | null> {
   // WoW Forever is its own game in the API, with its own data in every namespace.
-  params.set("namespace", `${ns}-forever-${region}`);
+  // Only an item's look may be read from Classic's: see modelsFor.
+  params.set("namespace", `${ns}-${game}-${region}`);
   params.set("locale", "en_US");
   const url = `https://${region}.api.blizzard.com${path}?${params}`;
 
@@ -340,7 +348,10 @@ export async function handle(run: () => Promise<Response>): Promise<Response> {
  */
 export async function displayFor(region: Region, appearance: number): Promise<number | null> {
   const found = await remember<{ display: number }>(region, "item", `look:${appearance}`, async () => {
-    const display = readDisplay(await get(region, `/data/wow/item-appearance/${appearance}`, "static", 30 * DAY));
+    const path = `/data/wow/item-appearance/${appearance}`;
+    const display =
+      readDisplay(await get(region, path, "static", 30 * DAY)) ??
+      readDisplay(await get(region, path, "static", 30 * DAY, undefined, "classic"));
     return display ? { display } : null;
   });
   return found?.display ?? null;
@@ -370,10 +381,18 @@ export async function modelsFor(region: Region, ids: number[]): Promise<Record<n
     );
     const byId = new Map<number, { appearance?: number; type?: string }>(pages.flatMap((p) => p.items).map((i) => [i.id, i]));
     // A few items are missing from the search; ask for those one by one.
-    const strays = wanted.filter((id) => !byId.has(id)).slice(0, 5);
+    // Forever's game data lacks some Classic items a character can still wear
+    // or show (Vanquisher's Sword, 10823, is one), so for those the look comes
+    // from Classic's data, whose appearance and display ids are the same.
+    const strays = wanted.filter((id) => !byId.get(id)?.appearance).slice(0, 5);
     await Promise.all(
       strays.map(async (id) => {
-        const look = readItemLook(await get(region, `/data/wow/item/${id}`, "static", 30 * DAY).catch(() => null));
+        const path = `/data/wow/item/${id}`;
+        let look = readItemLook(await get(region, path, "static", 30 * DAY).catch(() => null));
+        if (!look.appearance) {
+          const classic = readItemLook(await get(region, path, "static", 30 * DAY, undefined, "classic").catch(() => null));
+          look = { appearance: classic.appearance, type: look.type ?? classic.type ?? byId.get(id)?.type };
+        }
         if (look.appearance || look.type) byId.set(id, look);
       }),
     );
@@ -388,18 +407,4 @@ export async function modelsFor(region: Region, ids: number[]): Promise<Record<n
     writeMany(region, "item", fresh);
   }
   return out;
-}
-
-/** TEMPORARY: raw Blizzard answers for /transmog/api/why, to find why some pieces have no model. Removed after. */
-export async function why(path: string, namespace: string) {
-  const [p, q] = path.split("?");
-  const params = new URLSearchParams(q ?? "");
-  params.set("namespace", namespace);
-  params.set("locale", "en_US");
-  const res = await fetch(`https://us.api.blizzard.com${p}?${params}`, {
-    headers: { authorization: `Bearer ${await accessToken("us")}` },
-    cache: "no-store",
-    signal: AbortSignal.timeout(8000),
-  });
-  return { status: res.status, body: await res.json().catch(() => null) };
 }

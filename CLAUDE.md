@@ -462,7 +462,9 @@ at once. Looks are items grouped by Blizzard's appearance id, so items drawn
 alike are one row (recolours are separate looks). Filters start at the class's
 best armor and up to two levels past the character (`browse.ts`, pure and
 tested), with other armor, cosmetics, any level, quality, order and a name
-search a tap away. Hidden and favourite looks live in `localStorage`. The Sets
+search a tap away. Hidden and favourite looks live in `localStorage`, and so
+does the last character looked up (`transmog.character.v1`: region and name
+only), so the form is filled in next time, with a Forget button. The Sets
 tab tries on Classic's armor sets whole (`sets.ts`, pure and tested, kept to
 the sets the class may wear). The punch list and saved outfits are tabs.
 
@@ -472,7 +474,11 @@ colours, red buttons with gold lettering, all in `src/app/transmog/transmog.css`
 under `.tmog`, drawn with CSS only (none of Blizzard's art or fonts).
 
 Every Blizzard call reads the `-forever-` namespaces (`static-forever-us` and
-so on), so items, bosses and characters are only ever Forever's. Blizzard has
+so on), so items, bosses and characters are only ever Forever's. The one
+exception is an item's look for the 3D view: Forever's game data is missing
+some Classic items a character can still wear (Vanquisher's Sword, 10823), so
+`modelsFor` asks Classic's (`static-classic-us`) for those, whose appearance
+and display ids are the same. Blizzard has
 not documented them; the paths follow the community `@blizzard-api/wow-forever`
 client. Characters are `name-surname` (`characterSlug` in `query.ts`).
 
@@ -522,22 +528,20 @@ for a year: Blizzard's media guide asks sites to serve copies of icons rather
 than link to its servers. It only fetches URLs on Blizzard's icon host
 (`isIconUrl`). The saved image embeds the stored icons too.
 
-The 3D view runs Wowhead's Classic model viewer in the page, on the male model
-of the character's race, whatever the character's body (Cameron asked for male
-only). Wowhead's file host does not let other sites' pages read its files, so
-`/transmog/model/[...path]` passes them through, only under
-`modelviewer/classic/` (`modelPath` in `model.ts`, pure and tested), and the
-CDN keeps them. Items new to Forever are only in Wowhead's live data, so a
-missing game data file is looked for there (`liveFallback`); the body and the
-viewer code never fall back. The files are Wowhead's, and its viewer is for
+The 3D view runs Wowhead's model viewer in the page with Wowhead's WoW Forever
+data (the `modelviewer/classicplus/` folder, which has Forever's new items and
+its modern character models; `modelviewer/classic/` is Classic Era and lacks
+them), on the male model of the character's race, whatever the character's
+body (Cameron asked for male only). Wowhead's file host does not let other
+sites' pages read its files, so `/transmog/model/[...path]` passes them
+through, only under `modelviewer/classicplus/` (`modelPath` in `model.ts`, pure
+and tested), and the CDN keeps them. The files are Wowhead's, and its viewer is for
 personal or small projects: Cameron chose that knowingly, for a personal
 project. Keep the pass through that narrow.
 
-The viewer script is pinned to a Wowhead build (`VIEWER_BUILD` in `model.ts`);
-the plain `classic/viewer/viewer.min.js` is an old build whose model files are
-gone. If models stop loading after a Wowhead update, read the new build path
-off Wowhead's Classic dressing room (the viewer.min.js it loads) and change
-it. `/transmog/api/models` gives each item's display id and inventory type
+The viewer script is `VIEWER_BUILD` in `model.ts`. If models stop loading
+after a Wowhead update, read the build path off Wowhead's Forever item pages
+(the viewer.min.js "View in 3D" loads) and change it. `/transmog/api/models` gives each item's display id and inventory type
 (`modelsFor`, kept with the items); `viewerSlot` places a piece. `viewer.ts`
 loads jQuery, the small `WH` global and the script once. A change of piece
 swaps that slot on the model drawn rather than starting again. One 3D view at
