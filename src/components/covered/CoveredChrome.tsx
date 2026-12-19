@@ -48,23 +48,21 @@ export async function CoveredChrome({ user, here = null, bar = true }: { user: U
   );
 }
 
-/** COVER in cream, ED in gold: the last two letters are the point. The O is a chip. */
+/** COVERED in cream, with a chip for the O. */
 export function Wordmark({ className = "" }: { className?: string }) {
   const name = copy.name.toUpperCase();
   const o = name.indexOf("O");
-  const head = name.slice(0, -2);
   return (
     <span className={`cv-wordmark leading-none whitespace-nowrap ${className}`} aria-hidden="true">
-      {o >= 0 && o < head.length ? (
+      {o >= 0 ? (
         <>
-          {head.slice(0, o)}
+          {name.slice(0, o)}
           <ChipO className="mx-[0.02em]" />
-          {head.slice(o + 1)}
+          {name.slice(o + 1)}
         </>
       ) : (
-        head
+        name
       )}
-      <span className="text-[var(--cv-gold)]">{name.slice(-2)}</span>
     </span>
   );
 }
