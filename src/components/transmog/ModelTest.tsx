@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { VIEWER_BUILD } from "@/lib/transmog/model";
 
 const BASE = "/transmog/model/modelviewer/classic/";
 
@@ -31,7 +32,7 @@ function boot(): Promise<unknown> {
     }
     await new Promise<void>((done, failed) => {
       const s = document.createElement("script");
-      s.src = `${BASE}viewer/viewer.min.js`;
+      s.src = `/transmog/model/${VIEWER_BUILD}`;
       s.onload = () => done();
       s.onerror = () => failed(new Error("viewer.min.js did not load"));
       document.head.appendChild(s);

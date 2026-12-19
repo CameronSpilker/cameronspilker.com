@@ -8,6 +8,14 @@
 
 export const MODEL_HOST = "https://wow.zamimg.com";
 
+/**
+ * Wowhead's current Classic viewer build. The plain `classic/viewer/viewer.min.js`
+ * is an old build whose model files are gone. If models stop loading after a
+ * Wowhead update, read the new build path off Wowhead's Classic dressing room
+ * (the viewer.min.js it loads) and change it here.
+ */
+export const VIEWER_BUILD = "modelviewer/classic/deployment/viewer/35ee72d/viewer.min.js";
+
 /** Only the Classic viewer and its game data, and nothing else on that host. */
 const MODEL_PATH = /^modelviewer\/classic\/[a-z0-9_\-/.]{1,200}$/i;
 
