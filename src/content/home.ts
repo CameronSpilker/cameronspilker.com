@@ -22,7 +22,7 @@ export const nav = {
 export const hero = {
   chip: "Analytics engineer · building with AI",
   hello: "Hi, I'm Cameron.",
-  line: "I like building things.",
+  line: "Data, AI, and side projects.",
   lede: "At Typeform I build the data that people and AI agents rely on. In my spare time I make side projects, one of them with my brother. Here's what I've been working on.",
   primary: "See my projects",
   secondary: "Say hi",
