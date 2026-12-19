@@ -506,9 +506,11 @@ would need a stored hourly snapshot, so they are not here.
 
 Setup: `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET` from a client made at
 develop.battle.net (no redirect URI needed). Without them the page says it is
-not switched on. For the store, run `db/transmog.sql` (safe to run twice) and
-set `TRANSMOG_DATABASE_URL` to that database's transaction pooler (port 6543).
-It holds only game data, so it may share the gift list's Supabase project.
+not switched on. The store is a free Neon database of its own, added in
+Vercel (Storage, Neon, custom prefix `TRANSMOG`), so it is apart from the
+Supabase projects; the code reads `TRANSMOG_DATABASE_URL` (or
+`TRANSMOG_POSTGRES_URL`). It creates its own tables on first use, with the
+statements in `db/transmog.sql`; keep the two in step.
 
 ## Before pushing
 

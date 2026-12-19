@@ -6,8 +6,9 @@
 -- schema, which Supabase does not expose to its browser API, with row level
 -- security on and no policies, so only the site's server reads it.
 --
--- Apply as postgres in the Supabase project TRANSMOG_DATABASE_URL points at.
--- Safe to run twice.
+-- The site runs these itself on first use (SCHEMA in
+-- src/lib/transmog/server/store.ts, kept in step), so a new database needs
+-- nothing by hand. Safe to run twice.
 
 create schema if not exists transmog;
 revoke all on schema transmog from public;
