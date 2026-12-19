@@ -20,10 +20,10 @@ export const nav = {
 };
 
 export const hero = {
-  chip: "Analytics engineer · building with AI",
+  chip: "Senior analytics engineer · Utah",
   hello: "Hi, I'm Cameron.",
   line: "Data, AI, and side projects.",
-  lede: "At Typeform I build the data that people and AI agents rely on. In my spare time I make side projects, one of them with my brother. Here's what I've been working on.",
+  lede: "At Typeform I model the data that people and AI agents rely on. Outside work I make apps, tools and games, one of them with my brother.",
   primary: "See my projects",
   secondary: "Say hi",
 };
@@ -42,7 +42,7 @@ export const toolsIntro = {
 export const workIntro = {
   label: "Experience",
   title: "Where I've worked",
-  lede: "Analytics engineering at Typeform, Apollo.io and Gopuff, with data engineering and analytics before that. The common thread is building sources of truth: data that a dashboard, a person asking a question, and an AI agent can all rely on.",
+  lede: "Analytics engineering at Typeform, Apollo.io and Gopuff, with data engineering and analytics before that.",
   linkedin: "Full history on LinkedIn",
   earlier: "Before that",
   more: "Show details",
