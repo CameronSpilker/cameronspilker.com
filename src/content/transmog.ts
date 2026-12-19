@@ -59,7 +59,7 @@ export const transmog = {
     image: "Save as image",
     imageBusy: "Drawing it",
     imageFailed: "Could not draw the image. Try again.",
-    keep: "This page's address is the outfit, ticks and all. Bookmark it or text it to yourself to come back to it on any device.",
+    keep: "This page's address is the outfit, ticks and all, and it never runs out. Bookmark it or text it to yourself to come back to it on any device.",
     outfitName: "Outfit name",
     defaultName: "New outfit",
     pick: "Pick",
@@ -108,6 +108,8 @@ export const transmog = {
     label: "WOW FOREVER TRANSMOG",
     footer: "cameronspilker.com/transmog",
     file: "transmog.png",
+    scan: "Scan to open this outfit",
+    scanMore: "Change it, tick pieces off, or see it in 3D on Wowhead.",
   },
 
   footnote:
