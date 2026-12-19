@@ -454,10 +454,9 @@ fill is greyed out.
 
 The page is the game's character pane, on one phone screen without scrolling
 (`Doll.tsx`): armor down the left and right of the character in the game's
-order (`PAPER_DOLL`), weapons under it. The picture is Blizzard's render of a
-looked up character as it looks in game today (from scratch, an outline), so
-it does not change as pieces are tried; "See it in 3D" does that, on Wowhead.
-Tapping a slot opens the browser (`Browser.tsx`), full screen on a phone and
+order (`PAPER_DOLL`), weapons under it. The middle is the outfit in 3D
+(`Preview.tsx`, below); if that fails, Blizzard's picture of a looked up
+character, else an outline. Tapping a slot opens the browser (`Browser.tsx`), full screen on a phone and
 beside the character from the `lg` breakpoint, and tapping a look puts it on
 at once. Looks are items grouped by Blizzard's appearance id, so items drawn
 alike are one row (recolours are separate looks). Filters start at the class's
@@ -480,7 +479,8 @@ client. Characters are `name-surname` (`characterSlug` in `query.ts`).
 It is not a tool, because Blizzard's API cannot be called from a page: every
 call needs a token made with a client secret, and Battle.net offers no public
 client flow. So it has one server piece, `src/lib/transmog/server/api.ts`,
-behind four GET routes under `/transmog/api` (character, catalog, sets, item),
+behind five GET routes under `/transmog/api` (character, catalog, sets, item,
+models),
 `/transmog/image` and `/transmog/icon`. Cameron agreed to that. It holds the key.
 The routes only pass Blizzard values that passed the checks in `query.ts`, so they
 are never a general proxy. Keep it that way.
@@ -522,14 +522,33 @@ for a year: Blizzard's media guide asks sites to serve copies of icons rather
 than link to its servers. It only fetches URLs on Blizzard's icon host
 (`isIconUrl`). The saved image embeds the stored icons too.
 
-The 3D view is Wowhead's, not ours, and it cannot sit inside the page: Wowhead
-sends `X-Frame-Options: DENY`. "See it in 3D" builds a dressing room link
-(`dressingRoomUrl` in `wowhead.ts`) on Wowhead's main site, which has no Forever
-section but has the Classic items. Wowhead does not document that format; it
-follows the one the Narcissus add-on writes, so if Wowhead changes it the link
-breaks first. The ranged slot is not in it. Rendering models on this site would
-mean proxying Wowhead's model files, which it asks people not to do at any
-scale.
+The 3D view runs Wowhead's Classic model viewer in the page, on the male model
+of the character's race, whatever the character's body (Cameron asked for male
+only). Wowhead's file host does not let other sites' pages read its files, so
+`/transmog/model/[...path]` passes them through, only under
+`modelviewer/classic/` (`modelPath` in `model.ts`, pure and tested), and the
+CDN keeps them. Items new to Forever are only in Wowhead's live data, so a
+missing game data file is looked for there (`liveFallback`); the body and the
+viewer code never fall back. The files are Wowhead's, and its viewer is for
+personal or small projects: Cameron chose that knowingly, for a personal
+project. Keep the pass through that narrow.
+
+The viewer script is pinned to a Wowhead build (`VIEWER_BUILD` in `model.ts`);
+the plain `classic/viewer/viewer.min.js` is an old build whose model files are
+gone. If models stop loading after a Wowhead update, read the new build path
+off Wowhead's Classic dressing room (the viewer.min.js it loads) and change
+it. `/transmog/api/models` gives each item's display id and inventory type
+(`modelsFor`, kept with the items); `viewerSlot` places a piece. `viewer.ts`
+loads jQuery, the small `WH` global and the script once. A change of piece
+swaps that slot on the model drawn rather than starting again. One 3D view at
+a time: on a phone the browser has its own above the list while it is open.
+
+"Open on Wowhead" builds a dressing room link (`dressingRoomUrl` in
+`wowhead.ts`) on Wowhead's main site, which has no Forever section but has the
+Classic items, on the character's own body. Wowhead does not document that
+format; it follows the one the Narcissus add-on writes, so if Wowhead changes
+it the link breaks first. The ranged slot is not in it. Wowhead's pages cannot
+sit inside this one (`X-Frame-Options: DENY`).
 
 The punch list says where each piece comes from: a boss from the journal API
 first, else "check the auction house" when the item binds on equip, else a link

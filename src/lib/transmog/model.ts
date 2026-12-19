@@ -29,6 +29,17 @@ export function modelPath(segments: readonly string[]): string | null {
   return path;
 }
 
+/**
+ * Where else to look when Classic's data has no file: items new to WoW Forever
+ * are only in Wowhead's retail ("live") data. File ids are the same in both,
+ * so the live copy stands in. Only game data falls back, never the viewer code
+ * or the character models and faces, which must stay Classic's.
+ */
+export function liveFallback(path: string): string | null {
+  const m = /^modelviewer\/classic\/((meta\/(armor|item|itemvisual)|m2|skin|bone|textures)\/.+)$/.exec(path);
+  return m ? `modelviewer/live/${m[1]}` : null;
+}
+
 /** The viewer's own code changes now and then; its game data does not. */
 export function modelCache(path: string): string {
   return /\.(js|css)$/i.test(path)

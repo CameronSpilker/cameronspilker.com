@@ -30,7 +30,20 @@ async function itemsFor(region: Region, pieces: Pieces): Promise<{ items: Map<nu
  * Wowhead's Classic viewer. A change of piece swaps that slot on the model
  * already drawn rather than starting again. Drag to turn it.
  */
-export function Preview({ region, raceId, pieces, fallback }: { region: Region; raceId: number; pieces: Pieces; fallback?: React.ReactNode }) {
+export function Preview({
+  region,
+  raceId,
+  pieces,
+  fallback,
+  labelClass = "bottom-1.5",
+}: {
+  region: Region;
+  raceId: number;
+  pieces: Pieces;
+  fallback?: React.ReactNode;
+  /** Where the status line sits, clear of anything laid over the view. */
+  labelClass?: string;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const viewer = useRef<{ v: ZamViewer; race: number; items: Map<number, number> } | null>(null);
   const turn = useRef(0);
@@ -54,7 +67,8 @@ export function Preview({ region, raceId, pieces, fallback }: { region: Region; 
             if (outfit.items.get(slot) !== display) live.v.method("clearSlots", String(slot));
           }
           const add = [...outfit.items].filter(([slot, display]) => live.items.get(slot) !== display);
-          if (add.length) live.v.method("setItems", add.map(([slot, display]) => ({ slot, display, visual: 0 })));
+          // The viewer takes its arguments as one list: setItems gets a single list of pieces.
+          if (add.length) live.v.method("setItems", [add.map(([slot, display]) => ({ slot, display, visual: 0 }))]);
           live.items = outfit.items;
           setState("ready");
           return;
@@ -106,7 +120,7 @@ export function Preview({ region, raceId, pieces, fallback }: { region: Region; 
     <div className="absolute inset-0">
       <div ref={box} className={`absolute inset-0 touch-none ${state === "failed" ? "hidden" : ""}`} />
       {state === "failed" ? fallback : null}
-      <p className="tm-serif pointer-events-none absolute inset-x-0 top-1.5 text-center text-[10px] tracking-wider text-[var(--tm-dim)] uppercase [text-shadow:0_1px_2px_#000]">
+      <p className={`tm-serif pointer-events-none absolute inset-x-0 ${labelClass} text-center text-[10px] tracking-wider text-[var(--tm-dim)] uppercase [text-shadow:0_1px_2px_#000]`}>
         {state === "loading" ? copy.preview.loading : state === "failed" ? copy.preview.failed : missing ? copy.preview.missing(missing) : copy.preview.hint}
       </p>
     </div>

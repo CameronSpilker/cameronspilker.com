@@ -349,7 +349,7 @@ export function Planner() {
               render={character?.render}
               stage={
                 // One 3D view at a time: on a phone the browser has its own while it is open.
-                wide || !active ? <Preview region={region} raceId={look.raceId} pieces={pieces} fallback={<Still render={character?.render} />} /> : undefined
+                wide || !active ? <Preview region={region} raceId={look.raceId} pieces={pieces} fallback={<Still render={character?.render} />} labelClass="bottom-[3.6rem]" /> : undefined
               }
               onPick={pick}
             >

@@ -10,8 +10,8 @@ import { setSlots, setsFor, type ArmorSet } from "./sets.ts";
 import { ALPHABET, decode, dressingRoomUrl, encode } from "./wowhead.ts";
 import { listText, parseOutfits, readShareFragment, shareFragment, upsertOutfit, type Outfit } from "./outfits.ts";
 import { isCurrent, MAX_AGE, searchKey } from "./keep.ts";
-import { maleModel, modelCache, modelPath, readDisplay, viewerSlot } from "./model.ts";
-import { iconSrc, isIconUrl, isRenderUrl, readCharacter, readClasses, readItem, readItemSet, readMediaSearch, readRender, readSearch, renderSrc, type FoundItem } from "./blizzard.ts";
+import { liveFallback, maleModel, modelCache, modelPath, readDisplay, viewerSlot } from "./model.ts";
+import { readItemLook, iconSrc, isIconUrl, isRenderUrl, readCharacter, readClasses, readItem, readItemSet, readMediaSearch, readRender, readSearch, renderSrc, type FoundItem } from "./blizzard.ts";
 
 test("Classic's nine classes, each with gear for every slot but maybe off hand and ranged", () => {
   assert.equal(CLASSES.length, 9);
@@ -359,4 +359,17 @@ test("pieces go in the viewer's slots, male models only", () => {
   assert.equal(viewerSlot("offHand", "SHIELD"), 14);
   assert.equal(viewerSlot("offHand", "WEAPON"), 22);
   assert.equal(viewerSlot("ranged", "RANGEDRIGHT"), 26);
+});
+
+test("an item's look from the item itself, for items the search misses", () => {
+  assert.deepEqual(readItemLook({ id: 10823, appearances: [{ id: 4321 }], inventory_type: { type: "WEAPON" } }), { appearance: 4321, type: "WEAPON" });
+  assert.deepEqual(readItemLook({}), { appearance: undefined, type: undefined });
+});
+
+test("items new to Forever fall back to Wowhead's live data, the body never does", () => {
+  assert.equal(liveFallback("modelviewer/classic/meta/armor/5/735665.json"), "modelviewer/live/meta/armor/5/735665.json");
+  assert.equal(liveFallback("modelviewer/classic/textures/140525.webp"), "modelviewer/live/textures/140525.webp");
+  assert.equal(liveFallback("modelviewer/classic/meta/charactercustomization/1.json"), null);
+  assert.equal(liveFallback("modelviewer/classic/meta/character/1.json"), null);
+  assert.equal(liveFallback("modelviewer/classic/deployment/viewer/35ee72d/viewer.min.js"), null);
 });

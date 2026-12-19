@@ -26,6 +26,7 @@ import {
   readClasses,
   readItemSet,
   readItemSetIndex,
+  readItemLook,
   readDrops,
   readIcon,
   readMediaSearch,
@@ -363,11 +364,19 @@ export async function modelsFor(region: Region, ids: number[]): Promise<Record<n
     const pages = await Promise.all(
       chunk(wanted, 100).map((part) =>
         get(region, "/data/wow/search/item", "static", DAY, new URLSearchParams({ id: part.join("||"), _pageSize: String(part.length) }))
-          .then(readSearch)
+          .then((b) => readSearch(b, true))
           .catch(() => ({ items: [] as FoundItem[], pageCount: 0 })),
       ),
     );
-    const byId = new Map(pages.flatMap((p) => p.items).map((i) => [i.id, i]));
+    const byId = new Map<number, { appearance?: number; type?: string }>(pages.flatMap((p) => p.items).map((i) => [i.id, i]));
+    // A few items are missing from the search; ask for those one by one.
+    const strays = wanted.filter((id) => !byId.has(id)).slice(0, 5);
+    await Promise.all(
+      strays.map(async (id) => {
+        const look = readItemLook(await get(region, `/data/wow/item/${id}`, "static", 30 * DAY).catch(() => null));
+        if (look.appearance || look.type) byId.set(id, look);
+      }),
+    );
     const fresh: { key: string; body: ItemModel }[] = [];
     await inTurn(wanted, 10, async (id) => {
       const item = byId.get(id);

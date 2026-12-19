@@ -147,7 +147,8 @@ export type FoundItem = {
 
 export type SearchPage = { items: FoundItem[]; pageCount: number };
 
-export function readSearch(body: unknown): SearchPage {
+/** `all` keeps grey items and placeholders, for looking up items already worn. */
+export function readSearch(body: unknown, all = false): SearchPage {
   const b = obj(body);
   const items: FoundItem[] = [];
   for (const r of arr(b.results)) {
@@ -157,9 +158,9 @@ export function readSearch(body: unknown): SearchPage {
     if (!id || !name) continue;
     // A grey item is a vendor trash look; it clutters every slot.
     const quality = str(obj(d.quality).type);
-    if (quality === "POOR") continue;
+    if (quality === "POOR" && !all) continue;
     // Blizzard's placeholder items ("DNT LEGS", "[PH] ...") are not in the game.
-    if (/^(DNT\b|\[PH\]|Transmog UI\b)/i.test(name)) continue;
+    if (!all && /^(DNT\b|\[PH\]|Transmog UI\b)/i.test(name)) continue;
     items.push({
       id,
       name,
@@ -174,6 +175,12 @@ export function readSearch(body: unknown): SearchPage {
     });
   }
   return { items, pageCount: num(b.pageCount) ?? 1 };
+}
+
+/** An item's first appearance and inventory type from `/data/wow/item/{id}`. */
+export function readItemLook(body: unknown): { appearance?: number; type?: string } {
+  const b = obj(body);
+  return { appearance: num(obj(arr(b.appearances)[0]).id), type: str(obj(b.inventory_type).type) };
 }
 
 export type ItemSet = { id: number; name: string; items: number[] };
