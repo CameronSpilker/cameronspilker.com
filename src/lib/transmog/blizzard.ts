@@ -76,12 +76,43 @@ export function readRender(media: unknown): string | undefined {
   return pick("main-raw") ?? pick("main") ?? pick("inset");
 }
 
-export function readIcon(media: unknown): string | undefined {
-  const icon = arr(obj(media).assets)
+/** Blizzard's icon host, in either of the forms it uses (`render.` and `render-us.`). */
+const ICON_URL = /^https:\/\/render(-[a-z]{2})?\.worldofwarcraft\.com\/[a-z0-9/_-]*icons\/[a-z0-9/_.-]+\.(jpg|png)$/;
+
+export function isIconUrl(url: unknown): url is string {
+  return typeof url === "string" && url.length < 200 && ICON_URL.test(url) && !url.includes("..");
+}
+
+/**
+ * Where the page loads an icon from: this site, which fetches it from Blizzard
+ * once and lets the CDN keep it, as Blizzard's media guide asks rather than
+ * linking straight to its servers.
+ */
+export function iconSrc(url: string | undefined): string | undefined {
+  return isIconUrl(url) ? `/transmog/icon?u=${encodeURIComponent(url)}` : undefined;
+}
+
+function iconOf(assets: unknown): string | undefined {
+  const icon = arr(assets)
     .map(obj)
     .find((a) => a.key === "icon");
-  const url = str(icon?.value);
-  return url?.startsWith("https://render.worldofwarcraft.com/") ? url : undefined;
+  return isIconUrl(icon?.value) ? icon.value : undefined;
+}
+
+export function readIcon(media: unknown): string | undefined {
+  return iconOf(obj(media).assets);
+}
+
+/** Icons from one `/data/wow/search/media?_tag=item&id=1||2` call, by item id. */
+export function readMediaSearch(body: unknown): Map<number, string> {
+  const out = new Map<number, string>();
+  for (const r of arr(obj(body).results)) {
+    const d = obj(obj(r).data);
+    const id = num(d.id);
+    const url = iconOf(d.assets);
+    if (id && url) out.set(id, url);
+  }
+  return out;
 }
 
 export type Quality = "POOR" | "COMMON" | "UNCOMMON" | "RARE" | "EPIC" | "LEGENDARY" | "ARTIFACT" | "HEIRLOOM";

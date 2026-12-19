@@ -19,6 +19,7 @@ import {
   readCharacter,
   readDrops,
   readIcon,
+  readMediaSearch,
   readItem,
   readRender,
   readSearch,
@@ -115,6 +116,26 @@ async function get(region: Region, path: string, ns: Namespace, revalidate: numb
   throw new Upstream(401);
 }
 
+/**
+ * Icons for many items in one call (a media search), so a page of results
+ * costs one request rather than one per item: Blizzard allows 100 a second.
+ * Any the search misses are asked for one by one.
+ */
+async function iconsFor(region: Region, ids: number[]): Promise<Map<number, string>> {
+  const unique = [...new Set(ids)];
+  let found = new Map<number, string>();
+  if (unique.length > 1) {
+    const params = new URLSearchParams({ _tag: "item", id: unique.join("||"), _pageSize: String(unique.length) });
+    found = await get(region, "/data/wow/search/media", "static", 30 * DAY, params)
+      .then(readMediaSearch)
+      .catch(() => new Map<number, string>());
+  }
+  const missing = unique.filter((id) => !found.has(id));
+  const singles = await Promise.all(missing.map(async (id) => [id, await icon(region, id)] as const));
+  for (const [id, url] of singles) if (url) found.set(id, url);
+  return found;
+}
+
 async function icon(region: Region, id: number): Promise<string | undefined> {
   try {
     return readIcon(await get(region, `/data/wow/media/item/${id}`, "static", 30 * DAY));
@@ -141,7 +162,8 @@ export async function lookUpCharacter(region: Region, slug: string): Promise<Cha
   if (!profile) return null;
   const character = readCharacter(profile, equipment);
   if (!character) return null;
-  const wearing = await Promise.all(character.wearing.map(async (w) => ({ ...w, icon: await icon(region, w.id) })));
+  const art = await iconsFor(region, character.wearing.map((w) => w.id));
+  const wearing = character.wearing.map((w) => ({ ...w, icon: art.get(w.id) }));
   return { ...character, wearing, render: readRender(media) };
 }
 
@@ -165,7 +187,8 @@ export async function searchItems(
     .flatMap((p) => p.items)
     .filter((i) => (seen.has(i.id) ? false : (seen.add(i.id), true)))
     .sort((a, b) => b.id - a.id);
-  const withIcons = await Promise.all(items.map(async (i) => ({ ...i, icon: await icon(region, i.id) })));
+  const art = await iconsFor(region, items.map((i) => i.id));
+  const withIcons = items.map((i) => ({ ...i, icon: art.get(i.id) }));
   return { items: withIcons, more: pages.some((p) => p.pageCount > page) };
 }
 

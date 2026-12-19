@@ -9,6 +9,7 @@
  */
 
 import { MAX_LEVEL, SLOTS, classById, isRegion, isSlotKey, raceById, type Gender, type Region, type SlotKey } from "./data.ts";
+import { isIconUrl } from "./blizzard.ts";
 
 export type Piece = { id: number; name?: string; icon?: string };
 export type Pieces = Partial<Record<SlotKey, Piece>>;
@@ -61,7 +62,7 @@ export function readPieces(v: unknown): Pieces {
     if (!isInt(q.id, 10_000_000)) continue;
     const piece: Piece = { id: q.id };
     if (typeof q.name === "string") piece.name = q.name.slice(0, 120);
-    if (typeof q.icon === "string" && q.icon.startsWith("https://render.worldofwarcraft.com/")) piece.icon = q.icon;
+    if (isIconUrl(q.icon)) piece.icon = q.icon;
     out[k] = piece;
   }
   return out;

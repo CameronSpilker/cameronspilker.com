@@ -458,8 +458,8 @@ client. Characters are `name-surname` (`characterSlug` in `query.ts`).
 It is not a tool, because Blizzard's API cannot be called from a page: every
 call needs a token made with a client secret, and Battle.net offers no public
 client flow. So it has one server piece, `src/lib/transmog/server/api.ts`,
-behind three GET routes under `/transmog/api` (character, search, item) and
-`/transmog/image`. Cameron agreed to that. It holds the key and stores nothing:
+behind three GET routes under `/transmog/api` (character, search, item),
+`/transmog/image` and `/transmog/icon`. Cameron agreed to that. It holds the key and stores nothing:
 game data is cached by Next's fetch cache, a character for five minutes. The
 routes only pass Blizzard values that passed the checks in `query.ts`, so they
 are never a general proxy. Keep it that way.
@@ -472,6 +472,13 @@ browser's `localStorage`, which a phone can clear. Save as image draws the
 outfit's icons and punch list as a PNG at `/transmog/image?o=<fragment>`
 (`next/og`), for the phone's photos; it is drawn from the link each time, so
 nothing is kept. Wowhead's 3D view cannot go in the picture.
+
+Blizzard allows 100 requests a second and 36,000 an hour per client, so a page
+of search results gets its icons from one media search (`iconsFor`), not one
+call per item. Icons load through `/transmog/icon?u=<Blizzard icon URL>`, which
+the CDN keeps for a year: Blizzard's media guide asks sites to serve copies of
+icons rather than link to its servers. It only fetches URLs on Blizzard's icon
+host (`isIconUrl`).
 
 The 3D view is Wowhead's, not ours: "See it in 3D" builds a dressing room link
 (`dressingRoomUrl` in `wowhead.ts`) on Wowhead's main site, which has no Forever

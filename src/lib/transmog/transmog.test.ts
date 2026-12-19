@@ -7,7 +7,7 @@ import { CLASSES, SLOTS, armorAt, classById, queriesFor } from "./data.ts";
 import { characterSlug, itemSearchParams, positiveInt, searchText } from "./query.ts";
 import { ALPHABET, decode, dressingRoomUrl, encode } from "./wowhead.ts";
 import { listText, parseOutfits, readShareFragment, shareFragment, upsertOutfit, type Outfit } from "./outfits.ts";
-import { readCharacter, readItem, readRender, readSearch } from "./blizzard.ts";
+import { iconSrc, isIconUrl, readCharacter, readItem, readMediaSearch, readRender, readSearch } from "./blizzard.ts";
 
 test("Classic's nine classes, each with gear for every slot but maybe off hand and ranged", () => {
   assert.equal(CLASSES.length, 9);
@@ -184,4 +184,27 @@ test("a source is a boss first, the auction house for bind on equip, else unknow
   });
   assert.deepEqual(readItem(item, [])?.source, { kind: "auction" });
   assert.deepEqual(readItem({ id: 9, name: "Hat" }, [])?.source, { kind: "unknown" });
+});
+
+test("icons only from Blizzard's icon host, served through this site", () => {
+  const forever = "https://render.worldofwarcraft.com/forever-us/icons/56/135349.jpg";
+  assert.ok(isIconUrl(forever));
+  assert.ok(isIconUrl("https://render-us.worldofwarcraft.com/icons/56/inv_sword_39.jpg"));
+  assert.ok(!isIconUrl("https://evil.example/icons/56/a.jpg"));
+  assert.ok(!isIconUrl("https://render.worldofwarcraft.com/forever-us/icons/../../x.jpg"));
+  assert.ok(!isIconUrl("https://render.worldofwarcraft.com.evil.example/icons/56/a.jpg"));
+  assert.equal(iconSrc(forever), `/transmog/icon?u=${encodeURIComponent(forever)}`);
+  assert.equal(iconSrc("javascript:1"), undefined);
+});
+
+test("a media search gives icons by item id and skips anything else", () => {
+  const icon = "https://render.worldofwarcraft.com/forever-us/icons/56/1.jpg";
+  const map = readMediaSearch({
+    results: [
+      { data: { id: 5, assets: [{ key: "icon", value: icon }] } },
+      { data: { id: 6, assets: [{ key: "icon", value: "https://elsewhere.example/icons/1.jpg" }] } },
+      { data: {} },
+    ],
+  });
+  assert.deepEqual([...map], [[5, icon]]);
 });
