@@ -17,6 +17,7 @@ import { classById, kindsFor, type Region, type SlotKey } from "../data.ts";
 import { catalogParams } from "../query.ts";
 import type { ArmorSet } from "../sets.ts";
 import { searchKey } from "../keep.ts";
+import { readDisplay } from "../model.ts";
 import { readIcon as readStoredIcon, readMany, remember, writeIcon, writeMany } from "./store.ts";
 import {
   isIconUrl,
@@ -332,3 +333,14 @@ export async function handle(run: () => Promise<Response>): Promise<Response> {
   }
 }
 
+/**
+ * What the 3D viewer draws for an appearance: its display id. Asked for once
+ * per appearance and kept with the items.
+ */
+export async function displayFor(region: Region, appearance: number): Promise<number | null> {
+  const found = await remember<{ display: number }>(region, "item", `look:${appearance}`, async () => {
+    const display = readDisplay(await get(region, `/data/wow/item-appearance/${appearance}`, "static", 30 * DAY));
+    return display ? { display } : null;
+  });
+  return found?.display ?? null;
+}

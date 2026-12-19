@@ -10,6 +10,7 @@ import { setSlots, setsFor, type ArmorSet } from "./sets.ts";
 import { ALPHABET, decode, dressingRoomUrl, encode } from "./wowhead.ts";
 import { listText, parseOutfits, readShareFragment, shareFragment, upsertOutfit, type Outfit } from "./outfits.ts";
 import { isCurrent, MAX_AGE, searchKey } from "./keep.ts";
+import { modelCache, modelPath, readDisplay } from "./model.ts";
 import { iconSrc, isIconUrl, isRenderUrl, readCharacter, readClasses, readItem, readItemSet, readMediaSearch, readRender, readSearch, renderSrc, type FoundItem } from "./blizzard.ts";
 
 test("Classic's nine classes, each with gear for every slot but maybe off hand and ranged", () => {
@@ -326,4 +327,23 @@ test("character renders pass through this site, and only Blizzard's", () => {
   assert.ok(!isRenderUrl("https://render.worldofwarcraft.com/forever-us/icons/56/1.jpg"));
   assert.ok(!isRenderUrl("https://evil.example/forever-us/character/1.png"));
   assert.equal(renderSrc(render), `/transmog/icon?u=${encodeURIComponent(render)}`);
+});
+
+test("the model pass through only reaches Classic's viewer files", () => {
+  assert.equal(modelPath(["modelviewer", "classic", "meta", "armor", "1", "66289.json"]), "modelviewer/classic/meta/armor/1/66289.json");
+  assert.equal(modelPath(["modelviewer", "classic", "viewer", "viewer.min.js"]), "modelviewer/classic/viewer/viewer.min.js");
+  assert.equal(modelPath(["modelviewer", "live", "viewer", "viewer.min.js"]), null);
+  assert.equal(modelPath(["js", "jquery.js"]), null);
+  assert.equal(modelPath(["modelviewer", "classic", "..", "..", "secret"]), null);
+  assert.equal(modelPath(["modelviewer", "classic", "a?b=c"]), null);
+  assert.equal(modelPath(["modelviewer", "classic", "", "x.json"]), null);
+  assert.match(modelCache("modelviewer/classic/viewer/viewer.min.js"), /s-maxage=86400/);
+  assert.match(modelCache("modelviewer/classic/mo3/123.mo3"), /immutable/);
+});
+
+test("an appearance's display id", () => {
+  assert.equal(readDisplay({ id: 66289, item_display_info_id: 31091 }), 31091);
+  assert.equal(readDisplay({ id: 1 }), null);
+  assert.equal(readDisplay(null), null);
+  assert.equal(readDisplay({ item_display_info_id: "7" }), null);
 });
