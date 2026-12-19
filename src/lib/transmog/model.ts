@@ -1,8 +1,9 @@
 /**
- * The in-page 3D preview. It runs Wowhead's model viewer, whose files live on
- * Wowhead's file host. That host does not let other sites' pages read them, so
- * `/transmog/model/...` passes Classic's viewer files through from this site,
- * and the CDN keeps each one. Cameron chose that for a personal project, knowing
+ * The in-page 3D preview. It runs Wowhead's model viewer with Wowhead's WoW
+ * Forever data (its `classicplus` folder: Forever's items and its modern
+ * character models), whose files live on Wowhead's file host. That host does
+ * not let other sites' pages read them, so `/transmog/model/...` passes those
+ * files through from this site, and the CDN keeps each one. Cameron chose that for a personal project, knowing
  * the files are Wowhead's. Pure, so it is tested.
  */
 
@@ -10,16 +11,11 @@ import type { SlotKey } from "./data.ts";
 
 export const MODEL_HOST = "https://wow.zamimg.com";
 
-/**
- * Wowhead's current Classic viewer build. The plain `classic/viewer/viewer.min.js`
- * is an old build whose model files are gone. If models stop loading after a
- * Wowhead update, read the new build path off Wowhead's Classic dressing room
- * (the viewer.min.js it loads) and change it here.
- */
-export const VIEWER_BUILD = "modelviewer/classic/deployment/viewer/35ee72d/viewer.min.js";
+/** Wowhead's viewer script for its Forever data. */
+export const VIEWER_BUILD = "modelviewer/classicplus/viewer/viewer.min.js";
 
-/** Only the Classic viewer and its game data, and nothing else on that host. */
-const MODEL_PATH = /^modelviewer\/classic\/[a-z0-9_\-/.]{1,200}$/i;
+/** Only the Forever viewer and its game data, and nothing else on that host. */
+const MODEL_PATH = /^modelviewer\/classicplus\/[a-z0-9_\-/.]{1,200}$/i;
 
 /** The path to fetch on Wowhead's host, or null when it is not a viewer file. */
 export function modelPath(segments: readonly string[]): string | null {
@@ -27,17 +23,6 @@ export function modelPath(segments: readonly string[]): string | null {
   if (!MODEL_PATH.test(path)) return null;
   if (segments.some((s) => s === "" || s === "." || s === "..")) return null;
   return path;
-}
-
-/**
- * Where else to look when Classic's data has no file: items new to WoW Forever
- * are only in Wowhead's retail ("live") data. File ids are the same in both,
- * so the live copy stands in. Only game data falls back, never the viewer code
- * or the character models and faces, which must stay Classic's.
- */
-export function liveFallback(path: string): string | null {
-  const m = /^modelviewer\/classic\/((meta\/(armor|item|itemvisual)|m2|skin|bone|textures)\/.+)$/.exec(path);
-  return m ? `modelviewer/live/${m[1]}` : null;
 }
 
 /** The viewer's own code changes now and then; its game data does not. */

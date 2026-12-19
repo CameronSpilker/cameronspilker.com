@@ -1,21 +1,19 @@
 import { handle, json, why } from "@/lib/transmog/server/api";
 
 /** TEMPORARY: read only Blizzard data for a few fixed items, to find why they have no model. Removed after. */
-const IDS = new Set(["10823", "275042", "271746", "271753", "2916"]);
+const ASKS: Record<string, [string, string]> = {
+  "forever-item": ["/data/wow/item/10823", "static-forever-us"],
+  "era-item": ["/data/wow/item/10823", "static-classic1x-us"],
+  "classic-item": ["/data/wow/item/10823", "static-classic-us"],
+  "era-search": ["/data/wow/search/item?id=10823", "static-classic1x-us"],
+  equipment: ["/profile/wow/character/loud-shaxx/equipment", "profile-forever-us"],
+};
 
 export async function GET(req: Request) {
-  const q = new URL(req.url).searchParams;
-  const id = q.get("id") ?? "";
-  const what = q.get("what") ?? "item";
+  const ask = ASKS[new URL(req.url).searchParams.get("ask") ?? ""];
+  if (!ask) return json({ error: "bad" }, 0, 400);
   return handle(async () => {
-    if (what === "appearance") {
-      const a = q.get("a") ?? "";
-      if (!/^\d{1,7}$/.test(a)) return json({ error: "bad" }, 0, 400);
-      return json(await why(`/data/wow/item-appearance/${a}`, new URLSearchParams()), 0);
-    }
-    if (!IDS.has(id)) return json({ error: "bad" }, 0, 400);
-    if (what === "search") return json(await why("/data/wow/search/item", new URLSearchParams({ id })), 0);
-    if (what === "media") return json(await why(`/data/wow/media/item/${id}`, new URLSearchParams()), 0);
-    return json(await why(`/data/wow/item/${id}`, new URLSearchParams()), 0);
+    const [path, ns] = ask;
+    return json(await why(path, ns), 0);
   });
 }

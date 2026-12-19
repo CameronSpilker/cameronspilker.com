@@ -1,14 +1,14 @@
 "use client";
 
 /**
- * Loading Wowhead's Classic model viewer into the page, once: jQuery and the
+ * Loading Wowhead's model viewer for WoW Forever into the page, once: jQuery and the
  * small `WH` global it expects, then its script, all from this site (see
  * `src/lib/transmog/model.ts`).
  */
 
 import { VIEWER_BUILD } from "@/lib/transmog/model";
 
-export const CONTENT_PATH = "/transmog/model/modelviewer/classic/";
+export const CONTENT_PATH = "/transmog/model/modelviewer/classicplus/";
 
 type Win = Window & Record<string, unknown>;
 

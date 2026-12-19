@@ -10,7 +10,7 @@ import { setSlots, setsFor, type ArmorSet } from "./sets.ts";
 import { ALPHABET, decode, dressingRoomUrl, encode } from "./wowhead.ts";
 import { readLastCharacter, listText, parseOutfits, readShareFragment, shareFragment, upsertOutfit, type Outfit } from "./outfits.ts";
 import { isCurrent, MAX_AGE, searchKey } from "./keep.ts";
-import { liveFallback, maleModel, modelCache, modelPath, readDisplay, viewerSlot } from "./model.ts";
+import { maleModel, modelCache, modelPath, readDisplay, viewerSlot } from "./model.ts";
 import { readItemLook, iconSrc, isIconUrl, isRenderUrl, readCharacter, readClasses, readItem, readItemSet, readMediaSearch, readRender, readSearch, renderSrc, type FoundItem } from "./blizzard.ts";
 
 test("Classic's nine classes, each with gear for every slot but maybe off hand and ranged", () => {
@@ -329,16 +329,17 @@ test("character renders pass through this site, and only Blizzard's", () => {
   assert.equal(renderSrc(render), `/transmog/icon?u=${encodeURIComponent(render)}`);
 });
 
-test("the model pass through only reaches Classic's viewer files", () => {
-  assert.equal(modelPath(["modelviewer", "classic", "meta", "armor", "1", "66289.json"]), "modelviewer/classic/meta/armor/1/66289.json");
-  assert.equal(modelPath(["modelviewer", "classic", "viewer", "viewer.min.js"]), "modelviewer/classic/viewer/viewer.min.js");
+test("the model pass through only reaches Wowhead's Forever viewer files", () => {
+  assert.equal(modelPath(["modelviewer", "classicplus", "meta", "armor", "19", "744531.json"]), "modelviewer/classicplus/meta/armor/19/744531.json");
+  assert.equal(modelPath(["modelviewer", "classicplus", "viewer", "viewer.min.js"]), "modelviewer/classicplus/viewer/viewer.min.js");
+  assert.equal(modelPath(["modelviewer", "classic", "viewer", "viewer.min.js"]), null);
   assert.equal(modelPath(["modelviewer", "live", "viewer", "viewer.min.js"]), null);
   assert.equal(modelPath(["js", "jquery.js"]), null);
-  assert.equal(modelPath(["modelviewer", "classic", "..", "..", "secret"]), null);
-  assert.equal(modelPath(["modelviewer", "classic", "a?b=c"]), null);
-  assert.equal(modelPath(["modelviewer", "classic", "", "x.json"]), null);
-  assert.match(modelCache("modelviewer/classic/viewer/viewer.min.js"), /s-maxage=86400/);
-  assert.match(modelCache("modelviewer/classic/mo3/123.mo3"), /immutable/);
+  assert.equal(modelPath(["modelviewer", "classicplus", "..", "..", "secret"]), null);
+  assert.equal(modelPath(["modelviewer", "classicplus", "a?b=c"]), null);
+  assert.equal(modelPath(["modelviewer", "classicplus", "", "x.json"]), null);
+  assert.match(modelCache("modelviewer/classicplus/viewer/viewer.min.js"), /s-maxage=86400/);
+  assert.match(modelCache("modelviewer/classicplus/m2/123.m2"), /immutable/);
 });
 
 test("an appearance's display id", () => {
@@ -366,13 +367,6 @@ test("an item's look from the item itself, for items the search misses", () => {
   assert.deepEqual(readItemLook({}), { appearance: undefined, type: undefined });
 });
 
-test("items new to Forever fall back to Wowhead's live data, the body never does", () => {
-  assert.equal(liveFallback("modelviewer/classic/meta/armor/5/735665.json"), "modelviewer/live/meta/armor/5/735665.json");
-  assert.equal(liveFallback("modelviewer/classic/textures/140525.webp"), "modelviewer/live/textures/140525.webp");
-  assert.equal(liveFallback("modelviewer/classic/meta/charactercustomization/1.json"), null);
-  assert.equal(liveFallback("modelviewer/classic/meta/character/1.json"), null);
-  assert.equal(liveFallback("modelviewer/classic/deployment/viewer/35ee72d/viewer.min.js"), null);
-});
 
 test("the last character looked up is read back carefully", () => {
   assert.deepEqual(readLastCharacter('{"region":"us","name":"Loud","surname":"Shaxx"}'), { region: "us", name: "Loud", surname: "Shaxx" });
