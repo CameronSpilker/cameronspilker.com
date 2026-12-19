@@ -45,33 +45,48 @@ async function snippet(res: Response): Promise<string> {
 }
 
 export function transmogEnabled(): boolean {
-  return Boolean(process.env.BLIZZARD_CLIENT_ID && process.env.BLIZZARD_CLIENT_SECRET);
+  return Boolean(key(process.env.BLIZZARD_CLIENT_ID) && key(process.env.BLIZZARD_CLIENT_SECRET));
 }
 
 const DAY = 86_400;
 let token: { value: string; expires: number } | null = null;
 
-async function accessToken(): Promise<string> {
-  const id = process.env.BLIZZARD_CLIENT_ID;
-  const secret = process.env.BLIZZARD_CLIENT_SECRET;
+/** Keys pasted into a dashboard often carry a stray space or line break. */
+const key = (v: string | undefined) => v?.trim() || undefined;
+
+/**
+ * A client credentials token. Battle.net's global token address comes first;
+ * if it fails with a server error, the region's own one is tried.
+ */
+async function accessToken(region: Region = "us"): Promise<string> {
+  const id = key(process.env.BLIZZARD_CLIENT_ID);
+  const secret = key(process.env.BLIZZARD_CLIENT_SECRET);
   if (!id || !secret) throw new NotConfigured();
   if (token && token.expires > Date.now() + 60_000) return token.value;
 
-  const res = await fetch("https://oauth.battle.net/token", {
-    method: "POST",
-    headers: {
-      authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}`,
-      "content-type": "application/x-www-form-urlencoded",
-    },
-    body: "grant_type=client_credentials",
-    cache: "no-store",
-    signal: AbortSignal.timeout(6000),
-  });
-  if (!res.ok) throw new Upstream(res.status, "token", await snippet(res));
-  const body = (await res.json()) as { access_token?: string; expires_in?: number };
-  if (!body.access_token) throw new Upstream(502);
-  token = { value: body.access_token, expires: Date.now() + (body.expires_in ?? 3600) * 1000 };
-  return token.value;
+  let failure: Upstream | null = null;
+  for (const url of ["https://oauth.battle.net/token", `https://${region}.battle.net/oauth/token`]) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}`,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: "grant_type=client_credentials",
+      cache: "no-store",
+      signal: AbortSignal.timeout(6000),
+    });
+    if (res.ok) {
+      const body = (await res.json()) as { access_token?: string; expires_in?: number };
+      if (!body.access_token) throw new Upstream(502, url, "no access_token");
+      token = { value: body.access_token, expires: Date.now() + (body.expires_in ?? 3600) * 1000 };
+      return token.value;
+    }
+    failure = new Upstream(res.status, url, await snippet(res));
+    // A 4xx is about the key itself, which another address will not fix.
+    if (res.status < 500) break;
+  }
+  throw failure ?? new Upstream(502, "token");
 }
 
 type Namespace = "static" | "dynamic" | "profile";
@@ -85,7 +100,7 @@ async function get(region: Region, path: string, ns: Namespace, revalidate: numb
 
   for (let attempt = 0; attempt < 2; attempt++) {
     const res = await fetch(url, {
-      headers: { authorization: `Bearer ${await accessToken()}` },
+      headers: { authorization: `Bearer ${await accessToken(region)}` },
       next: { revalidate },
       signal: AbortSignal.timeout(8000),
     });
