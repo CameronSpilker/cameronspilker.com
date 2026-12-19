@@ -139,7 +139,7 @@ export function readSearch(body: unknown): SearchPage {
     const quality = str(obj(d.quality).type);
     if (quality === "POOR") continue;
     // Blizzard's placeholder items ("DNT LEGS", "[PH] ...") are not in the game.
-    if (/^(DNT\b|\[PH\])/i.test(name)) continue;
+    if (/^(DNT\b|\[PH\]|Transmog UI\b)/i.test(name)) continue;
     items.push({
       id,
       name,

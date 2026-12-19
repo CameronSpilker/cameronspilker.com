@@ -172,6 +172,7 @@ test("search results drop grey items, placeholders and missing names", () => {
       { data: { id: 3 } },
       { data: { id: 4, name: { en_US: "DNT LEGS" }, quality: { type: "UNCOMMON" } } },
       { data: { id: 5, name: { en_US: "[PH] Robe" }, quality: { type: "EPIC" } } },
+      { data: { id: 6, name: { en_US: "Transmog UI Chest Item" }, quality: { type: "COMMON" } } },
     ],
   });
   assert.deepEqual(page, { pageCount: 3, items: [{ id: 1, name: "Hat", requiredLevel: 10, kind: "Plate", quality: "RARE" }] });
