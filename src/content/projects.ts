@@ -29,7 +29,8 @@ export type Project = {
 };
 
 /**
- * Display order. Cardtacular leads and gets the big card. The lab is last
+ * Display order. Cardtacular leads and gets the big card. Covered and the
+ * transmog planner live on this site, so their buttons stay in the same tab. The lab is last
  * because it has a card of its own, with its numbers and countdown, under the
  * rest.
  *
@@ -67,6 +68,25 @@ export const projects: Project[] = [
     summary: "Upload your HOA's financial statements and see whether the books look healthy.",
     href: "https://hoapulse.net",
     cta: { label: "Check your HOA's books", href: "https://hoapulse.net" },
+  },
+  {
+    slug: "covered",
+    name: "Covered",
+    state: "live",
+    kicker: "For friends, with play chips",
+    summary: "Bet the spread against your friends with play chips. Most chips at the end of the season wins.",
+    href: "/covered",
+    // Leagues are invite only, so the button leads to the page that shows how it plays.
+    cta: { label: "See how Covered plays", href: "/covered" },
+  },
+  {
+    slug: "transmog",
+    name: "Transmog Planner",
+    state: "live",
+    kicker: "For WoW Forever players",
+    summary: "Look up your character, try on outfits in 3D, and get a list of where each piece comes from.",
+    href: "/transmog",
+    cta: { label: "Plan an outfit", href: "/transmog" },
   },
   {
     slug: "full-data-stack-lab",

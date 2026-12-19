@@ -50,13 +50,17 @@ export function Projects() {
   );
 }
 
+/** Projects on other sites open in a new tab; the ones on this site do not. */
+function external(href: string) {
+  return /^https?:/.test(href) ? { target: "_blank", rel: "noreferrer" } : {};
+}
+
 function Shot({ project, image }: { project: Project; image?: string }) {
   if (!image) return null;
   return (
     <a
       href={project.cta.href}
-      target="_blank"
-      rel="noreferrer"
+      {...external(project.cta.href)}
       tabIndex={-1}
       aria-hidden="true"
       className="block overflow-hidden rounded-2xl border border-line/70 bg-surface"
@@ -76,8 +80,7 @@ function Cta({ project }: { project: Project }) {
   return (
     <a
       href={project.cta.href}
-      target="_blank"
-      rel="noreferrer"
+      {...external(project.cta.href)}
       className="inline-block rounded-full bg-bright px-5 py-2.5 text-sm font-semibold text-ink transition-opacity hover:opacity-90"
     >
       {project.cta.label} <span aria-hidden="true">→</span>
