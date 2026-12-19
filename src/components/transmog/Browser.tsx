@@ -6,6 +6,7 @@ import { DEFAULT_FILTERS, PREFS_KEY, QUALITIES, SOON, browse, readPrefs, toggle,
 import { setLevel, setSlots, setsFor, type ArmorSet } from "@/lib/transmog/sets";
 import type { Piece, Pieces } from "@/lib/transmog/outfits";
 import { transmog as copy } from "@/content/transmog";
+import { itemUrl } from "@/lib/transmog/wowhead";
 import { api, type Found, type SetWithIcons } from "./client";
 import { ItemIcon, qualityColor } from "./ItemIcon";
 import { SlotStrip } from "./Doll";
@@ -192,6 +193,23 @@ export function Browser({
           ) : null}
         </div>
 
+        {view === "looks" ? (
+          <div className="tm-scroll-x -mt-1 flex gap-1.5 px-3 pb-2">
+            {QUALITIES.map((q) => (
+              <button
+                key={q}
+                type="button"
+                aria-pressed={filters.qualities.includes(q)}
+                className="tm-chip"
+                style={{ color: QUALITY_COLORS[q] }}
+                onClick={() => set({ qualities: filters.qualities.includes(q) ? filters.qualities.filter((x) => x !== q) : [...filters.qualities, q] })}
+              >
+                {t.qualities[q]}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
         {view === "looks" && more ? (
           <div className="mx-3 mb-2 grid gap-2 border-b border-[#2a2216] pb-2">
             <input
@@ -202,28 +220,6 @@ export function Browser({
               enterKeyHint="search"
               className="tm-input min-h-9 text-sm"
             />
-            <div className="tm-scroll-x flex gap-1.5">
-              {QUALITIES.map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  aria-pressed={filters.qualities.includes(q)}
-                  className="tm-chip"
-                  style={{ color: QUALITY_COLORS[q] }}
-                  onClick={() => set({ qualities: filters.qualities.includes(q) ? filters.qualities.filter((x) => x !== q) : [...filters.qualities, q] })}
-                >
-                  {t.qualities[q]}
-                </button>
-              ))}
-            </div>
-            <div className="tm-scroll-x flex items-center gap-1.5">
-              <span className="shrink-0 text-xs text-[var(--tm-dim)]">{t.sort}</span>
-              {(Object.keys(t.sorts) as SortBy[]).map((s) => (
-                <button key={s} type="button" aria-pressed={filters.sort === s} className="tm-chip" onClick={() => set({ sort: s })}>
-                  {t.sorts[s]}
-                </button>
-              ))}
-            </div>
             <div className="flex flex-wrap gap-1.5">
               <button type="button" aria-pressed={filters.favouritesOnly} className="tm-chip" onClick={() => set({ favouritesOnly: !filters.favouritesOnly })}>
                 <Icon d={STAR} size={13} />
@@ -247,6 +243,7 @@ export function Browser({
               level={level}
               kinds={chosenKinds}
               filters={filters}
+              onFilters={set}
               prefs={prefs}
               wearing={current?.id}
               onWear={(item) => onWear(slot, asPiece(item), item.quality)}
@@ -294,6 +291,7 @@ function Looks({
   level,
   kinds,
   filters,
+  onFilters,
   prefs,
   wearing,
   onWear,
@@ -306,6 +304,7 @@ function Looks({
   level: number;
   kinds: string[];
   filters: Filters;
+  onFilters: (patch: Partial<Filters>) => void;
   prefs: Prefs;
   wearing: number | undefined;
   onWear: (item: Found) => void;
@@ -350,14 +349,46 @@ function Looks({
       </div>
     );
 
-  const looks = result!.looks;
-  if (!looks.length) return <p className="px-2 py-6 text-center text-sm text-[var(--tm-dim)]">{t.none}</p>;
+  const { looks, total, aboveCap } = result!;
   const favs = new Set(prefs.favourites);
   const hidden = new Set(prefs.hidden);
+  const narrowed = filters.qualities.length > 0 || filters.text.trim() !== "";
 
   return (
     <>
-      <p className="px-2 pt-1 pb-1.5 text-[11px] tracking-wider text-[var(--tm-dim)] uppercase">{t.count(looks.length)}</p>
+      {/* What the filters leave out, so a short list never reads as everything there is. */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 pt-1 pb-2">
+        <p className="min-w-0 flex-1 text-[11px] tracking-wider text-[var(--tm-dim)] uppercase">{t.showing(looks.length, total)}</p>
+        <label className="flex shrink-0 items-center gap-1.5 text-xs text-[var(--tm-dim)]">
+          {t.sort}
+          <select
+            value={filters.sort}
+            onChange={(e) => onFilters({ sort: e.target.value as SortBy })}
+            className="tm-input min-h-8 w-auto px-2 py-1 text-xs"
+          >
+            {(Object.keys(t.sorts) as SortBy[]).map((s) => (
+              <option key={s} value={s}>
+                {t.sorts[s]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {aboveCap > 0 || narrowed ? (
+          <div className="flex w-full flex-wrap gap-1.5">
+            {aboveCap > 0 ? (
+              <button type="button" className="tm-chip" onClick={() => onFilters({ cap: "any" })}>
+                {t.aboveCap(aboveCap)}
+              </button>
+            ) : null}
+            {narrowed ? (
+              <button type="button" className="tm-chip" onClick={() => onFilters({ qualities: [], text: "" })}>
+                {t.clear}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      {!looks.length ? <p className="px-2 py-6 text-center text-sm text-[var(--tm-dim)]">{t.none}</p> : null}
       <ul>
         {looks.slice(0, shown).map((g) => (
           <LookRow
@@ -376,21 +407,22 @@ function Looks({
       </ul>
       {looks.length > shown ? (
         <button type="button" className="tm-btn-quiet mx-auto mt-3 flex" onClick={() => setShown((n) => n + PAGE)}>
-          {t.count(looks.length - shown)}
+          {t.showMore(Math.min(PAGE, looks.length - shown))}
         </button>
       ) : null}
     </>
   );
 }
 
-function ItemLine({ item, small }: { item: Found; small?: boolean }) {
+function ItemLine({ item, small, tag }: { item: Found; small?: boolean; tag?: string }) {
   return (
     <span className="min-w-0 flex-1">
       <span className={`tm-serif block leading-snug break-words ${small ? "text-[13px]" : "text-[15px]"}`} style={{ color: qualityColor(item.quality) }}>
         {item.name}
+        {tag ? <span className="tm-tag ml-1.5 align-[1px]">{tag}</span> : null}
       </span>
       <span className="block text-[11px] text-[var(--tm-dim)]">
-        {[item.kind, t.level(item.requiredLevel), t.ilvl(item.ilvl)].filter(Boolean).join(" · ")}
+        {[small ? t.qualities[item.quality ?? ""] : item.kind, t.level(item.requiredLevel), t.ilvl(item.ilvl)].filter(Boolean).join(" · ")}
       </span>
     </span>
   );
@@ -428,7 +460,7 @@ function LookRow({
       <div className="flex items-center gap-1 pr-1">
         <button type="button" onClick={() => onWear(pick)} aria-pressed={on} className="flex min-w-0 flex-1 items-center gap-2.5 p-1.5 text-left">
           <ItemIcon src={pick.icon} quality={pick.quality} size={42} />
-          <ItemLine item={pick} />
+          <ItemLine item={pick} tag={others > 0 ? t.easiest : undefined} />
         </button>
         <button
           type="button"
@@ -454,16 +486,32 @@ function LookRow({
         </button>
       ) : null}
       {open ? (
-        <ul className="ml-[3.1rem] border-l border-[#3a3022] pb-1">
-          {items.slice(1).map((i) => (
-            <li key={i.id}>
-              <button type="button" onClick={() => onWear(i)} aria-pressed={i.id === wearing} className="flex w-full items-center gap-2 px-2 py-1 text-left">
-                <ItemIcon src={i.icon} quality={i.quality} size={28} />
-                <ItemLine item={i} small />
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="ml-[3.1rem] border-l border-[#3a3022] pb-1.5">
+          <p className="px-2 pb-1 text-[11px] text-[var(--tm-dim)]">{t.easiestNote}</p>
+          <ul>
+            {items.map((i, n) => (
+              <li key={i.id} className="flex items-center gap-1 pr-1">
+                <button
+                  type="button"
+                  onClick={() => onWear(i)}
+                  aria-pressed={i.id === wearing}
+                  className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left"
+                >
+                  <ItemIcon src={i.icon} quality={i.quality} size={28} />
+                  <ItemLine item={i} small tag={n === 0 ? t.easiest : undefined} />
+                </button>
+                <a
+                  href={itemUrl(i.id)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="shrink-0 px-1.5 py-1 text-[11px] text-[var(--tm-gold-soft)] underline"
+                >
+                  {t.sources}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
     </li>
   );

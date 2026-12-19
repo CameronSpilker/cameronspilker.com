@@ -14,7 +14,7 @@
 
 import { NextResponse } from "next/server";
 import { classById, kindsFor, type Region, type SlotKey } from "../data.ts";
-import { catalogParams } from "../query.ts";
+import { CATALOG_PAGES, catalogParams } from "../query.ts";
 import type { ArmorSet } from "../sets.ts";
 import { searchKey } from "../keep.ts";
 import { readDisplay, type ItemModel } from "../model.ts";
@@ -130,6 +130,11 @@ async function get(
       token = null;
       continue;
     }
+    // Over the per second limit: wait a moment and try once more, no more.
+    if (res.status === 429 && attempt === 0) {
+      await new Promise((r) => setTimeout(r, 1000));
+      continue;
+    }
     if (!res.ok) throw new Upstream(res.status, `${path}?namespace=${params.get("namespace")}`, await snippet(res));
     return res.json();
   }
@@ -146,12 +151,16 @@ async function iconsFor(region: Region, ids: number[]): Promise<Map<number, stri
   const unique = [...new Set(ids)];
   const kept = await readMany<string>(region, "icon", unique.map(String));
   const found = new Map<number, string>();
+  // An empty string is a remembered "Blizzard has no icon", so it is not asked again.
+  const none = new Set<number>();
   for (const id of unique) {
     const k = kept.get(String(id));
-    if (k?.current) found.set(id, k.body);
+    if (!k?.current) continue;
+    if (k.body) found.set(id, k.body);
+    else none.add(id);
   }
 
-  const wanted = unique.filter((id) => !found.has(id));
+  const wanted = unique.filter((id) => !found.has(id) && !none.has(id));
   const fetched = new Map<number, string>();
   if (wanted.length > 1) {
     // A hundred ids a call keeps the address a sensible length.
@@ -168,9 +177,16 @@ async function iconsFor(region: Region, ids: number[]): Promise<Map<number, stri
   // One by one only for a few stragglers; a big catalog goes without rather than spend hundreds of calls.
   const missing = wanted.filter((id) => !fetched.has(id)).slice(0, 20);
   const singles = await Promise.all(missing.map(async (id) => [id, await iconFromBlizzard(region, id)] as const));
-  for (const [id, url] of singles) if (url) fetched.set(id, url);
+  const absent: number[] = [];
+  for (const [id, url] of singles) {
+    if (url) fetched.set(id, url);
+    else if (url === null) absent.push(id);
+  }
 
-  writeMany(region, "icon", [...fetched].map(([id, url]) => ({ key: String(id), body: url })));
+  writeMany(region, "icon", [
+    ...[...fetched].map(([id, url]) => ({ key: String(id), body: url })),
+    ...absent.map((id) => ({ key: String(id), body: "" })),
+  ]);
   for (const id of wanted) {
     const url = fetched.get(id) ?? kept.get(String(id))?.body;
     if (url) found.set(id, url);
@@ -178,9 +194,10 @@ async function iconsFor(region: Region, ids: number[]): Promise<Map<number, stri
   return found;
 }
 
-async function iconFromBlizzard(region: Region, id: number): Promise<string | undefined> {
+/** The icon URL; null when Blizzard says there is none; undefined when the call failed, so it is asked again. */
+async function iconFromBlizzard(region: Region, id: number): Promise<string | null | undefined> {
   try {
-    return readIcon(await get(region, `/data/wow/media/item/${id}`, "static", 30 * DAY));
+    return readIcon(await get(region, `/data/wow/media/item/${id}`, "static", 30 * DAY)) ?? null;
   } catch {
     return undefined;
   }
@@ -258,9 +275,18 @@ export async function catalog(
   const kind = cls ? kindsFor(slot, cls, level).kinds.find((k) => k.key === kindKey) : undefined;
   if (!kind) return null;
   const params = catalogParams(kind.query);
-  const page = await remember(region, "search", searchKey(params), async () =>
-    readSearch(await get(region, "/data/wow/search/item", "static", DAY, params)),
-  );
+  const page = await remember(region, "search", searchKey(params), async () => {
+    const first = readSearch(await get(region, "/data/wow/search/item", "static", DAY, params));
+    // One page holds a whole kind today; if a patch ever pushes one past it,
+    // the rest are read too (a few at most) rather than silently left out.
+    const more = Math.min(first.pageCount, CATALOG_PAGES) - 1;
+    const rest = await Promise.all(
+      Array.from({ length: Math.max(0, more) }, (_, i) =>
+        get(region, "/data/wow/search/item", "static", DAY, catalogParams(kind.query, i + 2)).then((b) => readSearch(b)),
+      ),
+    );
+    return { items: [...first.items, ...rest.flatMap((p) => p.items)], pageCount: first.pageCount };
+  });
   const items = page?.items ?? [];
   const art = await iconsFor(region, items.map((i) => i.id));
   return { items: items.map((i) => ({ ...i, icon: art.get(i.id) })) };

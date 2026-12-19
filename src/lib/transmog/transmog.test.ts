@@ -90,7 +90,7 @@ const item = (id: number, over: Partial<FoundItem> = {}): FoundItem => ({
   ...over,
 });
 
-test("items that look alike are one look, worn from the one you can use soonest", () => {
+test("items that look alike are one look", () => {
   const looks = groupLooks([item(1, { appearance: 9, requiredLevel: 50 }), item(2, { appearance: 9, requiredLevel: 42 }), item(3)]);
   assert.equal(looks.length, 2);
   const shared = looks.find((l) => l.key === 9)!;
@@ -113,6 +113,27 @@ test("browsing caps the level at two past yours by default, and hides what you h
   assert.deepEqual(readPrefs('{"hidden":[1,"x",2.5],"favourites":[3]}'), { hidden: [1], favourites: [3] });
   assert.deepEqual(readPrefs("nope"), { hidden: [], favourites: [] });
   assert.deepEqual(toggle([1, 2], 1), [2]);
+});
+
+test("a look is worn from its easiest item, and the list says what the filters leave out", () => {
+  const [look] = groupLooks([
+    item(1, { appearance: 7, quality: "EPIC", requiredLevel: 30 }),
+    item(2, { appearance: 7, quality: "RARE", requiredLevel: 40 }),
+    item(3, { appearance: 7, quality: "UNCOMMON", requiredLevel: 45, ilvl: 50 }),
+    item(4, { appearance: 7, quality: "UNCOMMON", requiredLevel: 45, ilvl: 48 }),
+  ]);
+  assert.deepEqual(look.items.map((i) => i.id), [4, 3, 2, 1], "plainest quality, then lowest level, then item level");
+  assert.equal(look.pick.id, 4);
+
+  const items = [item(1, { requiredLevel: 49, ilvl: 55 }), item(2, { requiredLevel: 52, ilvl: 57 }), item(3, { requiredLevel: 20, ilvl: 25, quality: "RARE" })];
+  const none = { hidden: [], favourites: [] };
+  const r = browse(items, 47, DEFAULT_FILTERS, none);
+  assert.deepEqual([r.looks.length, r.total, r.aboveCap], [2, 3, 1]);
+  const rare = browse(items, 47, { ...DEFAULT_FILTERS, qualities: ["RARE"] }, none);
+  assert.deepEqual([rare.looks.length, rare.total, rare.aboveCap], [1, 3, 0]);
+  assert.equal(browse(items, 47, { ...DEFAULT_FILTERS, cap: "any" }, none).aboveCap, 0);
+  assert.deepEqual(browse(items, 47, { ...DEFAULT_FILTERS, cap: "any", sort: "ilvlUp" }, none).looks.map((l) => l.key), [3, 1, 2]);
+  assert.deepEqual(browse(items, 47, { ...DEFAULT_FILTERS, cap: "any", sort: "ilvlDown" }, none).looks.map((l) => l.key), [2, 1, 3]);
 });
 
 test("sets show when the class may wear every piece by the level cap", () => {
