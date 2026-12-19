@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { SLOTS, classById, isRegion, raceById } from "@/lib/transmog/data";
 import { readShareFragment } from "@/lib/transmog/outfits";
-import { fail, itemDetail } from "@/lib/transmog/server/api";
+import { fail, iconImage, itemDetail } from "@/lib/transmog/server/api";
 import { whereText } from "@/components/transmog/where";
 import { transmog as copy } from "@/content/transmog";
 
@@ -19,7 +19,7 @@ const ROW = 118;
 /**
  * The outfit as a picture for a phone's photos: every piece's icon, name and
  * where it comes from, with ticks. Drawn from the outfit link each time, so
- * nothing is stored; item data comes through the same cached Blizzard calls as
+ * the picture itself is not kept; items and icons come from the same store as
  * the page.
  */
 export async function GET(req: Request) {
@@ -30,6 +30,12 @@ export async function GET(req: Request) {
 
   const rows = SLOTS.filter((s) => shared.pieces[s.key]);
   const details = await Promise.all(rows.map((s) => itemDetail(region, shared.pieces[s.key]!.id).catch(() => null)));
+  const icons = await Promise.all(
+    details.map(async (d) => {
+      const icon = d?.icon ? await iconImage(d.icon) : null;
+      return icon ? `data:${icon.type};base64,${Buffer.from(icon.bytes).toString("base64")}` : null;
+    }),
+  );
   const cls = classById(shared.look.classId);
   const race = raceById(shared.look.raceId);
   const height = 300 + Math.max(rows.length, 1) * ROW + 120;
@@ -61,7 +67,7 @@ export async function GET(req: Request) {
                   }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {d?.icon ? <img src={d.icon} width={76} height={76} alt="" /> : null}
+                  {icons[i] ? <img src={icons[i]!} width={76} height={76} alt="" /> : null}
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", marginLeft: 28, flex: 1 }}>
                   <div style={{ display: "flex", fontSize: 22, color: "#9db3c6", letterSpacing: 3 }}>{s.label.toUpperCase()}</div>

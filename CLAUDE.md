@@ -42,7 +42,7 @@ src/
 │   ├── debt/       # Month by month payoff simulation, in whole cents
 │   ├── covered/    # Covered: spread rules, ESPN reader, standings (pure, tested); server/ holds DB, sign in, sync
 │   ├── games/      # Pixel Football and Color Echo rules (pure, tested) and the Web Audio beeper
-│   ├── transmog/   # WoW Forever transmog planner: classes, search rules, Wowhead links, outfit links (pure, tested); server/ holds the Blizzard key
+│   ├── transmog/   # WoW Forever transmog planner: classes, search rules, Wowhead links, outfit links, data ages (pure, tested); server/ holds the Blizzard key and the game data store
 │   └── gifts/      # Gift list: ids, prices, page reader, input checks; server/ holds the DB
 └── content/
     ├── site.ts        # name, tagline, contact links, Full Data Stack Lab URLs
@@ -459,9 +459,8 @@ It is not a tool, because Blizzard's API cannot be called from a page: every
 call needs a token made with a client secret, and Battle.net offers no public
 client flow. So it has one server piece, `src/lib/transmog/server/api.ts`,
 behind three GET routes under `/transmog/api` (character, search, item),
-`/transmog/image` and `/transmog/icon`. Cameron agreed to that. It holds the key and stores nothing:
-game data is cached by Next's fetch cache, a character for five minutes. The
-routes only pass Blizzard values that passed the checks in `query.ts`, so they
+`/transmog/image` and `/transmog/icon`. Cameron agreed to that. It holds the key.
+The routes only pass Blizzard values that passed the checks in `query.ts`, so they
 are never a general proxy. Keep it that way.
 
 There are no accounts, on purpose. The page's address is the outfit: it keeps
@@ -473,12 +472,24 @@ outfit's icons and punch list as a PNG at `/transmog/image?o=<fragment>`
 (`next/og`), for the phone's photos; it is drawn from the link each time, so
 nothing is kept. Wowhead's 3D view cannot go in the picture.
 
-Blizzard allows 100 requests a second and 36,000 an hour per client, so a page
-of search results gets its icons from one media search (`iconsFor`), not one
-call per item. Icons load through `/transmog/icon?u=<Blizzard icon URL>`, which
-the CDN keeps for a year: Blizzard's media guide asks sites to serve copies of
-icons rather than link to its servers. It only fetches URLs on Blizzard's icon
-host (`isIconUrl`).
+Blizzard allows 100 requests a second and 36,000 an hour per client, so the
+planner keeps a copy of Forever's game data in Postgres and asks Blizzard once
+per thing, not once per visitor. Cameron asked for that. `server/store.ts`
+reads through `transmog.data` (an item's details, an item's icon URL, a page
+of search results) and `transmog.icons` (icon images, byte for byte). A copy
+is asked for again after an age per kind (`keep.ts`, pure and tested: items 30
+days, icon URLs 90, searches 7, images never), and an old copy is served if
+Blizzard does not answer. Nothing about a person is stored: characters are
+only cached by Next's fetch cache for five minutes. The store is optional:
+without the database, or if it fails, every read misses and the planner asks
+Blizzard as before. Writes run after the response (`after`).
+
+What does reach Blizzard is batched: a page of search results gets its icons
+from one media search (`iconsFor`), not one call per item. Icons load through
+`/transmog/icon?u=<Blizzard icon URL>`, from the store, and the CDN keeps them
+for a year: Blizzard's media guide asks sites to serve copies of icons rather
+than link to its servers. It only fetches URLs on Blizzard's icon host
+(`isIconUrl`). The saved image embeds the stored icons too.
 
 The 3D view is Wowhead's, not ours: "See it in 3D" builds a dressing room link
 (`dressingRoomUrl` in `wowhead.ts`) on Wowhead's main site, which has no Forever
@@ -495,7 +506,9 @@ would need a stored hourly snapshot, so they are not here.
 
 Setup: `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET` from a client made at
 develop.battle.net (no redirect URI needed). Without them the page says it is
-not switched on.
+not switched on. For the store, run `db/transmog.sql` (safe to run twice) and
+set `TRANSMOG_DATABASE_URL` to that database's transaction pooler (port 6543).
+It holds only game data, so it may share the gift list's Supabase project.
 
 ## Before pushing
 

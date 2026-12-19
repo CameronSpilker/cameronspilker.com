@@ -1,9 +1,9 @@
 /**
  * The planner's only server code: it holds the Blizzard API key and asks
- * Blizzard on a visitor's behalf. It stores nothing. Game data (items, icons,
- * bosses) is cached by Next's fetch cache because it is the same for everyone;
- * character lookups are cached for five minutes so a refresh does not cost a
- * call.
+ * Blizzard on a visitor's behalf. Game data (items, icons, search results) is
+ * the same for everyone, so it is kept in Postgres (`store.ts`) and asked for
+ * once; Next's fetch cache sits behind that. Characters are never stored, only
+ * cached for five minutes so a refresh does not cost a call.
  *
  * Every call reads WoW Forever's data (the `-forever-` namespaces), so items,
  * bosses and characters are only ever Forever's.
@@ -15,7 +15,10 @@
 import { NextResponse } from "next/server";
 import { classById, queriesFor, type Region, type SlotKey } from "../data.ts";
 import { itemSearchParams } from "../query.ts";
+import { searchKey } from "../keep.ts";
+import { readIcon as readStoredIcon, readMany, remember, writeIcon, writeMany } from "./store.ts";
 import {
+  isIconUrl,
   readCharacter,
   readDrops,
   readIcon,
@@ -117,31 +120,63 @@ async function get(region: Region, path: string, ns: Namespace, revalidate: numb
 }
 
 /**
- * Icons for many items in one call (a media search), so a page of results
- * costs one request rather than one per item: Blizzard allows 100 a second.
- * Any the search misses are asked for one by one.
+ * Icons for many items. Stored ones come from the database; the rest come
+ * from one media search, so a page of results costs one request rather than
+ * one per item (Blizzard allows 100 a second), and any the search misses are
+ * asked for one by one. What Blizzard gives is stored for next time.
  */
 async function iconsFor(region: Region, ids: number[]): Promise<Map<number, string>> {
   const unique = [...new Set(ids)];
-  let found = new Map<number, string>();
-  if (unique.length > 1) {
-    const params = new URLSearchParams({ _tag: "item", id: unique.join("||"), _pageSize: String(unique.length) });
-    found = await get(region, "/data/wow/search/media", "static", 30 * DAY, params)
+  const kept = await readMany<string>(region, "icon", unique.map(String));
+  const found = new Map<number, string>();
+  for (const id of unique) {
+    const k = kept.get(String(id));
+    if (k?.current) found.set(id, k.body);
+  }
+
+  const wanted = unique.filter((id) => !found.has(id));
+  let fetched = new Map<number, string>();
+  if (wanted.length > 1) {
+    const params = new URLSearchParams({ _tag: "item", id: wanted.join("||"), _pageSize: String(wanted.length) });
+    fetched = await get(region, "/data/wow/search/media", "static", 30 * DAY, params)
       .then(readMediaSearch)
       .catch(() => new Map<number, string>());
   }
-  const missing = unique.filter((id) => !found.has(id));
-  const singles = await Promise.all(missing.map(async (id) => [id, await icon(region, id)] as const));
-  for (const [id, url] of singles) if (url) found.set(id, url);
+  const missing = wanted.filter((id) => !fetched.has(id));
+  const singles = await Promise.all(missing.map(async (id) => [id, await iconFromBlizzard(region, id)] as const));
+  for (const [id, url] of singles) if (url) fetched.set(id, url);
+
+  writeMany(region, "icon", [...fetched].map(([id, url]) => ({ key: String(id), body: url })));
+  for (const id of wanted) {
+    const url = fetched.get(id) ?? kept.get(String(id))?.body;
+    if (url) found.set(id, url);
+  }
   return found;
 }
 
-async function icon(region: Region, id: number): Promise<string | undefined> {
+async function iconFromBlizzard(region: Region, id: number): Promise<string | undefined> {
   try {
     return readIcon(await get(region, `/data/wow/media/item/${id}`, "static", 30 * DAY));
   } catch {
     return undefined;
   }
+}
+
+/**
+ * An icon image, from the database or else from Blizzard's icon host (then
+ * stored). Only URLs on that host pass `isIconUrl`, so this fetches nothing
+ * else.
+ */
+export async function iconImage(url: string): Promise<{ type: string; bytes: Uint8Array } | null> {
+  if (!isIconUrl(url)) return null;
+  const kept = await readStoredIcon(url);
+  if (kept) return kept;
+  const res = await fetch(url, { signal: AbortSignal.timeout(6000), next: { revalidate: 365 * DAY } }).catch(() => null);
+  const type = res?.headers.get("content-type")?.split(";")[0].trim() ?? "";
+  if (!res?.ok || !type.startsWith("image/")) return null;
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  writeIcon(url, type, bytes);
+  return { type, bytes };
 }
 
 export type WithIcon<T> = T & { icon?: string };
@@ -178,9 +213,13 @@ export async function searchItems(
   const cls = classById(classId);
   if (!cls) return { items: [], more: false };
   const pages = await Promise.all(
-    queriesFor(slot, cls, level).map(async (q) =>
-      readSearch(await get(region, "/data/wow/search/item", "static", DAY, itemSearchParams(q, { level, text, page }))),
-    ),
+    queriesFor(slot, cls, level).map(async (q) => {
+      const params = itemSearchParams(q, { level, text, page });
+      const found = await remember(region, "search", searchKey(params), async () =>
+        readSearch(await get(region, "/data/wow/search/item", "static", DAY, params)),
+      );
+      return found ?? { pageCount: 0, items: [] };
+    }),
   );
   const seen = new Set<number>();
   const items = pages
@@ -193,11 +232,15 @@ export async function searchItems(
 }
 
 export async function itemDetail(region: Region, id: number): Promise<WithIcon<ItemDetail> | null> {
+  return remember(region, "item", String(id), () => itemFromBlizzard(region, id));
+}
+
+async function itemFromBlizzard(region: Region, id: number): Promise<WithIcon<ItemDetail> | null> {
   const params = new URLSearchParams({ "items.item.id": String(id), _pageSize: "5" });
   const [item, drops, art] = await Promise.all([
     get(region, `/data/wow/item/${id}`, "static", DAY),
     get(region, "/data/wow/search/journal-encounter", "static", DAY, params).catch(() => null),
-    icon(region, id),
+    iconsFor(region, [id]).then((m) => m.get(id)),
   ]);
   const detail = readItem(item, readDrops(drops));
   return detail ? { ...detail, icon: art } : null;

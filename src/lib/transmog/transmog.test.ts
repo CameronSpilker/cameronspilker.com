@@ -7,6 +7,7 @@ import { CLASSES, SLOTS, armorAt, classById, queriesFor } from "./data.ts";
 import { characterSlug, itemSearchParams, positiveInt, searchText } from "./query.ts";
 import { ALPHABET, decode, dressingRoomUrl, encode } from "./wowhead.ts";
 import { listText, parseOutfits, readShareFragment, shareFragment, upsertOutfit, type Outfit } from "./outfits.ts";
+import { isCurrent, MAX_AGE, searchKey } from "./keep.ts";
 import { iconSrc, isIconUrl, readCharacter, readItem, readMediaSearch, readRender, readSearch } from "./blizzard.ts";
 
 test("Classic's nine classes, each with gear for every slot but maybe off hand and ranged", () => {
@@ -209,4 +210,17 @@ test("a media search gives icons by item id and skips anything else", () => {
     ],
   });
   assert.deepEqual([...map], [[5, icon]]);
+});
+
+test("stored copies age out by kind, and a search has one key whatever the order", () => {
+  const now = Date.UTC(2026, 11, 19);
+  const day = 86_400_000;
+  assert.ok(isCurrent("search", new Date(now - 6 * day), now));
+  assert.ok(!isCurrent("search", new Date(now - 7 * day), now));
+  assert.ok(isCurrent("item", new Date(now - 29 * day), now));
+  assert.ok(MAX_AGE.icon > MAX_AGE.item);
+  const a = new URLSearchParams({ "name.en_US": "hat", _page: "1", namespace: "static-forever-us", locale: "en_US" });
+  const b = new URLSearchParams({ _page: "1", "name.en_US": "hat" });
+  assert.equal(searchKey(a), searchKey(b));
+  assert.equal(searchKey(b), "_page=1&name.en_US=hat");
 });

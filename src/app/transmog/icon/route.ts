@@ -1,20 +1,18 @@
-import { isIconUrl } from "@/lib/transmog/blizzard";
+import { iconImage } from "@/lib/transmog/server/api";
 
 const YEAR = 31_536_000;
 
 /**
- * An item icon, fetched from Blizzard's icon host and then kept by the CDN for
- * a year. Blizzard's media guide asks sites to serve copies rather than link
- * to its servers. Only icon URLs on that host pass `isIconUrl`, so this fetches
- * nothing else.
+ * An item icon, served from this site: Blizzard's media guide asks sites to
+ * keep copies rather than link to its servers. The first request fetches it
+ * from Blizzard's icon host and stores it (`iconImage`); after that it comes
+ * from the database, and the CDN keeps it for a year.
  */
 export async function GET(req: Request) {
-  const url = new URL(req.url).searchParams.get("u");
-  if (!isIconUrl(url)) return new Response(null, { status: 400 });
-  const res = await fetch(url, { signal: AbortSignal.timeout(6000), next: { revalidate: YEAR } }).catch(() => null);
-  const type = res?.headers.get("content-type") ?? "";
-  if (!res?.ok || !type.startsWith("image/")) return new Response(null, { status: 404 });
-  return new Response(await res.arrayBuffer(), {
-    headers: { "content-type": type, "cache-control": `public, max-age=${YEAR}, immutable` },
+  const url = new URL(req.url).searchParams.get("u") ?? "";
+  const icon = await iconImage(url);
+  if (!icon) return new Response(null, { status: url ? 404 : 400 });
+  return new Response(Buffer.from(icon.bytes), {
+    headers: { "content-type": icon.type, "cache-control": `public, max-age=${YEAR}, immutable` },
   });
 }
