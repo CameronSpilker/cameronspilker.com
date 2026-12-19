@@ -63,7 +63,7 @@ export const about = {
     { k: "Started out in", v: "Audit analytics, at BYU" },
     { k: "Studied", v: "Information Systems, BYU (BS + MS)" },
     { k: "Taught", v: "IS 515, Advanced Spreadsheets, at BYU" },
-    { k: "Side projects", v: "Four live, one with my brother" },
+    { k: "Side projects", v: "Six live, one with my brother" },
     { k: "Usually using", v: "dbt · Snowflake · Omni · Claude Code · Python" },
   ],
 };

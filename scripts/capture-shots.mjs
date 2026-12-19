@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "public", "shots");
 
-// Kept in step with src/content/projects.ts by hand. Four entries is not worth
+// Kept in step with src/content/projects.ts by hand. A few entries is not worth
 // a build-time import of TypeScript.
 const targets = [
   { slug: "hoapulse", url: "https://hoapulse.net" },
@@ -35,6 +35,9 @@ const targets = [
   // shows. They are redrawn by every pipeline run, so rerun this after a
   // change to how they look rather than letting the capture go stale.
   { slug: "full-data-stack-lab", url: "https://lab.cameronspilker.com/charts/" },
+  // Covered's public landing page; the transmog planner's capture is drawn by
+  // hand with a character loaded, since the empty form shows nothing.
+  { slug: "covered", url: "https://cameronspilker.com/covered" },
 ];
 
 const only = process.argv.slice(2);
