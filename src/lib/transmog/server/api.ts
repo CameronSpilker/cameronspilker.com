@@ -421,3 +421,14 @@ export async function modelsFor(region: Region, ids: number[]): Promise<Record<n
   }
   return out;
 }
+
+/** TEMPORARY: raw Blizzard answers for /transmog/api/why. Removed after. */
+export async function why(path: string, namespace: string) {
+  const params = new URLSearchParams({ namespace, locale: "en_US" });
+  const res = await fetch(`https://us.api.blizzard.com${path}?${params}`, {
+    headers: { authorization: `Bearer ${await accessToken("us")}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  return { status: res.status, body: await res.json().catch(() => null) };
+}
