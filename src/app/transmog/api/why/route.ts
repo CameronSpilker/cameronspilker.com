@@ -6,6 +6,8 @@ const ASKS: Record<string, [string, string]> = {
   "era-item": ["/data/wow/item/10823", "static-classic1x-us"],
   "classic-item": ["/data/wow/item/10823", "static-classic-us"],
   "era-search": ["/data/wow/search/item?id=10823", "static-classic1x-us"],
+  "look-sword": ["/data/wow/item-appearance/160191", "static-forever-us"],
+  "look-helm": ["/data/wow/item-appearance/159043", "static-forever-us"],
   equipment: ["/profile/wow/character/loud-shaxx/equipment", "profile-forever-us"],
 };
 
