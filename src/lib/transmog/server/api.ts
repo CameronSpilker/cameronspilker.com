@@ -389,3 +389,8 @@ export async function modelsFor(region: Region, ids: number[]): Promise<Record<n
   }
   return out;
 }
+
+/** TEMPORARY: raw Blizzard answers for /transmog/api/why, to find why some pieces have no model. Removed after. */
+export function why(path: string, params: URLSearchParams) {
+  return get("us", path, "static", 60, params);
+}

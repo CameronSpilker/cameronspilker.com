@@ -8,7 +8,7 @@ import { catalogParams, characterSlug, positiveInt, searchText } from "./query.t
 import { DEFAULT_FILTERS, browse, groupLooks, lookKey, readPrefs, toggle } from "./browse.ts";
 import { setSlots, setsFor, type ArmorSet } from "./sets.ts";
 import { ALPHABET, decode, dressingRoomUrl, encode } from "./wowhead.ts";
-import { listText, parseOutfits, readShareFragment, shareFragment, upsertOutfit, type Outfit } from "./outfits.ts";
+import { readLastCharacter, listText, parseOutfits, readShareFragment, shareFragment, upsertOutfit, type Outfit } from "./outfits.ts";
 import { isCurrent, MAX_AGE, searchKey } from "./keep.ts";
 import { liveFallback, maleModel, modelCache, modelPath, readDisplay, viewerSlot } from "./model.ts";
 import { readItemLook, iconSrc, isIconUrl, isRenderUrl, readCharacter, readClasses, readItem, readItemSet, readMediaSearch, readRender, readSearch, renderSrc, type FoundItem } from "./blizzard.ts";
@@ -372,4 +372,12 @@ test("items new to Forever fall back to Wowhead's live data, the body never does
   assert.equal(liveFallback("modelviewer/classic/meta/charactercustomization/1.json"), null);
   assert.equal(liveFallback("modelviewer/classic/meta/character/1.json"), null);
   assert.equal(liveFallback("modelviewer/classic/deployment/viewer/35ee72d/viewer.min.js"), null);
+});
+
+test("the last character looked up is read back carefully", () => {
+  assert.deepEqual(readLastCharacter('{"region":"us","name":"Loud","surname":"Shaxx"}'), { region: "us", name: "Loud", surname: "Shaxx" });
+  assert.equal(readLastCharacter('{"region":"kr","name":"Loud","surname":"Shaxx"}'), null);
+  assert.equal(readLastCharacter('{"region":"us","name":"","surname":"Shaxx"}'), null);
+  assert.equal(readLastCharacter("not json"), null);
+  assert.equal(readLastCharacter(null), null);
 });

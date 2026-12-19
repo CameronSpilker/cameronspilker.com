@@ -158,3 +158,20 @@ export function listText(title: string, rows: ListRow[]): string {
   const lines = rows.map((r) => `${r.got ? "[x]" : "[ ]"} ${r.slot}: ${r.name}${r.where ? ` (${r.where})` : ""}`);
   return [title, ...lines].join("\n");
 }
+
+/** The last character looked up on this device, so the form starts filled in. */
+export const LAST_CHARACTER_KEY = "transmog.character.v1";
+
+export type LastCharacter = { region: Region; name: string; surname: string };
+
+export function readLastCharacter(raw: string | null): LastCharacter | null {
+  try {
+    const o = JSON.parse(raw ?? "null") as Record<string, unknown> | null;
+    if (!o || !isRegion(o.region) || typeof o.name !== "string" || typeof o.surname !== "string") return null;
+    const name = o.name.slice(0, 12);
+    const surname = o.surname.slice(0, 24);
+    return name && surname ? { region: o.region, name, surname } : null;
+  } catch {
+    return null;
+  }
+}

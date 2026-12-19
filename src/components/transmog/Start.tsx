@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CLASSES, CLASS_COLORS, MAX_LEVEL, RACES, REGIONS, type Gender, type Region } from "@/lib/transmog/data";
-import type { Look } from "@/lib/transmog/outfits";
+import { LAST_CHARACTER_KEY, readLastCharacter, type Look } from "@/lib/transmog/outfits";
 import { clampLevel } from "@/lib/transmog/query";
 import { transmog as copy } from "@/content/transmog";
 import { api, ApiError, type CharacterResult } from "./client";
@@ -67,13 +67,48 @@ function Lookup({ onCharacter }: { onCharacter: (region: Region, character: Char
   const [surname, setSurname] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [remembered, setRemembered] = useState(false);
+
+  // The last character looked up here fills the form, read after hydration.
+  useEffect(() => {
+    let last = null;
+    try {
+      last = readLastCharacter(localStorage.getItem(LAST_CHARACTER_KEY));
+    } catch {
+      // Storage blocked: start empty.
+    }
+    if (!last) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- reading storage after hydration */
+    setRegion(last.region);
+    setName(last.name);
+    setSurname(last.surname);
+    setRemembered(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
+  function forget() {
+    try {
+      localStorage.removeItem(LAST_CHARACTER_KEY);
+    } catch {
+      // Nothing kept to forget.
+    }
+    setName("");
+    setSurname("");
+    setRemembered(false);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      onCharacter(region, await api.character(region, name, surname));
+      const found = await api.character(region, name, surname);
+      try {
+        localStorage.setItem(LAST_CHARACTER_KEY, JSON.stringify({ region, name: name.trim(), surname: surname.trim() }));
+      } catch {
+        // Not remembered this time.
+      }
+      onCharacter(region, found);
     } catch (err) {
       const code = err instanceof ApiError ? err.message : "other";
       const errors = copy.start.errors as Record<string, string>;
@@ -124,6 +159,14 @@ function Lookup({ onCharacter }: { onCharacter: (region: Region, character: Char
         {error ? (
           <p role="alert" className="mt-3 text-sm font-semibold text-[#ff6b6b]">
             {error}
+          </p>
+        ) : null}
+        {remembered ? (
+          <p className="mt-3 text-sm text-[var(--tm-dim)]">
+            {copy.start.remembered}{" "}
+            <button type="button" onClick={forget} className="text-[var(--tm-gold-soft)] underline underline-offset-2">
+              {copy.start.forget}
+            </button>
           </p>
         ) : null}
         <p className="mt-3 text-sm text-[var(--tm-dim)]">{copy.start.note}</p>

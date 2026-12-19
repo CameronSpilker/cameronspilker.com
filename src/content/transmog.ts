@@ -27,6 +27,8 @@ export const transmog = {
     surnamePlaceholder: "Surname",
     load: "Load character",
     loading: "Looking them up",
+    remembered: "Remembered on this device.",
+    forget: "Forget",
     note: "WoW Forever characters only. Blizzard hides characters that have not logged in for a while.",
     cls: "Class",
     race: "Race",
