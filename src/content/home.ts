@@ -14,7 +14,7 @@ export const nav = {
     { id: "work", label: "Experience" },
     { id: "about", label: "About" },
   ],
-  contact: "Say hi",
+  contact: "Contact",
   menu: "Menu",
   close: "Close",
 };
@@ -25,13 +25,13 @@ export const hero = {
   line: "Data, AI, and side projects.",
   lede: "At Typeform I model the data that people and AI agents rely on. Outside work I make apps, tools and games, one of them with my brother.",
   primary: "See my projects",
-  secondary: "Say hi",
+  secondary: "Get in touch",
 };
 
 export const projectsIntro = {
   label: "Projects",
-  title: "Things I've made",
-  lede: "They're all live, so feel free to poke around.",
+  title: "Products I've built",
+  lede: "Each one is live and open to try.",
   featured: "Latest",
 };
 
@@ -51,13 +51,13 @@ export const workIntro = {
 
 export const about = {
   label: "About",
-  title: "A bit about me",
+  title: "About me",
   paragraphs: [
     "I'm an analytics engineer in Utah. The way I see the job, it's building sources of truth: well modeled data with clear definitions, so a dashboard, a person with a question, and an AI agent all get the same answer.",
     "AI is a big part of how I work. I use it to build faster, and more of what I build is for it now, like the semantic layer and the evals behind conversational analytics at Typeform.",
     "Outside of work I make side projects, one of them with my brother Ethan, and I run a college basketball model in public. I studied information systems at BYU and later went back to teach a spreadsheets class there.",
   ],
-  factsTitle: "A few other things",
+  factsTitle: "At a glance",
   facts: [
     { k: "Based in", v: "Utah" },
     { k: "Started out in", v: "Audit analytics, at BYU" },
@@ -70,7 +70,7 @@ export const about = {
 
 export const contact = {
   label: "Contact",
-  title: "Say hi",
-  lede: "Happy to chat about data, AI, side projects, or anything on this page.",
+  title: "Get in touch",
+  lede: "Open to conversations about analytics engineering, AI, or any of the work on this page.",
   footer: "Built with Next.js, hosted on Vercel.",
 };

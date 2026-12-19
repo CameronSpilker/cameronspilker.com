@@ -8,12 +8,12 @@
 /** The framing for the `/tools` index. Matches the homepage section's. */
 export const toolsIndex = {
   label: "Tools",
-  title: "Little tools",
+  title: "Browser tools",
   lede:
-    "Small things I made because I needed them.",
+    "Practical utilities I built for problems I kept running into.",
   /** Description metadata for `/tools`. */
   metaDescription:
-    "Small tools: a gift list you share with a link, a debt payoff calculator, a wheel spinner, a dice roller, a PDF signer, and a dbt run results visualizer.",
+    "Tools: a gift list you share with a link, a debt payoff calculator, a wheel spinner, a dice roller, a PDF signer, and a dbt run results visualizer.",
 } as const;
 
 export const runResultsTool = {
