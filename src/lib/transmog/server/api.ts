@@ -271,3 +271,8 @@ export async function handle(run: () => Promise<Response>): Promise<Response> {
     return fail("server_error", 500);
   }
 }
+
+/** TEMPORARY: see app/transmog/api/probe. Removed before merge. */
+export function probe(path: string, params: URLSearchParams) {
+  return get("us", path, "static", 60, params);
+}
