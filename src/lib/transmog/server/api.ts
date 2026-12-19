@@ -30,9 +30,18 @@ import {
 
 export class NotConfigured extends Error {}
 export class Upstream extends Error {
-  constructor(public status: number) {
-    super(`blizzard ${status}`);
+  constructor(
+    public status: number,
+    where = "",
+    detail = "",
+  ) {
+    super(`blizzard ${status} ${where} ${detail}`.trim());
   }
+}
+
+/** The start of an error body, for the log. Blizzard's errors are short JSON. */
+async function snippet(res: Response): Promise<string> {
+  return (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 200);
 }
 
 export function transmogEnabled(): boolean {
@@ -58,7 +67,7 @@ async function accessToken(): Promise<string> {
     cache: "no-store",
     signal: AbortSignal.timeout(6000),
   });
-  if (!res.ok) throw new Upstream(res.status);
+  if (!res.ok) throw new Upstream(res.status, "token", await snippet(res));
   const body = (await res.json()) as { access_token?: string; expires_in?: number };
   if (!body.access_token) throw new Upstream(502);
   token = { value: body.access_token, expires: Date.now() + (body.expires_in ?? 3600) * 1000 };
@@ -85,7 +94,7 @@ async function get(region: Region, path: string, ns: Namespace, revalidate: numb
       token = null;
       continue;
     }
-    if (!res.ok) throw new Upstream(res.status);
+    if (!res.ok) throw new Upstream(res.status, `${path}?namespace=${params.get("namespace")}`, await snippet(res));
     return res.json();
   }
   throw new Upstream(401);
