@@ -464,8 +464,11 @@ beside the character from the `lg` breakpoint, and tapping a look puts it on
 at once. Looks are items grouped by Blizzard's appearance id, so items drawn
 alike are one row (recolours are separate looks). Filters start at the class's
 best armor and up to two levels past the character (`browse.ts`, pure and
-tested), with other armor, cosmetics, any level and a name search a tap
-away; quality chips and the order stay in view. The count says how many looks
+tested). Every filter (type, level, quality, order, name, favourites and
+hidden) lives in one sheet behind a Filters button, which shows how many are
+changed; beside it a line says what is on. The sheet rises from the bottom
+on a phone and hangs from the top of the browser's column on a wide screen,
+changes show behind it at once, and its button reads "Show 14 looks". The count says how many looks
 the filters show out of all there are, with a button for the ones above the
 level cap, so a short list never reads as everything. A look is worn from its
 easiest item (`byEase`: plainest quality, then lowest level, then item level),
