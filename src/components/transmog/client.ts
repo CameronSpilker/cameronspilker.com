@@ -17,10 +17,9 @@ async function get<T>(path: string, params: Record<string, string | number>): Pr
 }
 
 export const api = {
-  character: (region: Region, realm: string, name: string) =>
-    get<{ character: CharacterResult }>("character", { region, realm, name }).then((b) => b.character),
+  character: (region: Region, name: string, surname: string) =>
+    get<{ character: CharacterResult }>("character", { region, name, surname }).then((b) => b.character),
   search: (region: Region, slot: SlotKey, classId: number, level: number, q: string, page: number) =>
     get<{ items: Found[]; more: boolean }>("search", { region, slot, class: classId, level, q, page }),
   item: (region: Region, id: number) => get<{ item: Detail }>("item", { region, id }).then((b) => b.item),
-  realms: (region: Region) => get<{ realms: { name: string; slug: string }[] }>("realms", { region }).then((b) => b.realms),
 };

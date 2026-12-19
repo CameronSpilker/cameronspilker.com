@@ -2,36 +2,22 @@
  * Checks on what a visitor types, and the query strings sent to Blizzard.
  *
  * The API routes only ever call Blizzard with values that passed these, so they
- * are never a general proxy: a realm is a slug, a name is letters, an id is a
- * whole number, and the search fields are built here rather than passed along.
+ * are never a general proxy: a name is letters, an id is a whole number, and
+ * the search fields are built here rather than passed along.
  */
 
 import { MAX_LEVEL, type ItemQuery } from "./data.ts";
 
-/** "Area 52" or "Mal'Ganis" to "area-52" or "malganis", as Blizzard names realms. */
-export function realmSlug(input: string): string {
-  return input
-    .trim()
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/['\u2019]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
-export function isRealmSlug(value: string): boolean {
-  return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) && value.length <= 40;
-}
-
 /**
- * Character names are 2 to 12 letters, accents allowed, nothing else. Blizzard
- * wants them lower case in the path.
+ * WoW Forever has no realms: a character is its first name and surname, and
+ * Blizzard addresses it as `name-surname` in lower case. Each part is letters
+ * only (accents allowed): 2 to 12 for a name, up to 24 for a surname.
  */
-export function characterName(input: string): string | null {
-  const name = input.trim().toLocaleLowerCase();
-  if (!/^\p{L}{2,12}$/u.test(name)) return null;
-  return name;
+export function characterSlug(name: string, surname: string): string | null {
+  const first = name.trim().toLocaleLowerCase();
+  const last = surname.trim().toLocaleLowerCase();
+  if (!/^\p{L}{2,12}$/u.test(first) || !/^\p{L}{2,24}$/u.test(last)) return null;
+  return `${first}-${last}`;
 }
 
 export function positiveInt(value: string | null, max = 10_000_000): number | null {

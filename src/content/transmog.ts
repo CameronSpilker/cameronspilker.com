@@ -8,9 +8,9 @@ export const transmog = {
   name: "Transmog planner",
   title: "Plan a transmog on your phone",
   description:
-    "Look up a World of Warcraft character, or start from a class and race, try gear in every slot, save outfits and get a list of where each piece comes from.",
+    "Look up a WoW Forever character, or start from a class and race, try Forever's gear in every slot, save outfits and get a list of where each piece comes from.",
   lede:
-    "Look up your character or start from a class and race. Pick a look for each slot, see it in 3D on Wowhead, and keep a list of where every piece comes from.",
+    "For WoW Forever. Look up your character or start from a class and race, pick a look for each slot from Forever's gear, see it in 3D on Wowhead, and keep a list of where every piece comes from.",
   section: { href: "/transmog", label: "transmog" },
 
   off: {
@@ -21,14 +21,14 @@ export const transmog = {
   start: {
     tabs: { character: "My character", scratch: "From scratch" },
     region: "Region",
-    regions: { us: "Americas", eu: "Europe", kr: "Korea", tw: "Taiwan" },
-    realm: "Realm",
-    realmPlaceholder: "Area 52",
-    name: "Character",
+    regions: { us: "Americas", eu: "Europe" },
+    name: "First name",
     namePlaceholder: "Name",
+    surname: "Surname",
+    surnamePlaceholder: "Surname",
     load: "Load character",
     loading: "Looking them up",
-    note: "Retail characters only. Blizzard hides characters that have not logged in for a while.",
+    note: "WoW Forever characters only. Blizzard hides characters that have not logged in for a while.",
     cls: "Class",
     race: "Race",
     gender: "Body",
@@ -37,8 +37,8 @@ export const transmog = {
     levelHint: "Only gear you could use by this level shows up.",
     begin: "Start building",
     errors: {
-      bad_request: "Check the realm and the name. Names are 2 to 12 letters.",
-      not_found: "No character by that name on that realm. Check the spelling, or log in once so Blizzard sees them.",
+      bad_request: "Check the name and surname: letters only, 2 to 12 for a name.",
+      not_found: "No Forever character by that name. Check the spelling, or log in once so Blizzard sees them.",
       busy: "Blizzard is busy right now. Try again in a minute.",
       not_configured: "This is not switched on yet.",
       other: "Something went wrong asking Blizzard. Try again.",
@@ -52,10 +52,14 @@ export const transmog = {
     level: "Level",
     threeD: "See it in 3D on Wowhead",
     threeDNote: "Opens Wowhead's dressing room with every piece on. The face and hair are the default ones.",
-    save: "Save outfit",
+    save: "Save to this browser",
     saved: "Saved",
-    share: "Copy share link",
+    share: "Copy link",
     copied: "Link copied",
+    image: "Save as image",
+    imageBusy: "Drawing it",
+    imageFailed: "Could not draw the image. Try again.",
+    keep: "This page's address is the outfit, ticks and all. Bookmark it or text it to yourself to come back to it on any device.",
     outfitName: "Outfit name",
     defaultName: "New outfit",
     pick: "Pick",
@@ -93,11 +97,17 @@ export const transmog = {
 
   outfits: {
     title: "Saved outfits",
-    lede: "Kept in this browser only. Use a share link to move one to another device.",
+    lede: "Kept in this browser only, and a phone can clear it. The link is the copy that lasts.",
     empty: "Nothing saved yet.",
     open: "Open",
     remove: "Delete",
     pieces: (n: number) => `${n} ${n === 1 ? "piece" : "pieces"}`,
+  },
+
+  image: {
+    label: "WOW FOREVER TRANSMOG",
+    footer: "cameronspilker.com/transmog",
+    file: "transmog.png",
   },
 
   footnote:

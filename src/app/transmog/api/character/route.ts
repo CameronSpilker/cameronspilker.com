@@ -1,16 +1,15 @@
 import { isRegion } from "@/lib/transmog/data";
-import { characterName, isRealmSlug, realmSlug } from "@/lib/transmog/query";
+import { characterSlug } from "@/lib/transmog/query";
 import { fail, handle, json, lookUpCharacter } from "@/lib/transmog/server/api";
 
-/** A character's public profile: who they are and what they look like now. */
+/** A Forever character's public profile, by name and surname: who they are and what they look like now. */
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const region = q.get("region");
-  const realm = realmSlug(q.get("realm") ?? "");
-  const name = characterName(q.get("name") ?? "");
-  if (!isRegion(region) || !isRealmSlug(realm) || !name) return fail("bad_request");
+  const slug = characterSlug(q.get("name") ?? "", q.get("surname") ?? "");
+  if (!isRegion(region) || !slug) return fail("bad_request");
   return handle(async () => {
-    const character = await lookUpCharacter(region, realm, name);
+    const character = await lookUpCharacter(region, slug);
     return character ? json({ character }, 300) : fail("not_found", 404);
   });
 }

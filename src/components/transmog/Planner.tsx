@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ARMOR_NAMES, SLOTS, classById, raceById, type Region, type SlotKey } from "@/lib/transmog/data";
+import { ARMOR_NAMES, SLOTS, armorAt, classById, queriesFor, raceById, type Region, type SlotKey } from "@/lib/transmog/data";
 import {
   STORAGE_KEY,
   listText,
@@ -16,6 +16,7 @@ import {
 import { dressingRoomUrl, itemUrl } from "@/lib/transmog/wowhead";
 import { transmog as copy } from "@/content/transmog";
 import { api, type CharacterResult, type Detail } from "./client";
+import { whereText } from "./where";
 import { ItemIcon } from "./ItemIcon";
 import { Picker } from "./Picker";
 import { Start } from "./Start";
@@ -55,6 +56,8 @@ export function Planner() {
     if (shared) {
       setLook(shared.look);
       setPieces(shared.pieces);
+      setGot(shared.got);
+      setOutfitName(shared.name);
     }
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
@@ -86,6 +89,40 @@ export function Planner() {
     }
   }, [pieces, region]);
 
+  // The address is the outfit, so a bookmark or a texted link saves all of it.
+  useEffect(() => {
+    if (!look) return;
+    history.replaceState(null, "", `#${shareFragment(look, pieces, got, outfitName)}`);
+  }, [look, pieces, got, outfitName]);
+
+  const [drawing, setDrawing] = useState(false);
+
+  /** The picture of the outfit, to the share sheet on a phone (Save Image) or a download elsewhere. */
+  async function saveImage() {
+    if (!look) return;
+    setDrawing(true);
+    try {
+      const qs = new URLSearchParams({ o: shareFragment(look, pieces, got, outfitName), r: region });
+      const res = await fetch(`/transmog/image?${qs}`);
+      if (!res.ok) throw new Error(String(res.status));
+      const file = new File([await res.blob()], copy.image.file, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file] }).catch(() => undefined);
+      } else {
+        const url = URL.createObjectURL(file);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = copy.image.file;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      }
+    } catch {
+      say(copy.builder.imageFailed);
+    } finally {
+      setDrawing(false);
+    }
+  }
+
   function say(message: string) {
     setFlash(message);
     setTimeout(() => setFlash((m) => (m === message ? null : m)), 2000);
@@ -112,7 +149,7 @@ export function Planner() {
     setRegion(r);
     setCharacter(c);
     begin(
-      { classId: c.classId, raceId: c.raceId, gender: c.gender, level: c.level, character: { region: r, realm: c.realm, name: c.name } },
+      { classId: c.classId, raceId: c.raceId, gender: c.gender, level: c.level, character: { region: r, name: c.name, surname: c.surname } },
       wearingPieces(c),
       c.name,
     );
@@ -212,17 +249,15 @@ export function Planner() {
   const ids = Object.fromEntries(chosen.map((s) => [s.key, pieces[s.key]!.id]));
   const where = (id: number): string => {
     const d = details[id];
-    if (!d) return copy.list.loading;
-    if (d === "error" || d.source.kind === "unknown") return copy.list.unknown;
-    if (d.source.kind === "auction") return copy.list.auction;
-    return copy.list.drop(d.source.boss, d.source.instance, d.source.more);
+    if (d === "error") return whereText({ kind: "unknown" });
+    return whereText(d?.source);
   };
   const subtitle = [
-    look.character ? `${look.character.realm}` : null,
+    look.character ? `${look.character.name} ${look.character.surname}`.trim() : null,
     `${copy.builder.level} ${look.level}`,
     race?.name,
     cls?.name,
-    cls ? `${ARMOR_NAMES[cls.armor]} ${copy.builder.armor}` : null,
+    cls ? `${ARMOR_NAMES[armorAt(cls, look.level)]} ${copy.builder.armor}` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -262,12 +297,16 @@ export function Planner() {
               </button>
               <button
                 className={pill}
-                onClick={() => copyText(`${window.location.origin}/transmog#${shareFragment(look, pieces)}`, copy.builder.copied)}
+                onClick={() => copyText(window.location.href, copy.builder.copied)}
               >
                 {copy.builder.share}
               </button>
+              <button className={pill} onClick={saveImage} disabled={drawing}>
+                {drawing ? copy.builder.imageBusy : copy.builder.image}
+              </button>
             </div>
             <p className="mt-2 text-xs">{copy.builder.threeDNote}</p>
+            <p className="mt-2 text-xs">{copy.builder.keep}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {character ? (
                 <button className={pill} onClick={() => setPieces(wearingPieces(character))}>
@@ -292,7 +331,7 @@ export function Planner() {
         </div>
 
         <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-          {SLOTS.map((s) => {
+          {SLOTS.filter((s) => pieces[s.key] || (cls && queriesFor(s.key, cls, look.level).length)).map((s) => {
             const p = pieces[s.key];
             const d = p ? details[p.id] : undefined;
             return (

@@ -1,9 +1,12 @@
 /**
  * The planner's only server code: it holds the Blizzard API key and asks
  * Blizzard on a visitor's behalf. It stores nothing. Game data (items, icons,
- * realms) is cached by Next's fetch cache because it is the same for everyone;
+ * bosses) is cached by Next's fetch cache because it is the same for everyone;
  * character lookups are cached for five minutes so a refresh does not cost a
  * call.
+ *
+ * Every call reads WoW Forever's data (the `-forever-` namespaces), so items,
+ * bosses and characters are only ever Forever's.
  *
  * Blizzard does not let a page call its API without a secret, which is the
  * whole reason this exists. See the Transmog section of CLAUDE.md.
@@ -66,7 +69,8 @@ type Namespace = "static" | "dynamic" | "profile";
 
 /** One Blizzard call. Null for a 404, which for a character means not found. */
 async function get(region: Region, path: string, ns: Namespace, revalidate: number, params = new URLSearchParams()): Promise<unknown | null> {
-  params.set("namespace", `${ns}-${region}`);
+  // WoW Forever is its own game in the API, with its own data in every namespace.
+  params.set("namespace", `${ns}-forever-${region}`);
   params.set("locale", "en_US");
   const url = `https://${region}.api.blizzard.com${path}?${params}`;
 
@@ -102,8 +106,9 @@ export type CharacterResult = Omit<CharacterView, "wearing"> & {
   render?: string;
 };
 
-export async function lookUpCharacter(region: Region, realm: string, name: string): Promise<CharacterResult | null> {
-  const base = `/profile/wow/character/${realm}/${encodeURIComponent(name)}`;
+/** `slug` is `name-surname`, already checked by `characterSlug`. */
+export async function lookUpCharacter(region: Region, slug: string): Promise<CharacterResult | null> {
+  const base = `/profile/wow/character/${encodeURIComponent(slug)}`;
   const [profile, equipment, media] = await Promise.all([
     get(region, base, "profile", 300),
     get(region, `${base}/equipment`, "profile", 300),
@@ -127,7 +132,7 @@ export async function searchItems(
   const cls = classById(classId);
   if (!cls) return { items: [], more: false };
   const pages = await Promise.all(
-    queriesFor(slot, cls).map(async (q) =>
+    queriesFor(slot, cls, level).map(async (q) =>
       readSearch(await get(region, "/data/wow/search/item", "static", DAY, itemSearchParams(q, { level, text, page }))),
     ),
   );
@@ -149,14 +154,6 @@ export async function itemDetail(region: Region, id: number): Promise<WithIcon<I
   ]);
   const detail = readItem(item, readDrops(drops));
   return detail ? { ...detail, icon: art } : null;
-}
-
-export async function realmList(region: Region): Promise<{ name: string; slug: string }[]> {
-  const body = (await get(region, "/data/wow/realm/index", "dynamic", DAY)) as { realms?: { name?: unknown; slug?: unknown }[] } | null;
-  return (body?.realms ?? [])
-    .map((r) => ({ name: typeof r.name === "string" ? r.name : "", slug: typeof r.slug === "string" ? r.slug : "" }))
-    .filter((r) => r.name && r.slug)
-    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** JSON out, cached at the edge for `seconds` since none of it is private. */

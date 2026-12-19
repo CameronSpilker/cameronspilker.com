@@ -26,7 +26,8 @@ export type WornPiece = { slot: SlotKey; id: number; name: string };
 
 export type CharacterView = {
   name: string;
-  realm: string;
+  /** Forever characters have a surname in place of a realm. */
+  surname: string;
   level: number;
   classId: number;
   className: string;
@@ -57,7 +58,7 @@ export function readCharacter(profile: unknown, equipment: unknown): CharacterVi
 
   return {
     name,
-    realm: text(obj(p.realm).name) ?? "",
+    surname: text(p.surname) ?? text(obj(p.surname).name) ?? "",
     level: num(p.level) ?? 1,
     classId,
     className: text(obj(p.character_class).name) ?? "",

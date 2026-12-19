@@ -19,7 +19,8 @@ export type SlotKey =
   | "legs"
   | "feet"
   | "mainHand"
-  | "offHand";
+  | "offHand"
+  | "ranged";
 
 export type Slot = {
   key: SlotKey;
@@ -29,8 +30,9 @@ export type Slot = {
 };
 
 /**
- * The slots that show on a character, in Wowhead's dressing room order. The
- * order matters: the dressing room link writes them in exactly this sequence.
+ * The slots that show on a character. The first thirteen are in Wowhead's
+ * dressing room order, which the 3D link writes in exactly this sequence;
+ * Classic's ranged slot comes last and Wowhead's link has no place for it.
  */
 export const SLOTS: readonly Slot[] = [
   { key: "head", label: "Head", blizzard: "HEAD" },
@@ -46,7 +48,11 @@ export const SLOTS: readonly Slot[] = [
   { key: "feet", label: "Feet", blizzard: "FEET" },
   { key: "mainHand", label: "Main hand", blizzard: "MAIN_HAND" },
   { key: "offHand", label: "Off hand", blizzard: "OFF_HAND" },
+  { key: "ranged", label: "Ranged", blizzard: "RANGED" },
 ];
+
+/** The slots Wowhead's dressing room link carries, in its order. */
+export const DRESSING_SLOTS: readonly Slot[] = SLOTS.slice(0, 13);
 
 export const SLOT_KEYS: readonly SlotKey[] = SLOTS.map((s) => s.key);
 
@@ -76,9 +82,13 @@ export const WEAPON = {
   staff: 10,
   fist: 13,
   dagger: 15,
+  thrown: 16,
   crossbow: 18,
   wand: 19,
 } as const;
+
+/** Weapons that go in the ranged slot rather than a hand. */
+const RANGED_WEAPONS: readonly number[] = [WEAPON.bow, WEAPON.gun, WEAPON.thrown, WEAPON.crossbow, WEAPON.wand];
 
 /** Weapons that fit in one hand, so can go in the off hand of a dual wielder. */
 const ONE_HANDED: readonly number[] = [
@@ -93,7 +103,8 @@ const ONE_HANDED: readonly number[] = [
 export type ClassInfo = {
   id: number;
   name: string;
-  armor: number;
+  /** Armor before level 40, and from 40 on. Classic's hunters and shamans move up to mail, warriors and paladins to plate. */
+  armor: readonly [number, number];
   weapons: readonly number[];
   shield: boolean;
   /** Can hold an off-hand frill (a book, an orb, a torch). */
@@ -102,13 +113,19 @@ export type ClassInfo = {
 };
 
 const W = WEAPON;
+const A = ARMOR;
 
+/**
+ * The nine classes of WoW Classic, which is what WoW Forever plays: no Death
+ * Knights, Monks, Demon Hunters or Evokers, and only warriors, rogues and
+ * hunters can wield two weapons.
+ */
 export const CLASSES: readonly ClassInfo[] = [
   {
     id: 1,
     name: "Warrior",
-    armor: ARMOR.plate,
-    weapons: [W.axe1h, W.axe2h, W.mace1h, W.mace2h, W.sword1h, W.sword2h, W.polearm, W.staff, W.fist, W.dagger, W.bow, W.gun, W.crossbow],
+    armor: [A.mail, A.plate],
+    weapons: [W.axe1h, W.axe2h, W.mace1h, W.mace2h, W.sword1h, W.sword2h, W.polearm, W.staff, W.fist, W.dagger, W.bow, W.gun, W.crossbow, W.thrown],
     shield: true,
     holdable: false,
     dualWield: true,
@@ -116,7 +133,7 @@ export const CLASSES: readonly ClassInfo[] = [
   {
     id: 2,
     name: "Paladin",
-    armor: ARMOR.plate,
+    armor: [A.mail, A.plate],
     weapons: [W.axe1h, W.axe2h, W.mace1h, W.mace2h, W.sword1h, W.sword2h, W.polearm],
     shield: true,
     holdable: true,
@@ -125,7 +142,7 @@ export const CLASSES: readonly ClassInfo[] = [
   {
     id: 3,
     name: "Hunter",
-    armor: ARMOR.mail,
+    armor: [A.leather, A.mail],
     weapons: [W.axe1h, W.axe2h, W.sword1h, W.sword2h, W.polearm, W.staff, W.fist, W.dagger, W.bow, W.gun, W.crossbow],
     shield: false,
     holdable: false,
@@ -134,8 +151,8 @@ export const CLASSES: readonly ClassInfo[] = [
   {
     id: 4,
     name: "Rogue",
-    armor: ARMOR.leather,
-    weapons: [W.axe1h, W.mace1h, W.sword1h, W.fist, W.dagger],
+    armor: [A.leather, A.leather],
+    weapons: [W.mace1h, W.sword1h, W.fist, W.dagger, W.bow, W.gun, W.crossbow, W.thrown],
     shield: false,
     holdable: false,
     dualWield: true,
@@ -143,34 +160,25 @@ export const CLASSES: readonly ClassInfo[] = [
   {
     id: 5,
     name: "Priest",
-    armor: ARMOR.cloth,
+    armor: [A.cloth, A.cloth],
     weapons: [W.mace1h, W.staff, W.dagger, W.wand],
     shield: false,
     holdable: true,
     dualWield: false,
   },
   {
-    id: 6,
-    name: "Death Knight",
-    armor: ARMOR.plate,
-    weapons: [W.axe1h, W.axe2h, W.mace1h, W.mace2h, W.sword1h, W.sword2h, W.polearm],
-    shield: false,
-    holdable: false,
-    dualWield: true,
-  },
-  {
     id: 7,
     name: "Shaman",
-    armor: ARMOR.mail,
+    armor: [A.leather, A.mail],
     weapons: [W.axe1h, W.axe2h, W.mace1h, W.mace2h, W.staff, W.fist, W.dagger],
     shield: true,
     holdable: true,
-    dualWield: true,
+    dualWield: false,
   },
   {
     id: 8,
     name: "Mage",
-    armor: ARMOR.cloth,
+    armor: [A.cloth, A.cloth],
     weapons: [W.sword1h, W.staff, W.dagger, W.wand],
     shield: false,
     holdable: true,
@@ -179,44 +187,17 @@ export const CLASSES: readonly ClassInfo[] = [
   {
     id: 9,
     name: "Warlock",
-    armor: ARMOR.cloth,
+    armor: [A.cloth, A.cloth],
     weapons: [W.sword1h, W.staff, W.dagger, W.wand],
     shield: false,
     holdable: true,
     dualWield: false,
   },
   {
-    id: 10,
-    name: "Monk",
-    armor: ARMOR.leather,
-    weapons: [W.axe1h, W.mace1h, W.sword1h, W.polearm, W.staff, W.fist],
-    shield: false,
-    holdable: true,
-    dualWield: true,
-  },
-  {
     id: 11,
     name: "Druid",
-    armor: ARMOR.leather,
-    weapons: [W.mace1h, W.mace2h, W.polearm, W.staff, W.fist, W.dagger],
-    shield: false,
-    holdable: true,
-    dualWield: false,
-  },
-  {
-    id: 12,
-    name: "Demon Hunter",
-    armor: ARMOR.leather,
-    weapons: [W.warglaive, W.axe1h, W.sword1h, W.fist],
-    shield: false,
-    holdable: false,
-    dualWield: true,
-  },
-  {
-    id: 13,
-    name: "Evoker",
-    armor: ARMOR.mail,
-    weapons: [W.axe1h, W.axe2h, W.mace1h, W.mace2h, W.sword1h, W.sword2h, W.staff, W.fist, W.dagger],
+    armor: [A.leather, A.leather],
+    weapons: [W.mace1h, W.mace2h, W.staff, W.fist, W.dagger],
     shield: false,
     holdable: true,
     dualWield: false,
@@ -225,6 +206,11 @@ export const CLASSES: readonly ClassInfo[] = [
 
 export function classById(id: number): ClassInfo | undefined {
   return CLASSES.find((c) => c.id === id);
+}
+
+/** The armor type a class wears at a level. */
+export function armorAt(cls: ClassInfo, level: number): number {
+  return level >= 40 ? cls.armor[1] : cls.armor[0];
 }
 
 export const ARMOR_NAMES: Record<number, string> = {
@@ -236,36 +222,16 @@ export const ARMOR_NAMES: Record<number, string> = {
 
 export type RaceInfo = { id: number; name: string };
 
-/**
- * Playable races. Pandaren, Dracthyr and Earthen each have a faction id as well
- * as their own; the picker shows one of each.
- */
+/** The eight races of WoW Classic, Alliance then Horde. */
 export const RACES: readonly RaceInfo[] = [
   { id: 1, name: "Human" },
   { id: 3, name: "Dwarf" },
   { id: 4, name: "Night Elf" },
   { id: 7, name: "Gnome" },
-  { id: 11, name: "Draenei" },
-  { id: 22, name: "Worgen" },
-  { id: 29, name: "Void Elf" },
-  { id: 30, name: "Lightforged Draenei" },
-  { id: 32, name: "Kul Tiran" },
-  { id: 34, name: "Dark Iron Dwarf" },
-  { id: 37, name: "Mechagnome" },
   { id: 2, name: "Orc" },
   { id: 5, name: "Undead" },
   { id: 6, name: "Tauren" },
   { id: 8, name: "Troll" },
-  { id: 9, name: "Goblin" },
-  { id: 10, name: "Blood Elf" },
-  { id: 27, name: "Nightborne" },
-  { id: 28, name: "Highmountain Tauren" },
-  { id: 31, name: "Zandalari Troll" },
-  { id: 35, name: "Vulpera" },
-  { id: 36, name: "Mag'har Orc" },
-  { id: 24, name: "Pandaren" },
-  { id: 52, name: "Dracthyr" },
-  { id: 85, name: "Earthen" },
 ];
 
 export function raceById(id: number): RaceInfo | undefined {
@@ -274,9 +240,10 @@ export function raceById(id: number): RaceInfo | undefined {
 
 export type Gender = "male" | "female";
 
-export const MAX_LEVEL = 90;
+export const MAX_LEVEL = 60;
 
-export const REGIONS = ["us", "eu", "kr", "tw"] as const;
+/** WoW Forever runs in the Americas and Europe. */
+export const REGIONS = ["us", "eu"] as const;
 export type Region = (typeof REGIONS)[number];
 
 export function isRegion(value: unknown): value is Region {
@@ -295,9 +262,9 @@ export type ItemQuery = {
  * be a shield, a held frill or a second weapon, which are different item
  * classes, so it can need up to three.
  */
-export function queriesFor(slot: SlotKey, cls: ClassInfo): ItemQuery[] {
+export function queriesFor(slot: SlotKey, cls: ClassInfo, level: number): ItemQuery[] {
   const armor = (types: string[]): ItemQuery[] => [
-    { itemClass: 4, subclasses: [cls.armor, ARMOR.cosmetic], inventoryTypes: types },
+    { itemClass: 4, subclasses: [armorAt(cls, level), ARMOR.cosmetic], inventoryTypes: types },
   ];
   switch (slot) {
     case "head":
@@ -326,10 +293,16 @@ export function queriesFor(slot: SlotKey, cls: ClassInfo): ItemQuery[] {
       return [
         {
           itemClass: 2,
-          subclasses: cls.weapons,
-          inventoryTypes: ["WEAPON", "TWOHWEAPON", "WEAPONMAINHAND", "RANGED", "RANGEDRIGHT"],
+          subclasses: cls.weapons.filter((w) => !RANGED_WEAPONS.includes(w)),
+          inventoryTypes: ["WEAPON", "TWOHWEAPON", "WEAPONMAINHAND"],
         },
       ];
+    case "ranged": {
+      const subclasses = cls.weapons.filter((w) => RANGED_WEAPONS.includes(w));
+      return subclasses.length
+        ? [{ itemClass: 2, subclasses, inventoryTypes: ["RANGED", "RANGEDRIGHT", "THROWN"] }]
+        : [];
+    }
     case "offHand": {
       const out: ItemQuery[] = [];
       if (cls.shield) out.push({ itemClass: 4, subclasses: [ARMOR.shield], inventoryTypes: ["SHIELD"] });

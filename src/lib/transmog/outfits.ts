@@ -1,9 +1,11 @@
 /**
  * Outfits: what a person put together, kept in their own browser.
  *
- * Nothing here is sent anywhere. Saved outfits live in `localStorage`; a shared
- * outfit is the URL fragment, which never reaches a server. Everything read back
- * from either is checked, since both can be edited by hand.
+ * Nothing here is stored on a server. The page keeps its address in step with
+ * the outfit (the URL fragment, which never reaches a server), so a bookmark or
+ * a link texted to yourself is a complete save: pieces, ticks and name. Saved
+ * outfits also live in `localStorage` as a list. Everything read back from
+ * either is checked, since both can be edited by hand.
  */
 
 import { MAX_LEVEL, SLOTS, classById, isRegion, isSlotKey, raceById, type Gender, type Region, type SlotKey } from "./data.ts";
@@ -17,7 +19,7 @@ export type Look = {
   gender: Gender;
   level: number;
   /** Set when the look came from a real character. */
-  character?: { region: Region; realm: string; name: string };
+  character?: { region: Region; name: string; surname: string };
 };
 
 export type Outfit = {
@@ -44,8 +46,8 @@ export function readLook(v: unknown): Look | null {
   if (!isInt(o.level, MAX_LEVEL)) return null;
   const look: Look = { classId: o.classId, raceId: o.raceId, gender: o.gender, level: o.level };
   const c = o.character as Record<string, unknown> | undefined;
-  if (c && isRegion(c.region) && typeof c.realm === "string" && typeof c.name === "string") {
-    look.character = { region: c.region, realm: c.realm.slice(0, 40), name: c.name.slice(0, 12) };
+  if (c && isRegion(c.region) && typeof c.name === "string" && typeof c.surname === "string") {
+    look.character = { region: c.region, name: c.name.slice(0, 12), surname: c.surname.slice(0, 24) };
   }
   return look;
 }
@@ -97,18 +99,32 @@ export function upsertOutfit(list: Outfit[], outfit: Outfit): Outfit[] {
   return [outfit, ...list.filter((o) => o.id !== outfit.id)].slice(0, MAX_OUTFITS);
 }
 
+export type Shared = { look: Look; pieces: Pieces; got: SlotKey[]; name: string };
+
 /**
- * A share fragment: `v1~class~race~m|f~level~id.id.id...`, one id per slot in
- * `SLOTS` order and 0 for an empty one. Short enough to paste in a chat.
+ * The outfit as a URL fragment:
+ * `v1~class~race~m|f~level~id.id...~ticks~name`, one id per slot in `SLOTS`
+ * order (0 for empty), ticks as a bit per slot in base 36, and the name URL
+ * encoded. Short enough to text.
  */
-export function shareFragment(look: Look, pieces: Pieces): string {
+export function shareFragment(look: Look, pieces: Pieces, got: SlotKey[] = [], name = ""): string {
   const ids = SLOTS.map((s) => pieces[s.key]?.id ?? 0).join(".");
-  return ["v1", look.classId, look.raceId, look.gender === "female" ? "f" : "m", look.level, ids].join("~");
+  const ticks = SLOTS.reduce((bits, s, i) => (got.includes(s.key) && pieces[s.key] ? bits | (1 << i) : bits), 0);
+  return [
+    "v1",
+    look.classId,
+    look.raceId,
+    look.gender === "female" ? "f" : "m",
+    look.level,
+    ids,
+    ticks.toString(36),
+    encodeURIComponent(name.trim().slice(0, 60)),
+  ].join("~");
 }
 
-export function readShareFragment(fragment: string): { look: Look; pieces: Pieces } | null {
-  const parts = fragment.replace(/^#/, "").replace(/^o=/, "").split("~");
-  if (parts.length !== 6 || parts[0] !== "v1") return null;
+export function readShareFragment(fragment: string): Shared | null {
+  const parts = fragment.replace(/^#/, "").split("~");
+  if (parts.length !== 8 || parts[0] !== "v1") return null;
   const look = readLook({
     classId: Number(parts[1]),
     raceId: Number(parts[2]),
@@ -123,7 +139,15 @@ export function readShareFragment(fragment: string): { look: Look; pieces: Piece
     const n = Number(ids[i]);
     if (Number.isInteger(n) && n > 0 && n <= 10_000_000) pieces[s.key] = { id: n };
   });
-  return { look, pieces };
+  const bits = /^[0-9a-z]{1,4}$/.test(parts[6]) ? parseInt(parts[6], 36) : 0;
+  const got = SLOTS.filter((s, i) => bits & (1 << i) && pieces[s.key]).map((s) => s.key);
+  let name = "";
+  try {
+    name = decodeURIComponent(parts[7]).slice(0, 60);
+  } catch {
+    // A mangled name is dropped, the outfit still opens.
+  }
+  return { look, pieces, got, name };
 }
 
 export type ListRow = { slot: string; name: string; where: string; got: boolean };

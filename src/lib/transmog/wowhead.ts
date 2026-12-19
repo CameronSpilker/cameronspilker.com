@@ -2,6 +2,9 @@
  * Links into Wowhead, so the 3D view and each item's sources live there rather
  * than being rebuilt here.
  *
+ * Wowhead has no WoW Forever site, so these go to its main one, which has the
+ * Classic items too and draws them with the modern models Forever uses.
+ *
  * Wowhead does not document its dressing room links. The format below is the
  * one the Narcissus add-on writes for its "Wowhead link" export (version 9 of
  * Wowhead's hash): race, gender and class, a default face, then the thirteen
@@ -10,7 +13,7 @@
  * ones, which is why neither digit is in the alphabet.
  */
 
-import { SLOTS, type Gender, type SlotKey } from "./data.ts";
+import { DRESSING_SLOTS, type Gender, type SlotKey } from "./data.ts";
 
 export const ALPHABET = "0zMcmVokRsaqbdrfwihuGINALpTjnyxtgevElBCDFHJKOPQSUWXYZ123456";
 /**
@@ -45,13 +48,6 @@ export function decode(s: string): number {
   return n;
 }
 
-/**
- * Races whose ids do not fit the link's single character. Dracthyr have an
- * Alliance id that does; Earthen have none, so the link shows a Dwarf, the
- * closest body.
- */
-const RACE_FOR_LINK: Record<number, number> = { 70: 52, 84: 3, 85: 3, 25: 24, 26: 24 };
-
 export type DressingRoom = {
   raceId: number;
   classId: number;
@@ -60,17 +56,16 @@ export type DressingRoom = {
 };
 
 export function dressingRoomUrl(d: DressingRoom): string {
-  const race = RACE_FOR_LINK[d.raceId] ?? d.raceId;
   const head =
     "s" +
-    (ALPHABET[race] ?? ALPHABET[1]) +
+    (ALPHABET[d.raceId] ?? ALPHABET[1]) +
     ALPHABET[d.gender === "female" ? 1 : 0] +
     (ALPHABET[d.classId] ?? ALPHABET[1]) +
     DEFAULT_LOOK +
     DELIMITER;
 
   let body = "";
-  SLOTS.forEach((slot, i) => {
+  DRESSING_SLOTS.forEach((slot, i) => {
     const id = d.items[slot.key];
     if (!id) {
       body += EMPTY_SLOT;

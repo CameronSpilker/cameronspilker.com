@@ -3,61 +3,70 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CLASSES, SLOTS, classById, queriesFor } from "./data.ts";
-import { characterName, isRealmSlug, itemSearchParams, positiveInt, realmSlug, searchText } from "./query.ts";
+import { CLASSES, SLOTS, armorAt, classById, queriesFor } from "./data.ts";
+import { characterSlug, itemSearchParams, positiveInt, searchText } from "./query.ts";
 import { ALPHABET, decode, dressingRoomUrl, encode } from "./wowhead.ts";
 import { listText, parseOutfits, readShareFragment, shareFragment, upsertOutfit, type Outfit } from "./outfits.ts";
 import { readCharacter, readItem, readRender, readSearch } from "./blizzard.ts";
 
-test("every class has an armor type, weapons, and something for each slot but maybe the off hand", () => {
-  assert.equal(CLASSES.length, 13);
+test("Classic's nine classes, each with gear for every slot but maybe off hand and ranged", () => {
+  assert.equal(CLASSES.length, 9);
+  assert.equal(classById(6), undefined, "no Death Knights in Forever");
   for (const cls of CLASSES) {
-    assert.ok([1, 2, 3, 4].includes(cls.armor), cls.name);
-    assert.ok(cls.weapons.length > 0, cls.name);
+    assert.ok(cls.armor.every((a) => [1, 2, 3, 4].includes(a)), cls.name);
     for (const s of SLOTS) {
-      if (s.key === "offHand") continue;
-      assert.ok(queriesFor(s.key, cls).length > 0, `${cls.name} ${s.key}`);
+      if (s.key === "offHand" || s.key === "ranged") continue;
+      assert.ok(queriesFor(s.key, cls, 60).length > 0, `${cls.name} ${s.key}`);
     }
   }
 });
 
-test("armor slots ask for the class's armor or cosmetic only", () => {
-  const [q] = queriesFor("chest", classById(8)!);
+test("armor follows the level: mail to plate and leather to mail at 40", () => {
+  const warrior = classById(1)!;
+  assert.equal(armorAt(warrior, 39), 3);
+  assert.equal(armorAt(warrior, 40), 4);
+  assert.equal(armorAt(classById(3)!, 20), 2);
+  const [q] = queriesFor("chest", classById(8)!, 60);
   assert.deepEqual(q.subclasses, [1, 5]);
   assert.deepEqual(q.inventoryTypes, ["CHEST", "ROBE"]);
-  assert.equal(queriesFor("back", classById(1)!)[0].subclasses, undefined);
+  assert.deepEqual(queriesFor("legs", warrior, 30)[0].subclasses, [3, 5]);
+  assert.equal(queriesFor("back", warrior, 60)[0].subclasses, undefined);
 });
 
 test("the off hand follows the class: shields, frills, second weapons", () => {
-  const kinds = (id: number) => queriesFor("offHand", classById(id)!).map((q) => q.inventoryTypes[0]);
+  const kinds = (id: number) => queriesFor("offHand", classById(id)!, 60).map((q) => q.inventoryTypes[0]);
   assert.deepEqual(kinds(1), ["SHIELD", "WEAPON"]); // warrior
   assert.deepEqual(kinds(8), ["HOLDABLE"]); // mage
   assert.deepEqual(kinds(4), ["WEAPON"]); // rogue
-  assert.deepEqual(kinds(7), ["SHIELD", "HOLDABLE", "WEAPON"]); // shaman
-  const rogue = queriesFor("offHand", classById(4)!)[0];
+  assert.deepEqual(kinds(7), ["SHIELD", "HOLDABLE"]); // shaman: no dual wield in Classic
+  const rogue = queriesFor("offHand", classById(4)!, 60)[0];
   assert.ok(!rogue.subclasses!.includes(8), "no two handed swords in the off hand");
 });
 
-test("search params join choices with || and cap the level", () => {
-  const p = itemSearchParams(queriesFor("legs", classById(1)!)[0], { level: 500, text: "dread", page: 2 });
+test("bows, guns and wands go in the ranged slot, not the main hand", () => {
+  const hunterMain = queriesFor("mainHand", classById(3)!, 60)[0];
+  assert.ok(!hunterMain.subclasses!.includes(2));
+  assert.deepEqual(queriesFor("ranged", classById(3)!, 60)[0].subclasses, [2, 3, 18]);
+  assert.deepEqual(queriesFor("ranged", classById(5)!, 60)[0].subclasses, [19]);
+  assert.deepEqual(queriesFor("ranged", classById(2)!, 60), [], "paladins have no ranged weapon");
+});
+
+test("search params join choices with || and cap the level at 60", () => {
+  const p = itemSearchParams(queriesFor("legs", classById(1)!, 60)[0], { level: 500, text: "dread", page: 2 });
   assert.equal(p.get("item_class.id"), "4");
   assert.equal(p.get("item_subclass.id"), "4||5");
   assert.equal(p.get("inventory_type.type"), "LEGS");
-  assert.equal(p.get("required_level"), "[0,90]");
+  assert.equal(p.get("required_level"), "[0,60]");
   assert.equal(p.get("name.en_US"), "dread");
   assert.equal(p.get("_page"), "2");
 });
 
-test("realms and names are cleaned to what Blizzard accepts", () => {
-  assert.equal(realmSlug("Area 52"), "area-52");
-  assert.equal(realmSlug(" Mal'Ganis "), "malganis");
-  assert.equal(realmSlug("Quel'Thalas"), "quelthalas");
-  assert.ok(isRealmSlug("area-52"));
-  assert.ok(!isRealmSlug("../token"));
-  assert.equal(characterName(" Thrall "), "thrall");
-  assert.equal(characterName("Æsir"), "æsir");
-  assert.equal(characterName("a"), null);
-  assert.equal(characterName("bad/name"), null);
+test("a Forever character is name-surname, letters only", () => {
+  assert.equal(characterSlug(" Putrofessor ", "Putricide"), "putrofessor-putricide");
+  assert.equal(characterSlug("Æsir", "Drømmen"), "æsir-drømmen");
+  assert.equal(characterSlug("a", "Putricide"), null);
+  assert.equal(characterSlug("bad/name", "x y"), null);
+  assert.equal(characterSlug("Thrall", ""), null);
   assert.equal(positiveInt("12"), 12);
   assert.equal(positiveInt("-1"), null);
   assert.equal(positiveInt("1e3"), null);
@@ -83,20 +92,24 @@ test("a dressing room link writes every slot in order, empties as runs", () => {
   assert.ok(hash.endsWith(`${encode(head)}808${"7M".repeat(12)}`));
 });
 
-test("races that do not fit one character fall back to one that does", () => {
-  const url = dressingRoomUrl({ raceId: 70, classId: 13, gender: "male", items: {} });
-  assert.ok(url.includes(`#s${ALPHABET[52]}`));
+test("the 3D link leaves out the ranged slot, which Wowhead has no place for", () => {
+  const url = dressingRoomUrl({ raceId: 4, classId: 3, gender: "male", items: { ranged: 2825 } as never });
+  assert.ok(url.endsWith("7M".repeat(13)));
 });
 
-const look = { classId: 7, raceId: 6, gender: "female" as const, level: 80 };
+const look = { classId: 7, raceId: 6, gender: "female" as const, level: 60 };
 
-test("a share fragment round trips and rejects junk", () => {
-  const frag = shareFragment(look, { head: { id: 1234, name: "x" }, offHand: { id: 99 } });
-  assert.equal(frag, "v1~7~6~f~80~1234.0.0.0.0.0.0.0.0.0.0.0.99");
+test("the outfit link carries pieces, ticks and name, and rejects junk", () => {
+  const pieces = { head: { id: 1234, name: "x" }, offHand: { id: 99 }, ranged: { id: 7 } };
+  const frag = shareFragment(look, pieces, ["head", "legs"], "Red & gold");
+  assert.equal(frag, "v1~7~6~f~60~1234.0.0.0.0.0.0.0.0.0.0.0.99.7~1~Red%20%26%20gold");
   const back = readShareFragment("#" + frag)!;
   assert.deepEqual(back.look, look);
-  assert.deepEqual(back.pieces, { head: { id: 1234 }, offHand: { id: 99 } });
-  assert.equal(readShareFragment("#v1~99~6~f~80~0"), null);
+  assert.deepEqual(back.pieces, { head: { id: 1234 }, offHand: { id: 99 }, ranged: { id: 7 } });
+  assert.deepEqual(back.got, ["head"], "a tick on an empty slot is dropped");
+  assert.equal(back.name, "Red & gold");
+  assert.equal(readShareFragment(frag.replace("~Red%20%26%20gold", "~%E0%A4%A"))?.name, "", "a mangled name is dropped");
+  assert.equal(readShareFragment("#v1~6~6~f~60~0~0~"), null, "Death Knights are not in Forever");
   assert.equal(readShareFragment("#hello"), null);
 });
 
@@ -125,8 +138,8 @@ test("a character reads its transmog over its real gear", () => {
   const c = readCharacter(
     {
       name: "Thrall",
-      level: 80,
-      realm: { name: "Area 52" },
+      level: 60,
+      surname: "Earthshaker",
       character_class: { id: 7, name: "Shaman" },
       race: { id: 2, name: "Orc" },
       gender: { type: "MALE" },
@@ -140,6 +153,7 @@ test("a character reads its transmog over its real gear", () => {
     },
   )!;
   assert.equal(c.gender, "male");
+  assert.equal(c.surname, "Earthshaker");
   assert.deepEqual(c.wearing, [
     { slot: "head", id: 2, name: "Mog Hat" },
     { slot: "feet", id: 4, name: "Boots" },

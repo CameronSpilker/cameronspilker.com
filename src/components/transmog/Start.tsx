@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CLASSES, MAX_LEVEL, RACES, REGIONS, isRegion, type Gender, type Region } from "@/lib/transmog/data";
 import type { Look } from "@/lib/transmog/outfits";
 import { clampLevel } from "@/lib/transmog/query";
@@ -44,31 +44,17 @@ export function Start({
 
 function Lookup({ onCharacter }: { onCharacter: (region: Region, character: CharacterResult) => void }) {
   const [region, setRegion] = useState<Region>("us");
-  const [realm, setRealm] = useState("");
   const [name, setName] = useState("");
+  const [surname, setSurname] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [realms, setRealms] = useState<{ name: string; slug: string }[]>([]);
-
-  useEffect(() => {
-    let live = true;
-    api
-      .realms(region)
-      .then((r) => live && setRealms(r))
-      .catch(() => live && setRealms([]));
-    return () => {
-      live = false;
-    };
-  }, [region]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    // A realm picked from the list is matched by name; anything else is slugged on the server.
-    const slug = realms.find((r) => r.name.toLowerCase() === realm.trim().toLowerCase())?.slug ?? realm;
     try {
-      onCharacter(region, await api.character(region, slug, name));
+      onCharacter(region, await api.character(region, name, surname));
     } catch (err) {
       const code = err instanceof ApiError ? err.message : "other";
       const errors = copy.start.errors as Record<string, string>;
@@ -79,7 +65,7 @@ function Lookup({ onCharacter }: { onCharacter: (region: Region, character: Char
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4 sm:grid-cols-[8rem_1fr_1fr]">
+    <form onSubmit={submit} className="grid gap-4 sm:grid-cols-[9rem_1fr_1fr]">
       <label className={label}>
         {copy.start.region}
         <select
@@ -95,23 +81,6 @@ function Lookup({ onCharacter }: { onCharacter: (region: Region, character: Char
         </select>
       </label>
       <label className={label}>
-        {copy.start.realm}
-        <input
-          className={field}
-          list="transmog-realms"
-          value={realm}
-          onChange={(e) => setRealm(e.target.value)}
-          placeholder={copy.start.realmPlaceholder}
-          autoComplete="off"
-          required
-        />
-        <datalist id="transmog-realms">
-          {realms.map((r) => (
-            <option key={r.slug} value={r.name} />
-          ))}
-        </datalist>
-      </label>
-      <label className={label}>
         {copy.start.name}
         <input
           className={field}
@@ -121,6 +90,19 @@ function Lookup({ onCharacter }: { onCharacter: (region: Region, character: Char
           autoComplete="off"
           autoCapitalize="words"
           maxLength={12}
+          required
+        />
+      </label>
+      <label className={label}>
+        {copy.start.surname}
+        <input
+          className={field}
+          value={surname}
+          onChange={(e) => setSurname(e.target.value)}
+          placeholder={copy.start.surnamePlaceholder}
+          autoComplete="off"
+          autoCapitalize="words"
+          maxLength={24}
           required
         />
       </label>
