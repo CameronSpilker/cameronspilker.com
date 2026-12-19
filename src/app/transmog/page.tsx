@@ -9,12 +9,15 @@ export const metadata: Metadata = {
   title: `${copy.name} · ${site.name}`,
   description: copy.description,
   alternates: { canonical: `/${copy.slug}` },
+  // A pasted link shows the planner, not the rest of the site. The picture is opengraph-image.tsx beside this file.
   openGraph: {
-    title: copy.title,
-    description: copy.description,
+    title: copy.share.title,
+    description: copy.share.description,
+    siteName: copy.title,
     url: `${site.url}/${copy.slug}`,
     type: "website",
   },
+  twitter: { card: "summary_large_image", title: copy.share.title, description: copy.share.description },
 };
 
 /** Read per request, so setting the Blizzard key switches the page on without a rebuild. */

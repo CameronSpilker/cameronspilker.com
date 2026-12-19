@@ -243,7 +243,7 @@ A pasted Covered link shows Covered, not the portfolio, in iMessage, Android
 Messages, WhatsApp, Slack and email alike: the layout sets Open Graph and
 Twitter tags (absolute URLs from `metadataBase`), and `opengraph-image.tsx`
 and `twitter-image.tsx` draw the same 1200 by 630 PNG, about 105 KB, well
-under WhatsApp's limit (`ShareCard.tsx`: chip mark, the wordmark with ED in
+under WhatsApp's limit (`ShareCard.tsx`: chip mark, the wordmark with a 50 chip for its O and ED in
 gold, one line, three highlights with chips for bullets, and a winning
 ticket with Oregon and Ohio State logos read from `public/covered/logos`).
 The preview says what Covered does, not that it is invite only. Every Covered link, invites included,
@@ -319,6 +319,9 @@ undo and clear are bordered pills. The slip fits a phone without scrolling: its
 middle can scroll on the smallest screens, but the Lock it button sits in a
 footer that never does. Text wraps rather than being cut off with an ellipsis,
 except where a line has an abbreviation to fall back on.
+
+The wordmark's O is a red 50 chip (`ChipO` in `Chips.tsx`, sized in em so it
+follows the type), in the top bar and on the share card alike.
 
 The look is a card table: green felt, cream ticket stubs (`.cv-panel`), Archivo
 set wide for numbers and IBM Plex Mono for labels, all in `covered.css`. A
@@ -505,6 +508,14 @@ ends with the outfit's link printed in full (no QR code: people make it on the
 phone that would have to scan it), and the share sheet sends the link with
 the picture. The link opens the planner, where the 3D view is one tap away.
 The link never expires, and the page says so.
+
+A pasted `/transmog` link shows its own card, not the portfolio's:
+`opengraph-image.tsx` and `twitter-image.tsx` draw the same 1200 by 630 PNG
+(`src/components/transmog/ShareCard.tsx`): the name, a line and three
+highlights, and the character pane with an example outfit in quality colours
+around the stand-in figure. It is flat shapes in the page's colours and
+Marcellus, none of Blizzard's art, so it needs no key. Copy is `share` in
+`src/content/transmog.ts`.
 
 Blizzard allows 100 requests a second and 36,000 an hour per client, so the
 planner keeps a copy of Forever's game data in Postgres and asks Blizzard once
