@@ -12,6 +12,18 @@ export const transmog = {
   description:
     "Look up a WoW Forever character, or start from a class and race, try Forever's gear in every slot, save outfits and get a list of where each piece comes from.",
 
+  /** The card a messaging app shows when someone pastes a /transmog link. Drawn in src/components/transmog/ShareCard.tsx. */
+  share: {
+    alt: "Transmog Planner for WoW Forever: an outfit on the character pane",
+    title: "Transmog Planner · WoW Forever",
+    description: "Try Forever's gear on your character in every slot, see it in 3D, and get a list of where each piece drops. Free, no sign in.",
+    kicker: "WOW FOREVER",
+    headline: "Plan your look, slot by slot.",
+    highlights: ["Look up your character, or start fresh", "Try every look on in 3D", "A list of where each piece drops"],
+    pane: { name: "Example outfit", level: "Level 60 Human", cls: "Warrior" },
+    url: "cameronspilker.com/transmog",
+  },
+
   off: {
     title: "Not switched on yet",
     body: "This needs a Blizzard API key on the server, and there is not one set yet.",

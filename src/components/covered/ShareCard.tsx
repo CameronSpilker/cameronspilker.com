@@ -86,6 +86,25 @@ function TopChip({ size, face, edge, insert = "#f4ead2" }: { size: number; face:
   );
 }
 
+/** The wordmark's O: the 50 chip, drawn as the site's ChipO draws it. */
+function ChipO({ size }: { size: number }) {
+  const face = "#c8243a";
+  const edge = "#841324";
+  const insert = "#f4ead2";
+  return (
+    <svg width={size * 0.943} height={size} viewBox="0 0 100 106">
+      <circle cx="50" cy="56" r="48" fill={edge} />
+      <circle cx="50" cy="50" r="48" fill={face} />
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+        <rect key={a} x="44.5" y="2" width="11" height="15" rx="1.5" fill={insert} transform={`rotate(${a + 22.5} 50 50)`} />
+      ))}
+      <circle cx="50" cy="50" r="33" fill="none" stroke={insert} strokeWidth="2.2" strokeDasharray="5 3.2" />
+      <circle cx="50" cy="50" r="27" fill={edge} />
+      <circle cx="50" cy="50" r="24" fill={face} />
+    </svg>
+  );
+}
+
 /** Chip colours for the highlight bullets: 25 blue, 50 red, 250 purple, as on the table. */
 const BULLETS = [
   { face: "#1f5fbf", edge: "#113c80" },
@@ -141,8 +160,13 @@ export async function shareCard() {
         <div style={{ display: "flex", flexDirection: "column", width: 600 }}>
           <div style={{ display: "flex", alignItems: "center" }}>
             <Mark size={84} />
-            <div style={{ display: "flex", marginLeft: 22, fontFamily: "Archivo", fontSize: 88, color: CREAM, letterSpacing: -2 }}>
-              COVER<span style={{ color: WORD_GOLD }}>ED</span>
+            <div style={{ display: "flex", alignItems: "center", marginLeft: 22, fontFamily: "Archivo", fontSize: 88, color: CREAM, letterSpacing: -2 }}>
+              <span>C</span>
+              <div style={{ display: "flex", margin: "6px 4px 0" }}>
+                <ChipO size={74} />
+              </div>
+              <span>VER</span>
+              <span style={{ color: WORD_GOLD }}>ED</span>
             </div>
           </div>
           <div style={{ display: "flex", marginTop: 30, fontFamily: "Archivo", fontSize: 50, lineHeight: 1.1, color: CREAM }}>{t.headline}</div>
