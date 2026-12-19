@@ -5,7 +5,7 @@ import { covered as copy } from "@/content/covered";
 
 /**
  * The picture a messaging app shows for a Covered link, 1200 by 630: the
- * chip mark and the wordmark (ED in gold) on the felt, a line and three
+ * chip mark and the wordmark (a chip for the O) on the felt, a line and three
  * highlights under them, and a winning
  * ticket stub with real team logos and chips on its corner. Every Covered link
  * gets this one card: it says what Covered is, never whose league it is.
@@ -21,8 +21,6 @@ const CREAM = "#f7f0dd";
 const DIM = "#a9c3b6";
 const INK = "#1d1a14";
 const GOLD = "#dfa62f";
-/** The wordmark's ED, the same gold as on the site. */
-const WORD_GOLD = "#e8b84a";
 const WIN = "#1f9d55";
 
 type Font = { name: string; data: ArrayBuffer; weight: 600 | 900; style: "normal" };
@@ -165,8 +163,7 @@ export async function shareCard() {
               <div style={{ display: "flex", margin: "6px 4px 0" }}>
                 <ChipO size={74} />
               </div>
-              <span>VER</span>
-              <span style={{ color: WORD_GOLD }}>ED</span>
+              <span>VERED</span>
             </div>
           </div>
           <div style={{ display: "flex", marginTop: 30, fontFamily: "Archivo", fontSize: 50, lineHeight: 1.1, color: CREAM }}>{t.headline}</div>

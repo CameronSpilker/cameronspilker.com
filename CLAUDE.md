@@ -243,8 +243,8 @@ A pasted Covered link shows Covered, not the portfolio, in iMessage, Android
 Messages, WhatsApp, Slack and email alike: the layout sets Open Graph and
 Twitter tags (absolute URLs from `metadataBase`), and `opengraph-image.tsx`
 and `twitter-image.tsx` draw the same 1200 by 630 PNG, about 105 KB, well
-under WhatsApp's limit (`ShareCard.tsx`: chip mark, the wordmark with a 50 chip for its O and ED in
-gold, one line, three highlights with chips for bullets, and a winning
+under WhatsApp's limit (`ShareCard.tsx`: chip mark, the wordmark in cream with a 50 chip for its
+O, one line, three highlights with chips for bullets, and a winning
 ticket with Oregon and Ohio State logos read from `public/covered/logos`).
 The preview says what Covered does, not that it is invite only. Every Covered link, invites included,
 gets this one card: it says what Covered is, never whose league it is.
