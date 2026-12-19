@@ -349,9 +349,12 @@ export async function handle(run: () => Promise<Response>): Promise<Response> {
 export async function displayFor(region: Region, appearance: number): Promise<number | null> {
   const found = await remember<{ display: number }>(region, "item", `look:${appearance}`, async () => {
     const path = `/data/wow/item-appearance/${appearance}`;
-    const display =
-      readDisplay(await get(region, path, "static", 30 * DAY)) ??
-      readDisplay(await get(region, path, "static", 30 * DAY, undefined, "classic"));
+    const ask = (game: "forever" | "classic") =>
+      get(region, path, "static", 30 * DAY, undefined, game).then(readDisplay, (e) => {
+        console.warn(`transmog: appearance ${appearance} (${game})`, e instanceof Error ? e.message : e);
+        return null;
+      });
+    const display = (await ask("forever")) ?? (await ask("classic"));
     return display ? { display } : null;
   });
   return found?.display ?? null;
@@ -368,7 +371,8 @@ export async function modelsFor(region: Region, ids: number[]): Promise<Record<n
   const out: Record<number, ItemModel> = {};
   for (const id of unique) {
     const k = kept.get(`model:${id}`);
-    if (k?.current) out[id] = k.body;
+    // A piece with no display is asked for again, in case Blizzard fills it in.
+    if (k?.current && k.body.display) out[id] = k.body;
   }
   const wanted = unique.filter((id) => !out[id]);
   if (wanted.length) {
@@ -390,7 +394,13 @@ export async function modelsFor(region: Region, ids: number[]): Promise<Record<n
         const path = `/data/wow/item/${id}`;
         let look = readItemLook(await get(region, path, "static", 30 * DAY).catch(() => null));
         if (!look.appearance) {
-          const classic = readItemLook(await get(region, path, "static", 30 * DAY, undefined, "classic").catch(() => null));
+          const classic = readItemLook(
+            await get(region, path, "static", 30 * DAY, undefined, "classic").catch((e) => {
+              console.warn(`transmog: item ${id} (classic)`, e instanceof Error ? e.message : e);
+              return null;
+            }),
+          );
+          console.info(`transmog: item ${id} look from Classic`, classic);
           look = { appearance: classic.appearance, type: look.type ?? classic.type ?? byId.get(id)?.type };
         }
         if (look.appearance || look.type) byId.set(id, look);
@@ -402,7 +412,7 @@ export async function modelsFor(region: Region, ids: number[]): Promise<Record<n
       if (!item) return;
       const display = item.appearance ? await displayFor(region, item.appearance).catch(() => null) : null;
       out[id] = { display, type: item.type };
-      fresh.push({ key: `model:${id}`, body: out[id] });
+      if (display) fresh.push({ key: `model:${id}`, body: out[id] });
     });
     writeMany(region, "item", fresh);
   }
