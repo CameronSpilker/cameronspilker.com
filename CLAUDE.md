@@ -447,8 +447,30 @@ region (Americas or Europe), first name and surname (Forever has no realms,
 and there is no sign in), or start from a class, race, body and level, then
 pick a look for each visible slot. The classes, races, level cap (60), armor
 by level (mail to plate and leather to mail at 40) and the ranged slot are
-Classic's, in `src/lib/transmog/data.ts`; `queriesFor` decides what a class can
-wear, and a slot a class cannot fill is hidden.
+Classic's, in `src/lib/transmog/data.ts`; `kindsFor` decides what a class can
+put in a slot (plate helms, daggers, shields) and which kinds the browser starts
+on (the best armor the class wears at its level), and a slot a class cannot
+fill is greyed out.
+
+The page is the game's character pane, on one phone screen without scrolling
+(`Doll.tsx`): armor down the left and right of the character in the game's
+order (`PAPER_DOLL`), weapons under it. The picture is Blizzard's render of a
+looked up character as it looks in game today (from scratch, an outline), so
+it does not change as pieces are tried; "See it in 3D" does that, on Wowhead.
+Tapping a slot opens the browser (`Browser.tsx`), full screen on a phone and
+beside the character from the `lg` breakpoint, and tapping a look puts it on
+at once. Looks are items grouped by Blizzard's appearance id, so items drawn
+alike are one row (recolours are separate looks). Filters start at the class's
+best armor and up to two levels past the character (`browse.ts`, pure and
+tested), with other armor, cosmetics, any level, quality, order and a name
+search a tap away. Hidden and favourite looks live in `localStorage`. The Sets
+tab tries on Classic's armor sets whole (`sets.ts`, pure and tested, kept to
+the sets the class may wear). The punch list and saved outfits are tabs.
+
+The look is the game's: near black, panels edged in dull gold, gold headings
+in Marcellus, item names in their quality colours, class names in class
+colours, red buttons with gold lettering, all in `src/app/transmog/transmog.css`
+under `.tmog`, drawn with CSS only (none of Blizzard's art or fonts).
 
 Every Blizzard call reads the `-forever-` namespaces (`static-forever-us` and
 so on), so items, bosses and characters are only ever Forever's. Blizzard has
@@ -458,7 +480,7 @@ client. Characters are `name-surname` (`characterSlug` in `query.ts`).
 It is not a tool, because Blizzard's API cannot be called from a page: every
 call needs a token made with a client secret, and Battle.net offers no public
 client flow. So it has one server piece, `src/lib/transmog/server/api.ts`,
-behind three GET routes under `/transmog/api` (character, search, item),
+behind four GET routes under `/transmog/api` (character, catalog, sets, item),
 `/transmog/image` and `/transmog/icon`. Cameron agreed to that. It holds the key.
 The routes only pass Blizzard values that passed the checks in `query.ts`, so they
 are never a general proxy. Keep it that way.
@@ -488,6 +510,11 @@ only cached by Next's fetch cache for five minutes. The store is optional:
 without the database, or if it fails, every read misses and the planner asks
 Blizzard as before. Writes run after the response (`after`).
 
+A slot's browser loads a whole kind at once (every plate helm is about 60
+items), one search of up to 1000 (`catalogParams`), and filters it in the page.
+Sets are gathered once a week into one stored answer: the set index, each set,
+and its pieces in searches of 100 ids.
+
 What does reach Blizzard is batched: a page of search results gets its icons
 from one media search (`iconsFor`), not one call per item. Icons load through
 `/transmog/icon?u=<Blizzard icon URL>`, from the store, and the CDN keeps them
@@ -495,7 +522,8 @@ for a year: Blizzard's media guide asks sites to serve copies of icons rather
 than link to its servers. It only fetches URLs on Blizzard's icon host
 (`isIconUrl`). The saved image embeds the stored icons too.
 
-The 3D view is Wowhead's, not ours: "See it in 3D" builds a dressing room link
+The 3D view is Wowhead's, not ours, and it cannot sit inside the page: Wowhead
+sends `X-Frame-Options: DENY`. "See it in 3D" builds a dressing room link
 (`dressingRoomUrl` in `wowhead.ts`) on Wowhead's main site, which has no Forever
 section but has the Classic items. Wowhead does not document that format; it
 follows the one the Narcissus add-on writes, so if Wowhead changes it the link

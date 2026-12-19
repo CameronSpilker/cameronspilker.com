@@ -13,13 +13,18 @@
  */
 
 import { NextResponse } from "next/server";
-import { classById, queriesFor, type Region, type SlotKey } from "../data.ts";
-import { itemSearchParams } from "../query.ts";
+import { classById, kindsFor, type Region, type SlotKey } from "../data.ts";
+import { catalogParams } from "../query.ts";
+import type { ArmorSet } from "../sets.ts";
 import { searchKey } from "../keep.ts";
 import { readIcon as readStoredIcon, readMany, remember, writeIcon, writeMany } from "./store.ts";
 import {
   isIconUrl,
+  isRenderUrl,
   readCharacter,
+  readClasses,
+  readItemSet,
+  readItemSetIndex,
   readDrops,
   readIcon,
   readMediaSearch,
@@ -135,14 +140,21 @@ async function iconsFor(region: Region, ids: number[]): Promise<Map<number, stri
   }
 
   const wanted = unique.filter((id) => !found.has(id));
-  let fetched = new Map<number, string>();
+  const fetched = new Map<number, string>();
   if (wanted.length > 1) {
-    const params = new URLSearchParams({ _tag: "item", id: wanted.join("||"), _pageSize: String(wanted.length) });
-    fetched = await get(region, "/data/wow/search/media", "static", 30 * DAY, params)
-      .then(readMediaSearch)
-      .catch(() => new Map<number, string>());
+    // A hundred ids a call keeps the address a sensible length.
+    const chunks = chunk(wanted, 100);
+    const maps = await Promise.all(
+      chunks.map((ids) =>
+        get(region, "/data/wow/search/media", "static", 30 * DAY, new URLSearchParams({ _tag: "item", id: ids.join("||"), _pageSize: String(ids.length) }))
+          .then(readMediaSearch)
+          .catch(() => new Map<number, string>()),
+      ),
+    );
+    for (const m of maps) for (const [id, url] of m) fetched.set(id, url);
   }
-  const missing = wanted.filter((id) => !fetched.has(id));
+  // One by one only for a few stragglers; a big catalog goes without rather than spend hundreds of calls.
+  const missing = wanted.filter((id) => !fetched.has(id)).slice(0, 20);
   const singles = await Promise.all(missing.map(async (id) => [id, await iconFromBlizzard(region, id)] as const));
   for (const [id, url] of singles) if (url) fetched.set(id, url);
 
@@ -168,6 +180,13 @@ async function iconFromBlizzard(region: Region, id: number): Promise<string | un
  * else.
  */
 export async function iconImage(url: string): Promise<{ type: string; bytes: Uint8Array } | null> {
+  // A character's picture changes when they do, so it is passed through rather than stored.
+  if (isRenderUrl(url)) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000), next: { revalidate: 3600 } }).catch(() => null);
+    const type = res?.headers.get("content-type")?.split(";")[0].trim() ?? "";
+    if (!res?.ok || !type.startsWith("image/")) return null;
+    return { type, bytes: new Uint8Array(await res.arrayBuffer()) };
+  }
   if (!isIconUrl(url)) return null;
   const kept = await readStoredIcon(url);
   if (kept) return kept;
@@ -202,33 +221,74 @@ export async function lookUpCharacter(region: Region, slug: string): Promise<Cha
   return { ...character, wearing, render: readRender(media) };
 }
 
-export async function searchItems(
+function chunk<T>(list: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+
+/** Run `work` over `list` a few at a time, so a big job stays under Blizzard's 100 a second. */
+async function inTurn<T, R>(list: T[], at: number, work: (t: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  for (const part of chunk(list, at)) out.push(...(await Promise.all(part.map(work))));
+  return out;
+}
+
+/** Every item of one kind (all plate helms, all daggers) at every level, with icons. */
+export async function catalog(
   region: Region,
   classId: number,
   slot: SlotKey,
   level: number,
-  text: string,
-  page: number,
-): Promise<{ items: WithIcon<FoundItem>[]; more: boolean }> {
+  kindKey: string,
+): Promise<{ items: WithIcon<FoundItem>[] } | null> {
   const cls = classById(classId);
-  if (!cls) return { items: [], more: false };
-  const pages = await Promise.all(
-    queriesFor(slot, cls, level).map(async (q) => {
-      const params = itemSearchParams(q, { level, text, page });
-      const found = await remember(region, "search", searchKey(params), async () =>
-        readSearch(await get(region, "/data/wow/search/item", "static", DAY, params)),
-      );
-      return found ?? { pageCount: 0, items: [] };
-    }),
+  const kind = cls ? kindsFor(slot, cls, level).kinds.find((k) => k.key === kindKey) : undefined;
+  if (!kind) return null;
+  const params = catalogParams(kind.query);
+  const page = await remember(region, "search", searchKey(params), async () =>
+    readSearch(await get(region, "/data/wow/search/item", "static", DAY, params)),
   );
-  const seen = new Set<number>();
-  const items = pages
-    .flatMap((p) => p.items)
-    .filter((i) => (seen.has(i.id) ? false : (seen.add(i.id), true)))
-    .sort((a, b) => b.id - a.id);
+  const items = page?.items ?? [];
   const art = await iconsFor(region, items.map((i) => i.id));
-  const withIcons = items.map((i) => ({ ...i, icon: art.get(i.id) }));
-  return { items: withIcons, more: pages.some((p) => p.pageCount > page) };
+  return { items: items.map((i) => ({ ...i, icon: art.get(i.id) })) };
+}
+
+/**
+ * Classic's armor sets with their pieces, gathered once and kept: the set
+ * list, each set, the first piece of each (for the classes it is kept to),
+ * then every piece in searches of a hundred. A few hundred calls once a week.
+ */
+export type SetWithIcons = Omit<ArmorSet, "pieces"> & { pieces: WithIcon<FoundItem>[] };
+
+export async function armorSets(region: Region): Promise<{ sets: SetWithIcons[] }> {
+  const sets =
+    (await remember(region, "search", "sets:v1", async () => {
+      const ids = readItemSetIndex(await get(region, "/data/wow/item-set/index", "static", DAY));
+      const raw = (await inTurn(ids, 20, (id) => get(region, `/data/wow/item-set/${id}`, "static", DAY).catch(() => null))).map(readItemSet);
+      const found = raw.filter((s): s is NonNullable<typeof s> => s !== null);
+      const classes = await inTurn(found, 20, (s) =>
+        get(region, `/data/wow/item/${s.items[0]}`, "static", DAY)
+          .then(readClasses)
+          .catch(() => undefined),
+      );
+      const allIds = [...new Set(found.flatMap((s) => s.items))];
+      const pages = await inTurn(chunk(allIds, 100), 5, (ids) =>
+        get(region, "/data/wow/search/item", "static", DAY, new URLSearchParams({ id: ids.join("||"), _pageSize: String(ids.length) }))
+          .then(readSearch)
+          .catch(() => ({ items: [] as FoundItem[], pageCount: 0 })),
+      );
+      const byId = new Map(pages.flatMap((p) => p.items).map((i) => [i.id, i]));
+      const out: ArmorSet[] = found.map((s, i) => ({
+        id: s.id,
+        name: s.name,
+        classes: classes[i],
+        pieces: s.items.map((id) => byId.get(id)).filter((p): p is FoundItem => p !== undefined),
+      }));
+      return out.filter((s) => s.pieces.length);
+    })) ?? [];
+  const art = await iconsFor(region, sets.flatMap((s) => s.pieces.map((p) => p.id)));
+  return { sets: sets.map((s) => ({ ...s, pieces: s.pieces.map((p) => ({ ...p, icon: art.get(p.id) })) })) };
 }
 
 export async function itemDetail(region: Region, id: number): Promise<WithIcon<ItemDetail> | null> {
@@ -272,7 +332,3 @@ export async function handle(run: () => Promise<Response>): Promise<Response> {
   }
 }
 
-/** TEMPORARY: see app/transmog/api/probe. Removed before merge. */
-export function probe(path: string, params: URLSearchParams) {
-  return get("us", path, "static", 60, params);
-}

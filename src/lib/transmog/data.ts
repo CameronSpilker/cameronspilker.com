@@ -218,7 +218,82 @@ export const ARMOR_NAMES: Record<number, string> = {
   [ARMOR.leather]: "Leather",
   [ARMOR.mail]: "Mail",
   [ARMOR.plate]: "Plate",
+  [ARMOR.cosmetic]: "Cosmetic",
 };
+
+export const WEAPON_NAMES: Record<number, string> = {
+  [WEAPON.axe1h]: "One-hand axes",
+  [WEAPON.axe2h]: "Two-hand axes",
+  [WEAPON.bow]: "Bows",
+  [WEAPON.gun]: "Guns",
+  [WEAPON.mace1h]: "One-hand maces",
+  [WEAPON.mace2h]: "Two-hand maces",
+  [WEAPON.polearm]: "Polearms",
+  [WEAPON.sword1h]: "One-hand swords",
+  [WEAPON.sword2h]: "Two-hand swords",
+  [WEAPON.warglaive]: "Warglaives",
+  [WEAPON.staff]: "Staves",
+  [WEAPON.fist]: "Fist weapons",
+  [WEAPON.dagger]: "Daggers",
+  [WEAPON.thrown]: "Thrown",
+  [WEAPON.crossbow]: "Crossbows",
+  [WEAPON.wand]: "Wands",
+};
+
+/** The game's class colours, as the character screen and chat use them. */
+export const CLASS_COLORS: Record<number, string> = {
+  1: "#c69b6d",
+  2: "#f48cba",
+  3: "#aad372",
+  4: "#fff468",
+  5: "#ffffff",
+  7: "#0070dd",
+  8: "#3fc7eb",
+  9: "#8788ee",
+  11: "#ff7c0a",
+};
+
+/** Item quality colours, as the game draws names and icon edges. */
+export const QUALITY_COLORS: Record<string, string> = {
+  POOR: "#9d9d9d",
+  COMMON: "#ffffff",
+  UNCOMMON: "#1eff00",
+  RARE: "#0070dd",
+  EPIC: "#a335ee",
+  LEGENDARY: "#ff8000",
+  ARTIFACT: "#e6cc80",
+  HEIRLOOM: "#00ccff",
+};
+
+/**
+ * The character pane's layout: armor down the left and right of the model,
+ * weapons along the bottom, in the game's order. The jewellery slots (neck,
+ * rings, trinkets) have no look, so they are left out.
+ */
+export const PAPER_DOLL: { left: readonly SlotKey[]; right: readonly SlotKey[]; bottom: readonly SlotKey[] } = {
+  left: ["head", "shoulder", "back", "chest", "shirt", "tabard", "wrist"],
+  right: ["hands", "waist", "legs", "feet"],
+  bottom: ["mainHand", "offHand", "ranged"],
+};
+
+/** Where an item's inventory type goes on the character, for armor sets. */
+export function slotForInventoryType(type: string): SlotKey | undefined {
+  const map: Record<string, SlotKey> = {
+    HEAD: "head",
+    SHOULDER: "shoulder",
+    CLOAK: "back",
+    CHEST: "chest",
+    ROBE: "chest",
+    BODY: "shirt",
+    TABARD: "tabard",
+    WRIST: "wrist",
+    HAND: "hands",
+    WAIST: "waist",
+    LEGS: "legs",
+    FEET: "feet",
+  };
+  return map[type];
+}
 
 export type RaceInfo = { id: number; name: string };
 
@@ -257,61 +332,69 @@ export type ItemQuery = {
   inventoryTypes: readonly string[];
 };
 
+/** One kind of thing a slot can hold, which is one Blizzard search: plate helms, daggers, shields. */
+export type Kind = { key: string; label: string; query: ItemQuery };
+
+/** Armor types a class can wear at a level: everything from cloth up to its best. */
+export function wearableArmor(cls: ClassInfo, level: number): number[] {
+  const best = armorAt(cls, level);
+  return [ARMOR.cloth, ARMOR.leather, ARMOR.mail, ARMOR.plate].filter((t) => t <= best);
+}
+
+const ARMOR_TYPES: Partial<Record<SlotKey, string[]>> = {
+  head: ["HEAD"],
+  shoulder: ["SHOULDER"],
+  chest: ["CHEST", "ROBE"],
+  wrist: ["WRIST"],
+  hands: ["HAND"],
+  waist: ["WAIST"],
+  legs: ["LEGS"],
+  feet: ["FEET"],
+};
+
 /**
- * What a slot can hold for a class. Most slots are one query; the off hand can
- * be a shield, a held frill or a second weapon, which are different item
- * classes, so it can need up to three.
+ * Every kind of thing a class could put in a slot at a level, and which of
+ * them the picker starts on. Armor starts on the best type the class wears
+ * (plate for a paladin from 40, mail before), with the lighter types and
+ * cosmetics a tap away. Weapons and the off hand start on everything usable.
  */
-export function queriesFor(slot: SlotKey, cls: ClassInfo, level: number): ItemQuery[] {
-  const armor = (types: string[]): ItemQuery[] => [
-    { itemClass: 4, subclasses: [armorAt(cls, level), ARMOR.cosmetic], inventoryTypes: types },
-  ];
+export function kindsFor(slot: SlotKey, cls: ClassInfo, level: number): { kinds: Kind[]; defaults: string[] } {
+  const armorTypes = ARMOR_TYPES[slot];
+  if (armorTypes) {
+    const kinds: Kind[] = [...wearableArmor(cls, level).reverse(), ARMOR.cosmetic].map((t) => ({
+      key: `a${t}`,
+      label: ARMOR_NAMES[t],
+      query: { itemClass: 4, subclasses: [t], inventoryTypes: armorTypes },
+    }));
+    return { kinds, defaults: [`a${armorAt(cls, level)}`] };
+  }
+  const single = (label: string, inventoryTypes: string[]): { kinds: Kind[]; defaults: string[] } => ({
+    kinds: [{ key: "all", label, query: { itemClass: 4, inventoryTypes } }],
+    defaults: ["all"],
+  });
+  const weapons = (list: readonly number[], inventoryTypes: string[]): Kind[] =>
+    list.map((w) => ({ key: `w${w}`, label: WEAPON_NAMES[w], query: { itemClass: 2, subclasses: [w], inventoryTypes } }));
+  const all = (kinds: Kind[]) => ({ kinds, defaults: kinds.map((k) => k.key) });
+
   switch (slot) {
-    case "head":
-      return armor(["HEAD"]);
-    case "shoulder":
-      return armor(["SHOULDER"]);
-    case "chest":
-      return armor(["CHEST", "ROBE"]);
-    case "wrist":
-      return armor(["WRIST"]);
-    case "hands":
-      return armor(["HAND"]);
-    case "waist":
-      return armor(["WAIST"]);
-    case "legs":
-      return armor(["LEGS"]);
-    case "feet":
-      return armor(["FEET"]);
     case "back":
-      return [{ itemClass: 4, inventoryTypes: ["CLOAK"] }];
+      return single("Cloaks", ["CLOAK"]);
     case "shirt":
-      return [{ itemClass: 4, inventoryTypes: ["BODY"] }];
+      return single("Shirts", ["BODY"]);
     case "tabard":
-      return [{ itemClass: 4, inventoryTypes: ["TABARD"] }];
+      return single("Tabards", ["TABARD"]);
     case "mainHand":
-      return [
-        {
-          itemClass: 2,
-          subclasses: cls.weapons.filter((w) => !RANGED_WEAPONS.includes(w)),
-          inventoryTypes: ["WEAPON", "TWOHWEAPON", "WEAPONMAINHAND"],
-        },
-      ];
-    case "ranged": {
-      const subclasses = cls.weapons.filter((w) => RANGED_WEAPONS.includes(w));
-      return subclasses.length
-        ? [{ itemClass: 2, subclasses, inventoryTypes: ["RANGED", "RANGEDRIGHT", "THROWN"] }]
-        : [];
-    }
+      return all(weapons(cls.weapons.filter((w) => !RANGED_WEAPONS.includes(w)), ["WEAPON", "TWOHWEAPON", "WEAPONMAINHAND"]));
+    case "ranged":
+      return all(weapons(cls.weapons.filter((w) => RANGED_WEAPONS.includes(w)), ["RANGED", "RANGEDRIGHT", "THROWN"]));
     case "offHand": {
-      const out: ItemQuery[] = [];
-      if (cls.shield) out.push({ itemClass: 4, subclasses: [ARMOR.shield], inventoryTypes: ["SHIELD"] });
-      if (cls.holdable) out.push({ itemClass: 4, inventoryTypes: ["HOLDABLE"] });
-      if (cls.dualWield) {
-        const subclasses = cls.weapons.filter((w) => ONE_HANDED.includes(w));
-        if (subclasses.length) out.push({ itemClass: 2, subclasses, inventoryTypes: ["WEAPON", "WEAPONOFFHAND"] });
-      }
-      return out;
+      const kinds: Kind[] = [];
+      if (cls.shield) kinds.push({ key: "shield", label: "Shields", query: { itemClass: 4, subclasses: [ARMOR.shield], inventoryTypes: ["SHIELD"] } });
+      if (cls.holdable) kinds.push({ key: "held", label: "Held in off hand", query: { itemClass: 4, inventoryTypes: ["HOLDABLE"] } });
+      if (cls.dualWield) kinds.push(...weapons(cls.weapons.filter((w) => ONE_HANDED.includes(w)), ["WEAPON", "WEAPONOFFHAND"]));
+      return all(kinds);
     }
+    default:
+      return { kinds: [], defaults: [] };
   }
 }

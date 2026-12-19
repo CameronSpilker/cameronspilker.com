@@ -3,12 +3,14 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CLASSES, SLOTS, armorAt, classById, queriesFor } from "./data.ts";
-import { characterSlug, itemSearchParams, positiveInt, searchText } from "./query.ts";
+import { CLASSES, PAPER_DOLL, SLOTS, armorAt, classById, kindsFor, slotForInventoryType, wearableArmor } from "./data.ts";
+import { catalogParams, characterSlug, positiveInt, searchText } from "./query.ts";
+import { DEFAULT_FILTERS, browse, groupLooks, lookKey, readPrefs, toggle } from "./browse.ts";
+import { setSlots, setsFor, type ArmorSet } from "./sets.ts";
 import { ALPHABET, decode, dressingRoomUrl, encode } from "./wowhead.ts";
 import { listText, parseOutfits, readShareFragment, shareFragment, upsertOutfit, type Outfit } from "./outfits.ts";
 import { isCurrent, MAX_AGE, searchKey } from "./keep.ts";
-import { iconSrc, isIconUrl, readCharacter, readItem, readMediaSearch, readRender, readSearch } from "./blizzard.ts";
+import { iconSrc, isIconUrl, isRenderUrl, readCharacter, readClasses, readItem, readItemSet, readMediaSearch, readRender, readSearch, renderSrc, type FoundItem } from "./blizzard.ts";
 
 test("Classic's nine classes, each with gear for every slot but maybe off hand and ranged", () => {
   assert.equal(CLASSES.length, 9);
@@ -17,49 +19,114 @@ test("Classic's nine classes, each with gear for every slot but maybe off hand a
     assert.ok(cls.armor.every((a) => [1, 2, 3, 4].includes(a)), cls.name);
     for (const s of SLOTS) {
       if (s.key === "offHand" || s.key === "ranged") continue;
-      assert.ok(queriesFor(s.key, cls, 60).length > 0, `${cls.name} ${s.key}`);
+      assert.ok(kindsFor(s.key, cls, 60).kinds.length > 0, `${cls.name} ${s.key}`);
     }
   }
 });
 
-test("armor follows the level: mail to plate and leather to mail at 40", () => {
-  const warrior = classById(1)!;
-  assert.equal(armorAt(warrior, 39), 3);
-  assert.equal(armorAt(warrior, 40), 4);
-  assert.equal(armorAt(classById(3)!, 20), 2);
-  const [q] = queriesFor("chest", classById(8)!, 60);
-  assert.deepEqual(q.subclasses, [1, 5]);
-  assert.deepEqual(q.inventoryTypes, ["CHEST", "ROBE"]);
-  assert.deepEqual(queriesFor("legs", warrior, 30)[0].subclasses, [3, 5]);
-  assert.equal(queriesFor("back", warrior, 60)[0].subclasses, undefined);
+test("armor starts on the best type for the level, with lighter ones and cosmetics a tap away", () => {
+  const paladin = classById(2)!;
+  assert.equal(armorAt(paladin, 39), 3);
+  assert.equal(armorAt(paladin, 40), 4);
+  const at47 = kindsFor("head", paladin, 47);
+  assert.deepEqual(at47.defaults, ["a4"], "plate from 40");
+  assert.deepEqual(at47.kinds.map((k) => k.label), ["Plate", "Mail", "Leather", "Cloth", "Cosmetic"]);
+  const at30 = kindsFor("head", paladin, 30);
+  assert.deepEqual(at30.defaults, ["a3"], "mail before 40");
+  assert.ok(!at30.kinds.some((k) => k.key === "a4"), "no plate before 40");
+  assert.deepEqual(kindsFor("chest", classById(8)!, 60).kinds[0].query.inventoryTypes, ["CHEST", "ROBE"]);
+  assert.deepEqual(wearableArmor(classById(4)!, 60), [1, 2], "rogues wear cloth and leather");
+  assert.deepEqual(kindsFor("back", paladin, 60).defaults, ["all"]);
 });
 
 test("the off hand follows the class: shields, frills, second weapons", () => {
-  const kinds = (id: number) => queriesFor("offHand", classById(id)!, 60).map((q) => q.inventoryTypes[0]);
-  assert.deepEqual(kinds(1), ["SHIELD", "WEAPON"]); // warrior
-  assert.deepEqual(kinds(8), ["HOLDABLE"]); // mage
-  assert.deepEqual(kinds(4), ["WEAPON"]); // rogue
-  assert.deepEqual(kinds(7), ["SHIELD", "HOLDABLE"]); // shaman: no dual wield in Classic
-  const rogue = queriesFor("offHand", classById(4)!, 60)[0];
-  assert.ok(!rogue.subclasses!.includes(8), "no two handed swords in the off hand");
+  const keys = (id: number) => kindsFor("offHand", classById(id)!, 60).kinds.map((k) => k.key);
+  assert.deepEqual(keys(1).slice(0, 1), ["shield"]); // warrior: shields, then one-handers
+  assert.ok(keys(1).includes("w7"));
+  assert.deepEqual(keys(8), ["held"]); // mage
+  assert.ok(!keys(4).includes("shield")); // rogue
+  assert.deepEqual(keys(7), ["shield", "held"]); // shaman: no dual wield in Classic
+  assert.ok(!keys(4).includes("w8"), "no two handed swords in the off hand");
 });
 
 test("bows, guns and wands go in the ranged slot, not the main hand", () => {
-  const hunterMain = queriesFor("mainHand", classById(3)!, 60)[0];
-  assert.ok(!hunterMain.subclasses!.includes(2));
-  assert.deepEqual(queriesFor("ranged", classById(3)!, 60)[0].subclasses, [2, 3, 18]);
-  assert.deepEqual(queriesFor("ranged", classById(5)!, 60)[0].subclasses, [19]);
-  assert.deepEqual(queriesFor("ranged", classById(2)!, 60), [], "paladins have no ranged weapon");
+  const main = kindsFor("mainHand", classById(3)!, 60).kinds.map((k) => k.key);
+  assert.ok(!main.includes("w2"));
+  assert.deepEqual(kindsFor("ranged", classById(3)!, 60).kinds.map((k) => k.key), ["w2", "w3", "w18"]);
+  assert.deepEqual(kindsFor("ranged", classById(5)!, 60).kinds.map((k) => k.label), ["Wands"]);
+  assert.deepEqual(kindsFor("ranged", classById(2)!, 60).kinds, [], "paladins have no ranged weapon");
 });
 
-test("search params join choices with || and cap the level at 60", () => {
-  const p = itemSearchParams(queriesFor("legs", classById(1)!, 60)[0], { level: 500, text: "dread", page: 2 });
+test("the paper doll puts every slot in the game's order, once", () => {
+  const all = [...PAPER_DOLL.left, ...PAPER_DOLL.right, ...PAPER_DOLL.bottom];
+  assert.equal(all.length, SLOTS.length);
+  assert.equal(new Set(all).size, SLOTS.length);
+  assert.deepEqual(PAPER_DOLL.left.slice(0, 3), ["head", "shoulder", "back"]);
+  assert.equal(slotForInventoryType("ROBE"), "chest");
+  assert.equal(slotForInventoryType("FINGER"), undefined);
+});
+
+test("a catalog asks for one kind at every level, a thousand at a time", () => {
+  const p = catalogParams(kindsFor("legs", classById(1)!, 60).kinds[0].query);
   assert.equal(p.get("item_class.id"), "4");
-  assert.equal(p.get("item_subclass.id"), "4||5");
+  assert.equal(p.get("item_subclass.id"), "4");
   assert.equal(p.get("inventory_type.type"), "LEGS");
-  assert.equal(p.get("required_level"), "[0,60]");
-  assert.equal(p.get("name.en_US"), "dread");
-  assert.equal(p.get("_page"), "2");
+  assert.equal(p.get("required_level"), null);
+  assert.equal(p.get("_pageSize"), "1000");
+});
+
+const item = (id: number, over: Partial<FoundItem> = {}): FoundItem => ({
+  id,
+  name: `Helm ${id}`,
+  requiredLevel: 40,
+  ilvl: 45,
+  kind: "Plate",
+  quality: "UNCOMMON",
+  appearance: id,
+  type: "HEAD",
+  itemClass: 4,
+  subclass: 4,
+  ...over,
+});
+
+test("items that look alike are one look, worn from the one you can use soonest", () => {
+  const looks = groupLooks([item(1, { appearance: 9, requiredLevel: 50 }), item(2, { appearance: 9, requiredLevel: 42 }), item(3)]);
+  assert.equal(looks.length, 2);
+  const shared = looks.find((l) => l.key === 9)!;
+  assert.equal(shared.pick.id, 2);
+  assert.deepEqual(shared.items.map((i) => i.id), [2, 1]);
+  assert.equal(lookKey(item(4, { appearance: undefined })), -4);
+});
+
+test("browsing caps the level at two past yours by default, and hides what you hid", () => {
+  const items = [item(1, { requiredLevel: 49 }), item(2, { requiredLevel: 50 }), item(3, { requiredLevel: 30 }), item(4, { requiredLevel: 45, quality: "EPIC" })];
+  const none = { hidden: [], favourites: [] };
+  assert.deepEqual(browse(items, 47, DEFAULT_FILTERS, none).looks.map((l) => l.key), [1, 4, 3], "closest to your level first");
+  assert.deepEqual(browse(items, 47, { ...DEFAULT_FILTERS, cap: "now" }, none).looks.map((l) => l.key), [4, 3]);
+  assert.equal(browse(items, 47, { ...DEFAULT_FILTERS, cap: "any" }, none).looks.length, 4);
+  assert.deepEqual(browse(items, 47, { ...DEFAULT_FILTERS, qualities: ["EPIC"] }, none).looks.map((l) => l.key), [4]);
+  const hid = browse(items, 47, DEFAULT_FILTERS, { hidden: [1], favourites: [3] });
+  assert.deepEqual(hid.looks.map((l) => l.key), [3, 4], "favourites first, hidden gone");
+  assert.equal(hid.hiddenCount, 1);
+  assert.equal(browse(items, 47, { ...DEFAULT_FILTERS, showHidden: true }, { hidden: [1], favourites: [] }).looks.length, 3);
+  assert.deepEqual(readPrefs('{"hidden":[1,"x",2.5],"favourites":[3]}'), { hidden: [1], favourites: [3] });
+  assert.deepEqual(readPrefs("nope"), { hidden: [], favourites: [] });
+  assert.deepEqual(toggle([1, 2], 1), [2]);
+});
+
+test("sets show when the class may wear every piece by the level cap", () => {
+  const paladin = classById(2)!;
+  const plate = (id: number, type: string, lvl = 50) => item(id, { type, requiredLevel: lvl });
+  const sets: ArmorSet[] = [
+    { id: 1, name: "Plate set", pieces: [plate(1, "HEAD"), plate(2, "CHEST"), item(3, { type: "FINGER", itemClass: 4, subclass: 0 })] },
+    { id: 2, name: "Priest set", classes: [5], pieces: [plate(4, "HEAD"), plate(5, "LEGS")] },
+    { id: 3, name: "Early mail", pieces: [item(6, { type: "HEAD", subclass: 3, requiredLevel: 30 }), item(7, { type: "FEET", subclass: 3, requiredLevel: 30 })] },
+  ];
+  assert.deepEqual(setsFor(sets, paladin, 47, "soon").map((s) => s.id), [3], "plate set is level 50");
+  assert.deepEqual(setsFor(sets, paladin, 47, "any").map((s) => s.id), [1, 3]);
+  assert.deepEqual(setsFor(sets, paladin, 35, "any").map((s) => s.id), [1, 3], "any level looks ahead to plate");
+  assert.deepEqual(Object.keys(setSlots(sets[0])), ["head", "chest"], "rings have no look");
+  assert.deepEqual(setsFor(sets, classById(8)!, 60, "any"), [], "a mage wears no mail or plate");
 });
 
 test("a Forever character is name-surname, letters only", () => {
@@ -167,7 +234,19 @@ test("search results drop grey items, placeholders and missing names", () => {
   const page = readSearch({
     pageCount: 3,
     results: [
-      { data: { id: 1, name: { en_US: "Hat" }, required_level: 10, item_subclass: { name: { en_US: "Plate" } }, quality: { type: "RARE" } } },
+      {
+        data: {
+          id: 1,
+          name: { en_US: "Hat" },
+          required_level: 10,
+          level: 15,
+          item_class: { id: 4 },
+          item_subclass: { id: 4, name: { en_US: "Plate" } },
+          inventory_type: { type: "HEAD" },
+          appearances: [{ id: 777 }],
+          quality: { type: "RARE" },
+        },
+      },
       { data: { id: 2, name: { en_US: "Junk" }, quality: { type: "POOR" } } },
       { data: { id: 3 } },
       { data: { id: 4, name: { en_US: "DNT LEGS" }, quality: { type: "UNCOMMON" } } },
@@ -175,7 +254,10 @@ test("search results drop grey items, placeholders and missing names", () => {
       { data: { id: 6, name: { en_US: "Transmog UI Chest Item" }, quality: { type: "COMMON" } } },
     ],
   });
-  assert.deepEqual(page, { pageCount: 3, items: [{ id: 1, name: "Hat", requiredLevel: 10, kind: "Plate", quality: "RARE" }] });
+  assert.deepEqual(page, {
+    pageCount: 3,
+    items: [{ id: 1, name: "Hat", requiredLevel: 10, ilvl: 15, kind: "Plate", quality: "RARE", appearance: 777, type: "HEAD", itemClass: 4, subclass: 4 }],
+  });
 });
 
 test("a source is a boss first, the auction house for bind on equip, else unknown", () => {
@@ -226,3 +308,22 @@ test("stored copies age out by kind, and a search has one key whatever the order
   assert.equal(searchKey(b), "_page=1&name.en_US=hat");
 });
 
+
+test("sets and class limits read from Blizzard's shapes", () => {
+  assert.deepEqual(readItemSet({ id: 528, name: "Redemption Armor", items: [{ id: 22430 }, { id: 22431 }] }), {
+    id: 528,
+    name: "Redemption Armor",
+    items: [22430, 22431],
+  });
+  assert.equal(readItemSet({ id: 1, name: "Empty", items: [] }), null);
+  assert.deepEqual(readClasses({ preview_item: { requirements: { playable_classes: { links: [{ id: 2 }] } } } }), [2]);
+  assert.equal(readClasses({ preview_item: {} }), undefined);
+});
+
+test("character renders pass through this site, and only Blizzard's", () => {
+  const render = "https://render.worldofwarcraft.com/forever-us/character/6922/3/3626243-main-raw.png";
+  assert.ok(isRenderUrl(render));
+  assert.ok(!isRenderUrl("https://render.worldofwarcraft.com/forever-us/icons/56/1.jpg"));
+  assert.ok(!isRenderUrl("https://evil.example/forever-us/character/1.png"));
+  assert.equal(renderSrc(render), `/transmog/icon?u=${encodeURIComponent(render)}`);
+});

@@ -69,6 +69,13 @@ export function readCharacter(profile: unknown, equipment: unknown): CharacterVi
   };
 }
 
+/** A character picture on Blizzard's render host. */
+const RENDER_URL = /^https:\/\/render(-[a-z]{2})?\.worldofwarcraft\.com\/[a-z0-9-]+\/character\/[a-z0-9/_-]+\.(jpg|png)$/;
+
+export function isRenderUrl(url: unknown): url is string {
+  return typeof url === "string" && RENDER_URL.test(url) && !url.includes("..");
+}
+
 /** The full body render, else the inset, else nothing. */
 export function readRender(media: unknown): string | undefined {
   const assets = arr(obj(media).assets).map(obj);
@@ -88,6 +95,11 @@ export function isIconUrl(url: unknown): url is string {
  * once and lets the CDN keep it, as Blizzard's media guide asks rather than
  * linking straight to its servers.
  */
+/** A character render, served through this site like the icons. */
+export function renderSrc(url: string | undefined): string | undefined {
+  return isRenderUrl(url) ? `/transmog/icon?u=${encodeURIComponent(url)}` : undefined;
+}
+
 export function iconSrc(url: string | undefined): string | undefined {
   return isIconUrl(url) ? `/transmog/icon?u=${encodeURIComponent(url)}` : undefined;
 }
@@ -121,8 +133,16 @@ export type FoundItem = {
   id: number;
   name: string;
   requiredLevel: number;
+  /** Item level, the game's measure of how strong it is. */
+  ilvl: number;
   kind: string;
   quality?: string;
+  /** Items with the same appearance look exactly alike on a character. */
+  appearance?: number;
+  /** Inventory type (HEAD, ROBE, ...), so a set's pieces find their slots. */
+  type: string;
+  itemClass?: number;
+  subclass?: number;
 };
 
 export type SearchPage = { items: FoundItem[]; pageCount: number };
@@ -144,11 +164,36 @@ export function readSearch(body: unknown): SearchPage {
       id,
       name,
       requiredLevel: num(d.required_level) ?? 0,
+      ilvl: num(d.level) ?? 0,
       kind: text(obj(d.item_subclass).name) ?? text(obj(d.inventory_type).name) ?? "",
       quality,
+      appearance: num(obj(arr(d.appearances)[0]).id),
+      type: str(obj(d.inventory_type).type) ?? "",
+      itemClass: num(obj(d.item_class).id),
+      subclass: num(obj(d.item_subclass).id),
     });
   }
   return { items, pageCount: num(b.pageCount) ?? 1 };
+}
+
+export type ItemSet = { id: number; name: string; items: number[] };
+
+/** `/data/wow/item-set/{id}`: a named set and the ids of its pieces. */
+export function readItemSet(body: unknown): ItemSet | null {
+  const b = obj(body);
+  const id = num(b.id);
+  const name = text(b.name);
+  const items = arr(b.items)
+    .map((i) => num(obj(i).id))
+    .filter((i): i is number => i !== undefined);
+  return id && name && items.length ? { id, name, items } : null;
+}
+
+/** `/data/wow/item-set/index`: every set's id. */
+export function readItemSetIndex(body: unknown): number[] {
+  return arr(obj(body).item_sets)
+    .map((s) => num(obj(s).id))
+    .filter((i): i is number => i !== undefined);
 }
 
 export type Source =
@@ -200,4 +245,11 @@ export function readItem(item: unknown, drops: { boss: string; instance: string 
     binding,
     source,
   };
+}
+
+/** The classes an item is kept to (a tier set's), or undefined when any class may use it. */
+export function readClasses(item: unknown): number[] | undefined {
+  const links = arr(obj(obj(obj(obj(item).preview_item).requirements).playable_classes).links);
+  const ids = links.map((l) => num(obj(l).id)).filter((i): i is number => i !== undefined);
+  return ids.length ? ids : undefined;
 }

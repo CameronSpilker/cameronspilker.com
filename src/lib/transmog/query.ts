@@ -41,22 +41,21 @@ export function searchText(input: string | null): string {
     .slice(0, 40);
 }
 
-export const PAGE_SIZE = 24;
+/** Blizzard's largest page. A whole kind (all plate helms, all daggers) fits in one. */
+export const CATALOG_PAGE = 1000;
 
 /**
- * Query string for `/data/wow/search/item`. `||` means any of; `[0,70]` is a
- * range. Newest items first, which in practice puts the current expansion's
- * looks on top.
+ * Query string for `/data/wow/search/item` that asks for every item of one
+ * kind at every level, so the page can filter and group without asking again.
+ * `||` means any of.
  */
-export function itemSearchParams(q: ItemQuery, opts: { level: number; text: string; page: number }): URLSearchParams {
+export function catalogParams(q: ItemQuery, page = 1): URLSearchParams {
   const p = new URLSearchParams();
   p.set("item_class.id", String(q.itemClass));
   if (q.subclasses?.length) p.set("item_subclass.id", q.subclasses.join("||"));
   p.set("inventory_type.type", q.inventoryTypes.join("||"));
-  p.set("required_level", `[0,${clampLevel(opts.level)}]`);
-  if (opts.text) p.set("name.en_US", opts.text);
-  p.set("orderby", "id:desc");
-  p.set("_pageSize", String(PAGE_SIZE));
-  p.set("_page", String(Math.max(1, Math.floor(opts.page))));
+  p.set("orderby", "id");
+  p.set("_pageSize", String(CATALOG_PAGE));
+  p.set("_page", String(Math.max(1, Math.floor(page))));
   return p;
 }

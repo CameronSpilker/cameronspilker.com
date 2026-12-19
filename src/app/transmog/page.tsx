@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ToolChrome } from "@/components/tools/ToolChrome";
+import Link from "next/link";
 import { Planner } from "@/components/transmog/Planner";
 import { transmog as copy } from "@/content/transmog";
 import { site } from "@/content/site";
@@ -23,27 +23,27 @@ export const dynamic = "force-dynamic";
 export default function TransmogPage() {
   const on = transmogEnabled();
   return (
-    <>
-      <ToolChrome section={copy.section} />
-      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-        <h1 className="text-3xl font-extrabold tracking-tight text-bright sm:text-5xl">
-          <span className="text-gradient">{copy.title}</span>
-        </h1>
-        <p className="mt-3 max-w-2xl text-base text-body sm:text-lg">{copy.lede}</p>
-
-        <div className="mt-6 sm:mt-8">
-          {on ? (
-            <Planner />
-          ) : (
-            <div className="glass rounded-[28px] p-6">
-              <p className="text-lg font-bold text-bright">{copy.off.title}</p>
-              <p className="mt-2 text-sm">{copy.off.body}</p>
-            </div>
-          )}
+    <main className="mx-auto w-full max-w-6xl px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-8 sm:px-6">
+      <header className="flex items-end justify-between gap-3 py-2">
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <h1 className="tm-title text-xl leading-tight sm:text-3xl">{copy.title}</h1>
+          <span className="tm-serif text-[10px] tracking-[0.2em] text-[var(--tm-dim)] uppercase">{copy.tag}</span>
         </div>
+        <Link href="/" className="shrink-0 text-xs text-[var(--tm-dim)] hover:text-[var(--tm-gold-soft)]">
+          {copy.back}
+        </Link>
+      </header>
 
-        <p className="mt-12 max-w-2xl text-xs">{copy.footnote}</p>
-      </main>
-    </>
+      {on ? (
+        <Planner />
+      ) : (
+        <div className="tm-frame mx-auto max-w-2xl p-6">
+          <p className="tm-title text-lg">{copy.off.title}</p>
+          <p className="mt-2 text-sm">{copy.off.body}</p>
+        </div>
+      )}
+
+      <p className="mx-auto mt-10 max-w-2xl text-center text-[11px] text-[var(--tm-dim)]">{copy.footnote}</p>
+    </main>
   );
 }
