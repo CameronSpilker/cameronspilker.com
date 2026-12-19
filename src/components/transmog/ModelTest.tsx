@@ -77,7 +77,6 @@ export function ModelTest() {
   const [appearance, setAppearance] = useState("66289");
   const [display, setDisplay] = useState("");
   const [race, setRace] = useState(1);
-  const [gender, setGender] = useState(0);
   const [slot, setSlot] = useState(1);
   const [mode, setMode] = useState<"character" | "item">("character");
   const [itemType, setItemType] = useState(2);
@@ -112,7 +111,8 @@ export function ModelTest() {
         say(`appearance ${appearance} draws display ${id}`);
       }
 
-      const raceGender = race * 2 - 1 + gender;
+      // The preview always shows the male model: the viewer numbers it race * 2 - 1.
+      const raceGender = race * 2 - 1;
       const env = { dataEnv: "classic", env: "classic", gameDataEnv: "classic", hd: false };
       let models: Record<string, unknown>;
       if (mode === "item") {
@@ -171,13 +171,6 @@ export function ModelTest() {
                     {n}
                   </option>
                 ))}
-              </select>
-            </label>
-            <label className="grid gap-1">
-              Gender value (0 or 1)
-              <select className={field} value={gender} onChange={(e) => setGender(Number(e.target.value))}>
-                <option value={0}>0</option>
-                <option value={1}>1</option>
               </select>
             </label>
             <label className="grid gap-1">
