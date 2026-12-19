@@ -103,17 +103,19 @@ async function accessToken(region: Region = "us"): Promise<string> {
 type Namespace = "static" | "dynamic" | "profile";
 
 /** One Blizzard call. Null for a 404, which for a character means not found. */
+type Game = "forever" | "classic" | "retail";
+
 async function get(
   region: Region,
   path: string,
   ns: Namespace,
   revalidate: number,
   params = new URLSearchParams(),
-  game: "forever" | "classic" = "forever",
+  game: Game = "forever",
 ): Promise<unknown | null> {
   // WoW Forever is its own game in the API, with its own data in every namespace.
-  // Only an item's look may be read from Classic's: see modelsFor.
-  params.set("namespace", `${ns}-${game}-${region}`);
+  // Only an item's look may be read from another game's: see modelsFor.
+  params.set("namespace", game === "retail" ? `${ns}-${region}` : `${ns}-${game}-${region}`);
   params.set("locale", "en_US");
   const url = `https://${region}.api.blizzard.com${path}?${params}`;
 
@@ -349,12 +351,14 @@ export async function handle(run: () => Promise<Response>): Promise<Response> {
 export async function displayFor(region: Region, appearance: number): Promise<number | null> {
   const found = await remember<{ display: number }>(region, "item", `look:${appearance}`, async () => {
     const path = `/data/wow/item-appearance/${appearance}`;
-    const ask = (game: "forever" | "classic") =>
+    const ask = (game: Game) =>
       get(region, path, "static", 30 * DAY, undefined, game).then(readDisplay, (e) => {
         console.warn(`transmog: appearance ${appearance} (${game})`, e instanceof Error ? e.message : e);
         return null;
       });
-    const display = (await ask("forever")) ?? (await ask("classic"));
+    // Appearance ids are shared across the games; some only answer in one.
+    const display = (await ask("forever")) ?? (await ask("classic")) ?? (await ask("retail"));
+    if (!display) console.info(`transmog: appearance ${appearance} has no display in any game`);
     return display ? { display } : null;
   });
   return found?.display ?? null;
@@ -400,7 +404,6 @@ export async function modelsFor(region: Region, ids: number[]): Promise<Record<n
               return null;
             }),
           );
-          console.info(`transmog: item ${id} look from Classic`, classic);
           look = { appearance: classic.appearance, type: look.type ?? classic.type ?? byId.get(id)?.type };
         }
         if (look.appearance || look.type) byId.set(id, look);
