@@ -477,8 +477,10 @@ Every Blizzard call reads the `-forever-` namespaces (`static-forever-us` and
 so on), so items, bosses and characters are only ever Forever's. The one
 exception is an item's look for the 3D view: Forever's game data is missing
 some Classic items a character can still wear (Vanquisher's Sword, 10823), so
-`modelsFor` asks Classic's (`static-classic-us`) for those, whose appearance
-and display ids are the same. Blizzard has
+`modelsFor` asks retail's (`static-us`) for those. Each game numbers
+appearances its own way, but retail's display ids are the ones Wowhead's
+Forever models use. Classic's (`static-classic-us`) has such items without
+an appearance that answers, so it is no help. Blizzard has
 not documented them; the paths follow the community `@blizzard-api/wow-forever`
 client. Characters are `name-surname` (`characterSlug` in `query.ts`).
 

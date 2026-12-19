@@ -103,7 +103,7 @@ async function accessToken(region: Region = "us"): Promise<string> {
 type Namespace = "static" | "dynamic" | "profile";
 
 /** One Blizzard call. Null for a 404, which for a character means not found. */
-type Game = "forever" | "classic" | "retail";
+type Game = "forever" | "retail";
 
 async function get(
   region: Region,
@@ -348,17 +348,17 @@ export async function handle(run: () => Promise<Response>): Promise<Response> {
  * What the 3D viewer draws for an appearance: its display id. Asked for once
  * per appearance and kept with the items.
  */
-export async function displayFor(region: Region, appearance: number): Promise<number | null> {
-  const found = await remember<{ display: number }>(region, "item", `look:${appearance}`, async () => {
+export async function displayFor(region: Region, appearance: number, game: Game = "forever"): Promise<number | null> {
+  // Each game numbers appearances its own way, so the key names the game.
+  const key = game === "forever" ? `look:${appearance}` : `look:${game}:${appearance}`;
+  const found = await remember<{ display: number }>(region, "item", key, async () => {
     const path = `/data/wow/item-appearance/${appearance}`;
-    const ask = (game: Game) =>
-      get(region, path, "static", 30 * DAY, undefined, game).then(readDisplay, (e) => {
+    const display = readDisplay(
+      await get(region, path, "static", 30 * DAY, undefined, game).catch((e) => {
         console.warn(`transmog: appearance ${appearance} (${game})`, e instanceof Error ? e.message : e);
         return null;
-      });
-    // Appearance ids are shared across the games; some only answer in one.
-    const display = (await ask("forever")) ?? (await ask("classic")) ?? (await ask("retail"));
-    if (!display) console.info(`transmog: appearance ${appearance} has no display in any game`);
+      }),
+    );
     return display ? { display } : null;
   });
   return found?.display ?? null;
@@ -387,24 +387,26 @@ export async function modelsFor(region: Region, ids: number[]): Promise<Record<n
           .catch(() => ({ items: [] as FoundItem[], pageCount: 0 })),
       ),
     );
-    const byId = new Map<number, { appearance?: number; type?: string }>(pages.flatMap((p) => p.items).map((i) => [i.id, i]));
+    type Look = { appearance?: number; type?: string; game?: Game };
+    const byId = new Map<number, Look>(pages.flatMap((p) => p.items).map((i) => [i.id, i]));
     // A few items are missing from the search; ask for those one by one.
     // Forever's game data lacks some Classic items a character can still wear
-    // or show (Vanquisher's Sword, 10823, is one), so for those the look comes
-    // from Classic's data, whose appearance and display ids are the same.
+    // or show (Vanquisher's Sword, 10823, is one). Retail's data has them, and
+    // its display ids are the ones Wowhead's Forever models use, so the look
+    // comes from there. (Classic's data has the item but not its appearance.)
     const strays = wanted.filter((id) => !byId.get(id)?.appearance).slice(0, 5);
     await Promise.all(
       strays.map(async (id) => {
         const path = `/data/wow/item/${id}`;
-        let look = readItemLook(await get(region, path, "static", 30 * DAY).catch(() => null));
+        let look: Look = readItemLook(await get(region, path, "static", 30 * DAY).catch(() => null));
         if (!look.appearance) {
-          const classic = readItemLook(
-            await get(region, path, "static", 30 * DAY, undefined, "classic").catch((e) => {
-              console.warn(`transmog: item ${id} (classic)`, e instanceof Error ? e.message : e);
+          const retail = readItemLook(
+            await get(region, path, "static", 30 * DAY, undefined, "retail").catch((e) => {
+              console.warn(`transmog: item ${id} (retail)`, e instanceof Error ? e.message : e);
               return null;
             }),
           );
-          look = { appearance: classic.appearance, type: look.type ?? classic.type ?? byId.get(id)?.type };
+          if (retail.appearance) look = { ...retail, type: look.type ?? retail.type, game: "retail" };
         }
         if (look.appearance || look.type) byId.set(id, look);
       }),
@@ -413,22 +415,11 @@ export async function modelsFor(region: Region, ids: number[]): Promise<Record<n
     await inTurn(wanted, 10, async (id) => {
       const item = byId.get(id);
       if (!item) return;
-      const display = item.appearance ? await displayFor(region, item.appearance).catch(() => null) : null;
+      const display = item.appearance ? await displayFor(region, item.appearance, item.game).catch(() => null) : null;
       out[id] = { display, type: item.type };
       if (display) fresh.push({ key: `model:${id}`, body: out[id] });
     });
     writeMany(region, "item", fresh);
   }
   return out;
-}
-
-/** TEMPORARY: raw Blizzard answers for /transmog/api/why. Removed after. */
-export async function why(path: string, namespace: string) {
-  const params = new URLSearchParams({ namespace, locale: "en_US" });
-  const res = await fetch(`https://us.api.blizzard.com${path}?${params}`, {
-    headers: { authorization: `Bearer ${await accessToken("us")}` },
-    cache: "no-store",
-    signal: AbortSignal.timeout(8000),
-  });
-  return { status: res.status, body: await res.json().catch(() => null) };
 }
