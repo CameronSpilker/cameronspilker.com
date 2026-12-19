@@ -10,7 +10,7 @@ import { setSlots, setsFor, type ArmorSet } from "./sets.ts";
 import { ALPHABET, decode, dressingRoomUrl, encode } from "./wowhead.ts";
 import { readLastCharacter, listText, parseOutfits, readShareFragment, shareFragment, upsertOutfit, type Outfit } from "./outfits.ts";
 import { isCurrent, MAX_AGE, searchKey } from "./keep.ts";
-import { maleModel, modelCache, modelPath, readDisplay, viewerSlot } from "./model.ts";
+import { isHidden, maleModel, modelCache, modelPath, readDisplay, viewerSlot } from "./model.ts";
 import { readItemLook, iconSrc, isIconUrl, isRenderUrl, readCharacter, readClasses, readItem, readItemSet, readMediaSearch, readRender, readSearch, renderSrc, type FoundItem } from "./blizzard.ts";
 
 test("Classic's nine classes, each with gear for every slot but maybe off hand and ranged", () => {
@@ -374,4 +374,10 @@ test("the last character looked up is read back carefully", () => {
   assert.equal(readLastCharacter('{"region":"us","name":"","surname":"Shaxx"}'), null);
   assert.equal(readLastCharacter("not json"), null);
   assert.equal(readLastCharacter(null), null);
+});
+
+test("isHidden knows Blizzard's hidden appearances, by id or by name", () => {
+  assert.equal(isHidden({ id: 134112 }), true);
+  assert.equal(isHidden({ id: 1, name: "Hidden Pants" }), true);
+  assert.equal(isHidden({ id: 10823, name: "Vanquisher's Sword" }), false);
 });

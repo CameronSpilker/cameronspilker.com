@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SLOTS, type Region } from "@/lib/transmog/data";
-import { maleModel, viewerSlot } from "@/lib/transmog/model";
+import { isHidden, maleModel, viewerSlot } from "@/lib/transmog/model";
 import type { Pieces } from "@/lib/transmog/outfits";
 import { transmog as copy } from "@/content/transmog";
 import { api } from "./client";
@@ -20,7 +20,7 @@ async function itemsFor(region: Region, pieces: Pieces): Promise<{ items: Map<nu
     const m = found[pieces[s.key]!.id];
     const slot = viewerSlot(s.key, m?.type);
     if (m?.display && slot) items.set(slot, m.display);
-    else missing++;
+    else if (!isHidden(pieces[s.key]!)) missing++;
   }
   return { items, missing };
 }

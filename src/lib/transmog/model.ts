@@ -85,3 +85,11 @@ export function viewerSlot(slot: SlotKey, type: string | undefined): number | nu
 
 /** What the viewer needs for one item: what to draw and what kind of piece it is. */
 export type ItemModel = { display: number | null; type?: string };
+
+/** Blizzard's hidden appearances (Hidden Helm, Cloak, Shoulder, Shirt, Tabard, Belt). */
+const HIDDEN = new Set([134110, 134111, 134112, 142503, 142504, 143539]);
+
+/** A piece that shows nothing on purpose, so it is not a missing model. */
+export function isHidden(piece: { id: number; name?: string }): boolean {
+  return HIDDEN.has(piece.id) || /^Hidden /.test(piece.name ?? "");
+}
