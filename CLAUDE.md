@@ -471,9 +471,10 @@ browser's `localStorage`, which a phone can clear. Save as image draws the
 outfit's icons and punch list as a PNG at `/transmog/image?o=<fragment>`
 (`next/og`), for the phone's photos; it is drawn from the link each time, so
 nothing is kept. Wowhead's 3D view cannot go in the picture, so the picture
-ends with a QR code of the outfit's link (`qr.ts`): scanning it opens the
-planner, where the 3D view is one tap away. The link never expires, and the
-page says so.
+ends with the outfit's link printed in full (no QR code: people make it on the
+phone that would have to scan it), and the share sheet sends the link with
+the picture. The link opens the planner, where the 3D view is one tap away.
+The link never expires, and the page says so.
 
 Blizzard allows 100 requests a second and 36,000 an hour per client, so the
 planner keeps a copy of Forever's game data in Postgres and asks Blizzard once

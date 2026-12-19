@@ -106,7 +106,11 @@ export function Planner() {
       const res = await fetch(`/transmog/image?${qs}`);
       if (!res.ok) throw new Error(String(res.status));
       const file = new File([await res.blob()], copy.image.file, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
+      // The link goes along with the picture, so texting it sends both.
+      const withLink = { files: [file], text: location.href };
+      if (navigator.canShare?.(withLink)) {
+        await navigator.share(withLink).catch(() => undefined);
+      } else if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] }).catch(() => undefined);
       } else {
         const url = URL.createObjectURL(file);

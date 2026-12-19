@@ -8,7 +8,6 @@ import { characterSlug, itemSearchParams, positiveInt, searchText } from "./quer
 import { ALPHABET, decode, dressingRoomUrl, encode } from "./wowhead.ts";
 import { listText, parseOutfits, readShareFragment, shareFragment, upsertOutfit, type Outfit } from "./outfits.ts";
 import { isCurrent, MAX_AGE, searchKey } from "./keep.ts";
-import { qrDataUrl, qrSvg } from "./qr.ts";
 import { iconSrc, isIconUrl, readCharacter, readItem, readMediaSearch, readRender, readSearch } from "./blizzard.ts";
 
 test("Classic's nine classes, each with gear for every slot but maybe off hand and ranged", () => {
@@ -227,10 +226,3 @@ test("stored copies age out by kind, and a search has one key whatever the order
   assert.equal(searchKey(b), "_page=1&name.en_US=hat");
 });
 
-test("the image's QR code is a square SVG with a quiet border", () => {
-  const { svg, size } = qrSvg("https://cameronspilker.com/transmog#v1~2~1~m~47");
-  assert.ok(size >= 29);
-  assert.match(svg, new RegExp(`viewBox="0 0 ${size} ${size}"`));
-  assert.ok(svg.includes("M4 4h1v1h-1z"), "finder pattern starts inside the quiet zone");
-  assert.ok(qrDataUrl("x").startsWith("data:image/svg+xml;base64,"));
-});

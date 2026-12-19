@@ -1,7 +1,6 @@
 import { ImageResponse } from "next/og";
 import { SLOTS, classById, isRegion, raceById } from "@/lib/transmog/data";
 import { readShareFragment } from "@/lib/transmog/outfits";
-import { qrDataUrl } from "@/lib/transmog/qr";
 import { fail, iconImage, itemDetail } from "@/lib/transmog/server/api";
 import { whereText } from "@/components/transmog/where";
 import { transmog as copy } from "@/content/transmog";
@@ -16,8 +15,8 @@ const QUALITY: Record<string, string> = {
 
 const WIDTH = 1080;
 const ROW = 118;
-const QR = 220;
-const QR_BLOCK = QR + 64;
+/** About how many characters of the link fit on a line at its size. */
+const LINK_CHARS = 62;
 
 /**
  * The outfit as a picture for a phone's photos: every piece's icon, name and
@@ -42,9 +41,10 @@ export async function GET(req: Request) {
   );
   const cls = classById(shared.look.classId);
   const race = raceById(shared.look.raceId);
-  // The outfit's own link: it opens the planner, where the 3D view is a tap away.
-  const qr = qrDataUrl(`${here.origin}/transmog#${q.get("o")}`);
-  const height = 300 + Math.max(rows.length, 1) * ROW + 120 + QR_BLOCK;
+  // The outfit's own link, printed so a phone's photo app can pick it out.
+  const link = `${here.origin}/transmog#${q.get("o")}`;
+  const linkLines = Math.ceil(link.length / LINK_CHARS);
+  const height = 300 + Math.max(rows.length, 1) * ROW + 120 + 150 + linkLines * 34;
 
   return new ImageResponse(
     (
@@ -104,14 +104,10 @@ export async function GET(req: Request) {
             );
           })}
         </div>
-        <div style={{ display: "flex", alignItems: "center", marginTop: "auto", paddingTop: 40, borderTop: "2px solid #1e3148" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={qr} width={QR} height={QR} alt="" style={{ borderRadius: 12 }} />
-          <div style={{ display: "flex", flexDirection: "column", marginLeft: 36, flex: 1 }}>
-            <div style={{ display: "flex", fontSize: 36, fontWeight: 700 }}>{copy.image.scan}</div>
-            <div style={{ display: "flex", fontSize: 26, color: "#9db3c6", marginTop: 10 }}>{copy.image.scanMore}</div>
-            <div style={{ display: "flex", fontSize: 24, color: "#5cc8f0", marginTop: 22 }}>{copy.image.footer}</div>
-          </div>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: "auto", paddingTop: 36, borderTop: "2px solid #1e3148" }}>
+          <div style={{ display: "flex", fontSize: 32, fontWeight: 700 }}>{copy.image.open}</div>
+          <div style={{ display: "flex", fontSize: 24, color: "#9db3c6", marginTop: 8 }}>{copy.image.openMore}</div>
+          <div style={{ display: "flex", fontSize: 24, lineHeight: 1.4, color: "#5cc8f0", marginTop: 16, wordBreak: "break-all" }}>{link}</div>
         </div>
       </div>
     ),

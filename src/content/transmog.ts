@@ -106,10 +106,9 @@ export const transmog = {
 
   image: {
     label: "WOW FOREVER TRANSMOG",
-    footer: "cameronspilker.com/transmog",
     file: "transmog.png",
-    scan: "Scan to open this outfit",
-    scanMore: "Change it, tick pieces off, or see it in 3D on Wowhead.",
+    open: "Open this outfit",
+    openMore: "Change it, tick pieces off, or see it in 3D on Wowhead.",
   },
 
   footnote:
