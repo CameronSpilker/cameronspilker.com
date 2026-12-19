@@ -42,6 +42,7 @@ src/
 │   ├── debt/       # Month by month payoff simulation, in whole cents
 │   ├── covered/    # Covered: spread rules, ESPN reader, standings (pure, tested); server/ holds DB, sign in, sync
 │   ├── games/      # Pixel Football and Color Echo rules (pure, tested) and the Web Audio beeper
+│   ├── transmog/   # WoW Forever transmog planner: classes, search rules, Wowhead links, outfit links, data ages (pure, tested); server/ holds the Blizzard key and the game data store
 │   └── gifts/      # Gift list: ids, prices, page reader, input checks; server/ holds the DB
 └── content/
     ├── site.ts        # name, tagline, contact links, Full Data Stack Lab URLs
@@ -51,6 +52,7 @@ src/
     ├── lab.ts         # the Lab section: stats, the nightly countdown, links out
     ├── tools.ts       # copy for everything under /tools
     ├── games.ts       # copy for everything under /games
+    ├── transmog.ts    # copy for /transmog
     └── covered.ts     # copy for everything under /covered
 ```
 
@@ -436,6 +438,130 @@ priced, which is most of a basketball night. The slates now are the 2026
 College Football Playoff, the NFL 2026 regular season and playoffs, men's
 college basketball 2026-27 (conference tournaments included) and the 2027 NCAA
 Tournament. A league can be made for a slate until its last day.
+
+## Transmog
+
+`/transmog` is an outfit planner for WoW Forever (Blizzard's Classic Plus: the
+Classic game on the modern client), and only Forever. Look up a character by
+region (Americas or Europe), first name and surname (Forever has no realms,
+and there is no sign in), or start from a class, race, body and level, then
+pick a look for each visible slot. The classes, races, level cap (60), armor
+by level (mail to plate and leather to mail at 40) and the ranged slot are
+Classic's, in `src/lib/transmog/data.ts`; `kindsFor` decides what a class can
+put in a slot (plate helms, daggers, shields) and which kinds the browser starts
+on (the best armor the class wears at its level), and a slot a class cannot
+fill is greyed out.
+
+The page is the game's character pane, on one phone screen without scrolling
+(`Doll.tsx`): armor down the left and right of the character in the game's
+order (`PAPER_DOLL`), weapons under it. The middle is the outfit in 3D
+(`Preview.tsx`, below); if that fails, Blizzard's picture of a looked up
+character, else an outline. Tapping a slot opens the browser (`Browser.tsx`), full screen on a phone and
+beside the character from the `lg` breakpoint, and tapping a look puts it on
+at once. Looks are items grouped by Blizzard's appearance id, so items drawn
+alike are one row (recolours are separate looks). Filters start at the class's
+best armor and up to two levels past the character (`browse.ts`, pure and
+tested), with other armor, cosmetics, any level, quality, order and a name
+search a tap away. Hidden and favourite looks live in `localStorage`. The Sets
+tab tries on Classic's armor sets whole (`sets.ts`, pure and tested, kept to
+the sets the class may wear). The punch list and saved outfits are tabs.
+
+The look is the game's: near black, panels edged in dull gold, gold headings
+in Marcellus, item names in their quality colours, class names in class
+colours, red buttons with gold lettering, all in `src/app/transmog/transmog.css`
+under `.tmog`, drawn with CSS only (none of Blizzard's art or fonts).
+
+Every Blizzard call reads the `-forever-` namespaces (`static-forever-us` and
+so on), so items, bosses and characters are only ever Forever's. Blizzard has
+not documented them; the paths follow the community `@blizzard-api/wow-forever`
+client. Characters are `name-surname` (`characterSlug` in `query.ts`).
+
+It is not a tool, because Blizzard's API cannot be called from a page: every
+call needs a token made with a client secret, and Battle.net offers no public
+client flow. So it has one server piece, `src/lib/transmog/server/api.ts`,
+behind five GET routes under `/transmog/api` (character, catalog, sets, item,
+models),
+`/transmog/image` and `/transmog/icon`. Cameron agreed to that. It holds the key.
+The routes only pass Blizzard values that passed the checks in `query.ts`, so they
+are never a general proxy. Keep it that way.
+
+There are no accounts, on purpose. The page's address is the outfit: it keeps
+the URL fragment in step (`shareFragment` in `outfits.ts`: class, race, body,
+level, one item id per slot, ticks and name), so a bookmark or a texted link is
+a complete save that works on any device. Outfits can also be saved to the
+browser's `localStorage`, which a phone can clear. Save as image draws the
+outfit's icons and punch list as a PNG at `/transmog/image?o=<fragment>`
+(`next/og`), for the phone's photos; it is drawn from the link each time, so
+nothing is kept. Wowhead's 3D view cannot go in the picture, so the picture
+ends with the outfit's link printed in full (no QR code: people make it on the
+phone that would have to scan it), and the share sheet sends the link with
+the picture. The link opens the planner, where the 3D view is one tap away.
+The link never expires, and the page says so.
+
+Blizzard allows 100 requests a second and 36,000 an hour per client, so the
+planner keeps a copy of Forever's game data in Postgres and asks Blizzard once
+per thing, not once per visitor. Cameron asked for that. `server/store.ts`
+reads through `transmog.data` (an item's details, an item's icon URL, a page
+of search results) and `transmog.icons` (icon images, byte for byte). A copy
+is asked for again after an age per kind (`keep.ts`, pure and tested: items 30
+days, icon URLs 90, searches 7, images never), and an old copy is served if
+Blizzard does not answer. Nothing about a person is stored: characters are
+only cached by Next's fetch cache for five minutes. The store is optional:
+without the database, or if it fails, every read misses and the planner asks
+Blizzard as before. Writes run after the response (`after`).
+
+A slot's browser loads a whole kind at once (every plate helm is about 60
+items), one search of up to 1000 (`catalogParams`), and filters it in the page.
+Sets are gathered once a week into one stored answer: the set index, each set,
+and its pieces in searches of 100 ids.
+
+What does reach Blizzard is batched: a page of search results gets its icons
+from one media search (`iconsFor`), not one call per item. Icons load through
+`/transmog/icon?u=<Blizzard icon URL>`, from the store, and the CDN keeps them
+for a year: Blizzard's media guide asks sites to serve copies of icons rather
+than link to its servers. It only fetches URLs on Blizzard's icon host
+(`isIconUrl`). The saved image embeds the stored icons too.
+
+The 3D view runs Wowhead's Classic model viewer in the page, on the male model
+of the character's race, whatever the character's body (Cameron asked for male
+only). Wowhead's file host does not let other sites' pages read its files, so
+`/transmog/model/[...path]` passes them through, only under
+`modelviewer/classic/` (`modelPath` in `model.ts`, pure and tested), and the
+CDN keeps them. Items new to Forever are only in Wowhead's live data, so a
+missing game data file is looked for there (`liveFallback`); the body and the
+viewer code never fall back. The files are Wowhead's, and its viewer is for
+personal or small projects: Cameron chose that knowingly, for a personal
+project. Keep the pass through that narrow.
+
+The viewer script is pinned to a Wowhead build (`VIEWER_BUILD` in `model.ts`);
+the plain `classic/viewer/viewer.min.js` is an old build whose model files are
+gone. If models stop loading after a Wowhead update, read the new build path
+off Wowhead's Classic dressing room (the viewer.min.js it loads) and change
+it. `/transmog/api/models` gives each item's display id and inventory type
+(`modelsFor`, kept with the items); `viewerSlot` places a piece. `viewer.ts`
+loads jQuery, the small `WH` global and the script once. A change of piece
+swaps that slot on the model drawn rather than starting again. One 3D view at
+a time: on a phone the browser has its own above the list while it is open.
+
+"Open on Wowhead" builds a dressing room link (`dressingRoomUrl` in
+`wowhead.ts`) on Wowhead's main site, which has no Forever section but has the
+Classic items, on the character's own body. Wowhead does not document that
+format; it follows the one the Narcissus add-on writes, so if Wowhead changes
+it the link breaks first. The ranged slot is not in it. Wowhead's pages cannot
+sit inside this one (`X-Frame-Options: DENY`).
+
+The punch list says where each piece comes from: a boss from the journal API
+first, else "check the auction house" when the item binds on equip, else a link
+to Wowhead's sources. Forever's auction houses belong to rulesets; live prices
+would need a stored hourly snapshot, so they are not here.
+
+Setup: `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET` from a client made at
+develop.battle.net (no redirect URI needed). Without them the page says it is
+not switched on. The store is a free Neon database of its own, added in
+Vercel (Storage, Neon, custom prefix `TRANSMOG`), so it is apart from the
+Supabase projects; the code reads `TRANSMOG_DATABASE_URL` (or
+`TRANSMOG_POSTGRES_URL`). It creates its own tables on first use, with the
+statements in `db/transmog.sql`; keep the two in step.
 
 ## Before pushing
 

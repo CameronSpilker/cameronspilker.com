@@ -1,0 +1,213 @@
+/*
+ * The transmog planner's look: the game's character screen, not the site's.
+ * Near black stone, panels edged in dull gold, gold headings, item names in
+ * their quality colours, red buttons with gold lettering, and tooltips on deep
+ * navy. Drawn with CSS only: none of Blizzard's art or fonts are used.
+ */
+.tmog {
+  --tm-bg: #0b0a08;
+  --tm-panel: #15120d;
+  --tm-panel-2: #1e1a12;
+  --tm-well: #070605;
+  --tm-edge: #5b4a2a;
+  --tm-edge-hi: #b08f4a;
+  --tm-gold: #ffd100;
+  --tm-gold-soft: #e9c46a;
+  --tm-text: #ece3cf;
+  --tm-dim: #a59880;
+  --tm-tip: #090a1c;
+  --tm-tip-edge: #8a8a9c;
+  --tm-red: #8f1d1d;
+  --tm-red-deep: #560a0a;
+
+  color-scheme: dark;
+  color: var(--tm-text);
+  background-color: var(--tm-bg);
+  background-image: radial-gradient(ellipse at 50% -10%, #2a2214 0%, transparent 60%);
+  background-attachment: fixed;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  min-height: 100dvh;
+}
+
+.tmog ::selection {
+  background-color: color-mix(in srgb, var(--tm-gold) 40%, transparent);
+}
+
+.tmog :focus-visible {
+  outline: 2px solid var(--tm-gold);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .tm-title {
+    font-family: var(--font-marcellus), Georgia, serif;
+    color: var(--tm-gold);
+    text-shadow: 0 1px 0 #000, 0 0 12px rgba(0, 0, 0, 0.8);
+    letter-spacing: 0.02em;
+  }
+
+  .tm-serif {
+    font-family: var(--font-marcellus), Georgia, serif;
+  }
+
+  /* A panel: dark, edged in dull gold with a black hairline either side. */
+  .tm-frame {
+    background: linear-gradient(180deg, var(--tm-panel-2), var(--tm-panel));
+    border: 1px solid var(--tm-edge);
+    border-radius: 6px;
+    box-shadow:
+      0 0 0 1px #000,
+      inset 0 0 0 1px #000,
+      inset 0 1px 0 1px rgba(255, 220, 140, 0.06),
+      0 8px 30px rgba(0, 0, 0, 0.55);
+  }
+
+  /* A tooltip: the game's deep navy box with a silver edge. */
+  .tm-tip {
+    background: rgba(9, 10, 28, 0.96);
+    border: 1px solid var(--tm-tip-edge);
+    border-radius: 4px;
+    box-shadow:
+      0 0 0 1px #000,
+      inset 0 0 0 1px #000;
+  }
+
+  /* The main button: red with gold lettering. */
+  .tm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.1rem;
+    font-family: var(--font-marcellus), Georgia, serif;
+    font-size: 1rem;
+    color: var(--tm-gold);
+    text-shadow: 0 1px 0 #000;
+    background: linear-gradient(180deg, #a82424 0%, var(--tm-red) 45%, var(--tm-red-deep) 100%);
+    border: 1px solid var(--tm-edge-hi);
+    border-radius: 4px;
+    box-shadow:
+      0 0 0 1px #000,
+      inset 0 1px 0 rgba(255, 200, 160, 0.25);
+    transition: filter 0.12s;
+  }
+  .tm-btn:hover {
+    filter: brightness(1.15);
+  }
+  .tm-btn:active {
+    filter: brightness(0.9);
+  }
+  .tm-btn:disabled {
+    filter: grayscale(0.7) brightness(0.7);
+  }
+
+  /* A quieter button: dark, gold edge. */
+  .tm-btn-quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 2.5rem;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--tm-gold-soft);
+    background: linear-gradient(180deg, #221d14, #15120d);
+    border: 1px solid var(--tm-edge);
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px #000;
+  }
+  .tm-btn-quiet:hover {
+    border-color: var(--tm-edge-hi);
+    color: var(--tm-gold);
+  }
+
+  /* A toggle in the filters. */
+  .tm-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.25rem;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--tm-dim);
+    background: #100e0a;
+    border: 1px solid #3a3022;
+    border-radius: 999px;
+  }
+  .tm-chip[aria-pressed="true"] {
+    color: var(--tm-gold);
+    background: #2a2214;
+    border-color: var(--tm-edge-hi);
+  }
+
+  /* An equipment slot: a dark well, like the character pane's. */
+  .tm-slot {
+    position: relative;
+    display: block;
+    flex: none;
+    background: var(--tm-well);
+    border: 1px solid #3a3022;
+    border-radius: 4px;
+    box-shadow:
+      0 0 0 1px #000,
+      inset 0 0 10px #000;
+  }
+  .tm-slot[aria-current="true"] {
+    border-color: var(--tm-gold);
+    box-shadow:
+      0 0 0 1px #000,
+      0 0 10px rgba(255, 209, 0, 0.55),
+      inset 0 0 10px #000;
+  }
+  .tm-slot:disabled {
+    opacity: 0.35;
+  }
+
+  .tm-tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    border-bottom: 1px solid var(--tm-edge);
+  }
+  .tm-tab {
+    padding: 0.6rem 0.5rem 0.55rem;
+    font-family: var(--font-marcellus), Georgia, serif;
+    font-size: 0.95rem;
+    color: var(--tm-dim);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tm-tab[aria-selected="true"] {
+    color: var(--tm-gold);
+    border-bottom-color: var(--tm-gold);
+  }
+
+  .tm-input {
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.45rem 0.75rem;
+    font-size: 1rem;
+    color: var(--tm-text);
+    background: var(--tm-well);
+    border: 1px solid #3a3022;
+    border-radius: 4px;
+    box-shadow: inset 0 1px 6px #000;
+  }
+  .tm-input:focus {
+    border-color: var(--tm-edge-hi);
+    outline: none;
+  }
+
+  .tm-scroll-x {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tm-scroll-x::-webkit-scrollbar {
+    display: none;
+  }
+}
