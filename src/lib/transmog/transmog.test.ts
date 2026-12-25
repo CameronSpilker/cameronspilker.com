@@ -3,12 +3,12 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CLASSES, PAPER_DOLL, SLOTS, armorAt, classById, kindsFor, slotForInventoryType, wearableArmor } from "./data.ts";
+import { CLASSES, PAPER_DOLL, SLOTS, armorAt, classById, kindFor, kindsFor, slotForInventoryType, wearableArmor } from "./data.ts";
 import { catalogParams, characterSlug, positiveInt, searchText } from "./query.ts";
-import { DEFAULT_FILTERS, browse, groupLooks, lookKey, readPrefs, toggle } from "./browse.ts";
-import { setSlots, setsFor, type ArmorSet } from "./sets.ts";
+import { DEFAULT_FILTERS, browse, groupLooks, lookIndex, lookKey, stepLook, readPrefs, toggle } from "./browse.ts";
+import { goesWith, setSlots, setsFor, type ArmorSet } from "./sets.ts";
 import { ALPHABET, decode, dressingRoomUrl, encode } from "./wowhead.ts";
-import { readLastCharacter, listText, parseOutfits, readShareFragment, shareFragment, upsertOutfit, type Outfit } from "./outfits.ts";
+import { readLastCharacter, listText, parseOutfits, readShareFragment, samePieces, shareFragment, upsertOutfit, type Outfit } from "./outfits.ts";
 import { isCurrent, MAX_AGE, searchKey } from "./keep.ts";
 import { isHidden, maleModel, modelCache, modelPath, readDisplay, viewerSlot } from "./model.ts";
 import { readItemLook, iconSrc, isIconUrl, isRenderUrl, readCharacter, readClasses, readItem, readItemSet, readMediaSearch, readRender, readSearch, renderSrc, type FoundItem } from "./blizzard.ts";
@@ -401,4 +401,44 @@ test("isHidden knows Blizzard's hidden appearances, by id or by name", () => {
   assert.equal(isHidden({ id: 134112 }), true);
   assert.equal(isHidden({ id: 1, name: "Hidden Pants" }), true);
   assert.equal(isHidden({ id: 10823, name: "Vanquisher's Sword" }), false);
+});
+
+test("a kind asks the same thing for every class and level, so one answer serves all", () => {
+  for (const cls of CLASSES)
+    for (const s of SLOTS)
+      for (const level of [1, 39, 40, 60])
+        for (const k of kindsFor(s.key, cls, level).kinds) assert.deepEqual(kindFor(s.key, k.key)?.query, k.query, `${cls.name} ${s.key} ${k.key}`);
+  assert.equal(kindFor("head", "w1"), undefined);
+});
+
+test("Next and Previous walk the looks and go round", () => {
+  const { looks } = browse([item(1), item(2), item(3, { appearance: 2 }), item(4)], 60, { ...DEFAULT_FILTERS, sort: "name" }, { hidden: [], favourites: [] });
+  assert.deepEqual(looks.map((l) => l.pick.id), [1, 2, 4]);
+  assert.equal(lookIndex(looks, 3), 1, "any item with the look counts");
+  assert.equal(stepLook(looks, 3, 1)?.pick.id, 4);
+  assert.equal(stepLook(looks, 4, 1)?.pick.id, 1);
+  assert.equal(stepLook(looks, 1, -1)?.pick.id, 4);
+  assert.equal(stepLook(looks, undefined, 1)?.pick.id, 1);
+  assert.equal(stepLook(looks, 99, -1)?.pick.id, 4);
+  assert.equal(stepLook([], 1, 1), undefined);
+});
+
+test("a worn piece finds its set, or one it looks like", () => {
+  const sets: ArmorSet[] = [
+    { id: 1, name: "Twin", pieces: [item(1, { appearance: 9 }), item(2, { type: "LEGS" })] },
+    { id: 2, name: "Real", pieces: [item(3, { appearance: 9 }), item(4, { type: "FEET" }), item(5, { type: "FINGER" })] },
+  ];
+  const exact = goesWith(sets, "head", { id: 3, appearance: 9 });
+  assert.equal(exact?.set.name, "Real");
+  assert.deepEqual(Object.keys(exact!.rest), ["feet"], "neither the piece itself nor a ring");
+  assert.equal(goesWith(sets, "head", { id: 77, appearance: 9 })?.set.name, "Twin");
+  assert.equal(goesWith(sets, "head", { id: 77 }), null);
+  assert.equal(goesWith(sets, "legs", { id: 3, appearance: 9 }), null, "only in its own slot");
+});
+
+test("the last character keeps a known race, and outfits compare by item", () => {
+  assert.equal(readLastCharacter('{"region":"us","name":"Loud","surname":"Shaxx","raceId":1}')?.raceId, 1);
+  assert.equal(readLastCharacter('{"region":"us","name":"Loud","surname":"Shaxx","raceId":998}')?.raceId, undefined);
+  assert.equal(samePieces({ head: { id: 1, name: "A" } }, { head: { id: 1 } }), true);
+  assert.equal(samePieces({ head: { id: 1 } }, {}), false);
 });

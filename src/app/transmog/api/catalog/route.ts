@@ -1,24 +1,20 @@
-import { classById, isRegion, isSlotKey } from "@/lib/transmog/data";
-import { positiveInt } from "@/lib/transmog/query";
-import { catalog, fail, handle, json } from "@/lib/transmog/server/api";
+import { isRegion, isSlotKey } from "@/lib/transmog/data";
+import { catalog, fail, handle, json, STALE } from "@/lib/transmog/server/api";
 
 /**
- * Every item of one kind a class could put in a slot (all plate helms, say),
- * at every level. The page filters and groups them itself. `kind` must be one
- * `kindsFor` offers this class at this level.
+ * Every item of one kind that can go in a slot (all plate helms, say), at
+ * every level. The page filters and groups them itself. `kind` must be one
+ * `kindFor` knows for the slot. Neither class nor level is asked for, so
+ * everyone shares one cached answer.
  */
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const region = q.get("region");
   const slot = q.get("slot");
-  const classId = positiveInt(q.get("class"), 99);
-  const level = positiveInt(q.get("level"), 200);
   const kind = q.get("kind") ?? "";
-  if (!isRegion(region) || !isSlotKey(slot) || !classId || !classById(classId) || !level || !/^[a-z0-9]{1,8}$/.test(kind)) {
-    return fail("bad_request");
-  }
+  if (!isRegion(region) || !isSlotKey(slot) || !/^[a-z0-9]{1,8}$/.test(kind)) return fail("bad_request");
   return handle(async () => {
-    const found = await catalog(region, classId, slot, level, kind);
-    return found ? json(found, 3600) : fail("bad_request");
+    const found = await catalog(region, slot, kind);
+    return found ? json(found, 3600, 200, STALE) : fail("bad_request");
   });
 }

@@ -34,9 +34,9 @@ const models = new Map<string, Promise<ItemModel>>();
 export const api = {
   character: (region: Region, name: string, surname: string) =>
     get<{ character: CharacterResult }>("character", { region, name, surname }).then((b) => b.character),
-  catalog: (region: Region, slot: SlotKey, classId: number, level: number, kind: string) =>
-    once(`c:${region}:${slot}:${classId}:${level}:${kind}`, () =>
-      get<{ items: Found[] }>("catalog", { region, slot, class: classId, level, kind }).then((b) => b.items),
+  catalog: (region: Region, slot: SlotKey, kind: string) =>
+    once(`c:${region}:${slot}:${kind}`, () =>
+      get<{ items: Found[] }>("catalog", { region, slot, kind }).then((b) => b.items),
     ),
   sets: (region: Region) => once(`s:${region}`, () => get<{ sets: SetWithIcons[] }>("sets", { region }).then((b) => b.sets)),
   /** What the 3D viewer draws for each item, asked for once per item per visit. */

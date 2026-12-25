@@ -90,7 +90,6 @@ export function Doll({
   render,
   stage,
   onPick,
-  children,
 }: {
   pieces: Pieces;
   quality: (id: number) => string | undefined;
@@ -100,8 +99,6 @@ export function Doll({
   /** What fills the middle: the 3D preview. Without it, the picture or an outline. */
   stage?: React.ReactNode;
   onPick: (slot: SlotKey) => void;
-  /** Laid over the foot of the picture: the Wowhead button. */
-  children?: React.ReactNode;
 }) {
   const size = "clamp(40px, 12.2vw, 54px)";
   const slot = (key: SlotKey) => (
@@ -117,7 +114,6 @@ export function Doll({
           <figcaption className="tm-serif absolute inset-x-0 top-1.5 text-center text-[10px] tracking-wider text-[var(--tm-dim)] uppercase [text-shadow:0_1px_2px_#000]">
             {!stage && picture ? copy.doll.inGame : null}
           </figcaption>
-          {children ? <div className="absolute inset-x-2 bottom-2">{children}</div> : null}
         </figure>
         <div className="flex flex-col gap-1.5">{PAPER_DOLL.right.map(slot)}</div>
       </div>

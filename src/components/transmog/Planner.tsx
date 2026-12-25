@@ -1,14 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { ARMOR_NAMES, CLASS_COLORS, SLOTS, armorAt, classById, kindsFor, raceById, type Region, type SlotKey } from "@/lib/transmog/data";
 import {
+  LAST_CHARACTER_KEY,
   STORAGE_KEY,
   listText,
   parseOutfits,
+  readLastCharacter,
   readShareFragment,
+  samePieces,
   shareFragment,
   upsertOutfit,
+  type LastCharacter,
   type Look,
   type Outfit,
   type Piece,
@@ -16,11 +21,11 @@ import {
 } from "@/lib/transmog/outfits";
 import { dressingRoomUrl, itemUrl } from "@/lib/transmog/wowhead";
 import { transmog as copy } from "@/content/transmog";
-import { api, type CharacterResult, type Detail } from "./client";
+import { api, ApiError, type CharacterResult, type Detail } from "./client";
 import { whereText } from "./where";
 import { ItemIcon, qualityColor } from "./ItemIcon";
 import { Doll, Still } from "./Doll";
-import { Preview } from "./Preview";
+import { Preview, Stage } from "./Preview";
 import { Browser } from "./Browser";
 import { Start } from "./Start";
 
@@ -46,6 +51,17 @@ function wearingPieces(c: CharacterResult): Pieces {
   return out;
 }
 
+/** Whether an outfit is for this character's kind, so theirs is a fair Now to its New. */
+const sameKind = (c: CharacterResult | null, l: Look) => c !== null && c.classId === l.classId && c.raceId === l.raceId;
+
+function lastCharacter(): LastCharacter | null {
+  try {
+    return readLastCharacter(localStorage.getItem(LAST_CHARACTER_KEY));
+  } catch {
+    return null;
+  }
+}
+
 export function Planner() {
   const [look, setLook] = useState<Look | null>(null);
   const [region, setRegion] = useState<Region>("us");
@@ -62,11 +78,30 @@ export function Planner() {
   const [details, setDetails] = useState<Record<number, Detail | "error">>({});
   const [flash, setFlash] = useState<string | null>(null);
   const [drawing, setDrawing] = useState(false);
+  /** The last character, while they are being looked up to open on. */
+  const [opening, setOpening] = useState<LastCharacter | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  /** Showing what the character wears now rather than the outfit. */
+  const [comparing, setComparing] = useState(false);
+  /** The race on the 3D model. It stays once known, so changing character keeps a model that still fits. */
+  const [race3d, setRace3d] = useState<number | null>(null);
+  /** The one element the 3D view is drawn in; `Stage` moves it to where it shows. */
+  const [host] = useState(() => {
+    if (typeof document === "undefined") return null;
+    const el = document.createElement("div");
+    el.className = "absolute inset-0";
+    return el;
+  });
   const asked = useRef(new Set<number>());
+  const lookup = useRef(0);
   const wide = useWide();
 
-  // Saved outfits and a shared link are both read after hydration.
+  // Saved outfits, a shared link and the last character are read after hydration.
+  // With no link, the planner opens on the last character.
   useEffect(() => {
+    let live = true;
+    const mine = ++lookup.current;
+    const last = lastCharacter();
     /* eslint-disable react-hooks/set-state-in-effect -- reading storage and the fragment after hydration */
     try {
       setOutfits(parseOutfits(localStorage.getItem(STORAGE_KEY)));
@@ -79,9 +114,39 @@ export function Planner() {
       setPieces(shared.pieces);
       setGot(shared.got);
       setOutfitName(shared.name);
+      setRace3d(shared.look.raceId);
+      if (last?.region) setRegion(last.region);
+    } else if (last) {
+      setOpening(last);
+      if (last.raceId) setRace3d(last.raceId);
     }
     /* eslint-enable react-hooks/set-state-in-effect */
+    if (!last) return;
+    api
+      .character(last.region, last.name, last.surname)
+      .then((c) => {
+        if (!live || mine !== lookup.current) return;
+        setOpening(null);
+        if (!shared) fromCharacter(last.region, c);
+        else if (sameKind(c, shared.look)) setCharacter(c);
+      })
+      .catch((e) => {
+        if (!live || mine !== lookup.current || shared) return;
+        setOpening(null);
+        setProblem(e instanceof ApiError ? e.message : "other");
+      });
+    return () => {
+      live = false;
+    };
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The sets are asked for once someone is chosen, so "Goes with this" has them ready.
+  const started = look !== null;
+  useEffect(() => {
+    if (started) api.sets(region).catch(() => undefined);
+  }, [started, region]);
 
   // Where each piece comes from is asked for on the punch list, once per item.
   // Pieces from a shared link carry ids only, so those are asked for at once
@@ -174,7 +239,11 @@ export function Planner() {
   }
 
   function begin(nextLook: Look, nextPieces: Pieces, name = "", id: string | null = null, ticks: SlotKey[] = []) {
+    // Whatever was still being looked up is no longer wanted.
+    lookup.current++;
     setLook(nextLook);
+    setRace3d(nextLook.raceId);
+    setComparing(false);
     setPieces(nextPieces);
     setGot(ticks);
     setOutfitId(id);
@@ -210,7 +279,7 @@ export function Planner() {
   }
 
   function open(o: Outfit) {
-    setCharacter(null);
+    if (!sameKind(character, o.look)) setCharacter(null);
     if (o.look.character) setRegion(o.look.character.region);
     begin(o.look, o.pieces, o.name, o.id, o.got);
     window.scrollTo({ top: 0 });
@@ -226,11 +295,13 @@ export function Planner() {
   }
 
   function pick(slot: SlotKey) {
+    setComparing(false);
     setActive(slot);
     setBefore((b) => (slot in b ? b : { ...b, [slot]: pieces[slot] ?? null }));
   }
 
   function wear(slot: SlotKey, piece: Piece | undefined, quality?: string) {
+    setComparing(false);
     setPieces((prev) => {
       const next = { ...prev };
       if (piece) next[slot] = piece;
@@ -286,12 +357,61 @@ export function Planner() {
     </section>
   );
 
+  const worn = character ? wearingPieces(character) : null;
+  const canCompare = worn !== null && !samePieces(worn, pieces);
+  const shown = comparing && canCompare ? worn : pieces;
+
+  // First in both returns below, so React keeps the one view as the page changes round it.
+  const view =
+    host && race3d
+      ? createPortal(
+          <>
+            <Preview region={region} raceId={race3d} pieces={shown} fallback={<Still render={character?.render} />} />
+            {canCompare ? (
+              <div role="group" aria-label={copy.doll.compare} className="tm-compare">
+                {([true, false] as const).map((now) => (
+                  <button key={String(now)} type="button" aria-pressed={comparing === now} onClick={() => setComparing(now)}>
+                    {now ? copy.doll.now : copy.doll.planned}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </>,
+          host,
+        )
+      : null;
+
   if (!look) {
     return (
-      <div className="grid gap-6">
-        <Start onCharacter={fromCharacter} onScratch={fromScratch} />
-        {outfits.length ? <div className="tm-frame mx-auto w-full max-w-2xl p-4">{savedList}</div> : null}
-      </div>
+      <>
+        {view}
+        {/* Off screen but a real size, so the model can start loading before there is a place for it. */}
+        <div aria-hidden="true" inert className="pointer-events-none invisible fixed top-0 left-0 h-[400px] w-[300px]">
+          <Stage host={host} />
+        </div>
+        <div className="grid gap-6">
+          {opening ? (
+            <div className="tm-frame mx-auto grid w-full max-w-2xl justify-items-center gap-4 p-8 text-center">
+              <p role="status" className="tm-title text-xl">
+                {copy.start.opening(`${opening.name} ${opening.surname}`)}
+              </p>
+              <button
+                type="button"
+                className="tm-btn-quiet"
+                onClick={() => {
+                  lookup.current++;
+                  setOpening(null);
+                }}
+              >
+                {copy.start.someoneElse}
+              </button>
+            </div>
+          ) : (
+            <Start onCharacter={fromCharacter} onScratch={fromScratch} problem={problem} />
+          )}
+          {outfits.length ? <div className="tm-frame mx-auto w-full max-w-2xl p-4">{savedList}</div> : null}
+        </div>
+      </>
     );
   }
 
@@ -311,6 +431,7 @@ export function Planner() {
 
   return (
     <>
+      {view}
       <div role="tablist" className="tm-tabs mb-3">
         {(["outfit", "list", "saved"] as const).map((k) => (
           <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className="tm-tab">
@@ -342,21 +463,17 @@ export function Planner() {
             </div>
 
             <Doll
-              pieces={pieces}
+              pieces={shown}
               quality={quality}
               active={active}
               usable={usable}
               render={character?.render}
               stage={
-                // One 3D view at a time: on a phone the browser has its own while it is open.
-                wide || !active ? <Preview region={region} raceId={look.raceId} pieces={pieces} fallback={<Still render={character?.render} />} labelClass="bottom-[3.6rem]" /> : undefined
+                // One 3D view: on a phone the browser takes it while it is open.
+                wide || !active ? <Stage host={host} /> : undefined
               }
               onPick={pick}
-            >
-              <a href={threeD} target="_blank" rel="noreferrer" className="tm-btn w-full">
-                {copy.doll.threeD}
-              </a>
-            </Doll>
+            />
 
             <div className="mt-2.5 grid grid-cols-3 gap-1.5">
               <button type="button" className="tm-btn-quiet px-1" onClick={save}>
@@ -373,9 +490,19 @@ export function Planner() {
               <p aria-live="polite" className="tm-serif min-h-5 text-[var(--tm-gold)]">
                 {flash ?? <span className="text-[var(--tm-dim)]">{copy.doll.tapSlot}</span>}
               </p>
-              <span className="flex gap-3">
-                {character ? (
-                  <button type="button" className="text-[var(--tm-dim)] underline-offset-2 hover:underline" onClick={() => setPieces(wearingPieces(character))}>
+              <span className="flex flex-wrap gap-x-3 gap-y-1">
+                <a href={threeD} target="_blank" rel="noreferrer" title={copy.doll.threeDNote} className="text-[var(--tm-dim)] underline-offset-2 hover:underline">
+                  {copy.doll.threeD}
+                </a>
+                {canCompare ? (
+                  <button
+                    type="button"
+                    className="text-[var(--tm-dim)] underline-offset-2 hover:underline"
+                    onClick={() => {
+                      setComparing(false);
+                      setPieces(worn);
+                    }}
+                  >
                     {copy.doll.reset}
                   </button>
                 ) : null}
@@ -386,6 +513,7 @@ export function Planner() {
                     setLook(null);
                     setCharacter(null);
                     setActive(null);
+                    setProblem(null);
                     history.replaceState(null, "", window.location.pathname);
                   }}
                 >
@@ -405,8 +533,7 @@ export function Planner() {
               before={before[active] ?? undefined}
               usable={usable}
               quality={quality}
-              threeD={threeD}
-              preview={wide ? null : <Preview region={region} raceId={look.raceId} pieces={pieces} />}
+              preview={wide ? null : <Stage host={host} />}
               onSlot={pick}
               onWear={wear}
               onWearMany={(set) => {
@@ -419,7 +546,7 @@ export function Planner() {
           ) : (
             <aside className="tm-frame hidden p-6 text-center lg:block">
               <p className="tm-title text-lg">{copy.doll.tapSlot}</p>
-              <p className="mx-auto mt-2 max-w-sm text-sm text-[var(--tm-dim)]">{copy.doll.threeDNote}</p>
+              <p className="mx-auto mt-2 max-w-sm text-sm text-[var(--tm-dim)]">{copy.doll.flipNote}</p>
             </aside>
           )}
         </div>

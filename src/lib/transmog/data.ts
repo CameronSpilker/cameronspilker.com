@@ -398,3 +398,15 @@ export function kindsFor(slot: SlotKey, cls: ClassInfo, level: number): { kinds:
       return { kinds: [], defaults: [] };
   }
 }
+
+/**
+ * One kind by its key alone. A kind asks Blizzard the same thing whichever
+ * class or level is looking, so its list can be cached once for everyone.
+ */
+export function kindFor(slot: SlotKey, key: string): Kind | undefined {
+  for (const cls of CLASSES) {
+    const kind = kindsFor(slot, cls, MAX_LEVEL).kinds.find((k) => k.key === key);
+    if (kind) return kind;
+  }
+  return undefined;
+}

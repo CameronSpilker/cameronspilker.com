@@ -6,17 +6,26 @@ import { LAST_CHARACTER_KEY, readLastCharacter, type Look } from "@/lib/transmog
 import { clampLevel } from "@/lib/transmog/query";
 import { transmog as copy } from "@/content/transmog";
 import { api, ApiError, type CharacterResult } from "./client";
+import { loadViewer } from "./viewer";
 
 const label = "tm-serif block text-sm text-[var(--tm-gold-soft)]";
 
 export function Start({
   onCharacter,
   onScratch,
+  problem = null,
 }: {
+  /** Why the last character could not be opened, as an API error code. */
+  problem?: string | null;
   onCharacter: (region: Region, character: CharacterResult) => void;
   onScratch: (look: Look) => void;
 }) {
   const [tab, setTab] = useState<"character" | "scratch">("character");
+
+  // The viewer's script is small and always needed; the model waits for a race.
+  useEffect(() => {
+    loadViewer().catch(() => undefined);
+  }, []);
 
   return (
     <div className="tm-frame mx-auto max-w-2xl">
@@ -27,7 +36,7 @@ export function Start({
           </button>
         ))}
       </div>
-      <div className="p-4 sm:p-6">{tab === "character" ? <Lookup onCharacter={onCharacter} /> : <Scratch onScratch={onScratch} />}</div>
+      <div className="p-4 sm:p-6">{tab === "character" ? <Lookup onCharacter={onCharacter} problem={problem} /> : <Scratch onScratch={onScratch} />}</div>
     </div>
   );
 }
@@ -61,12 +70,14 @@ function Choice<T extends string | number>({
   );
 }
 
-function Lookup({ onCharacter }: { onCharacter: (region: Region, character: CharacterResult) => void }) {
+const errorText = (code: string) => (copy.start.errors as Record<string, string>)[code] ?? copy.start.errors.other;
+
+function Lookup({ onCharacter, problem }: { onCharacter: (region: Region, character: CharacterResult) => void; problem: string | null }) {
   const [region, setRegion] = useState<Region>("us");
   const [name, setName] = useState("");
   const [surname, setSurname] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(problem ? errorText(problem) : null);
   const [remembered, setRemembered] = useState(false);
 
   // The last character looked up here fills the form, read after hydration.
@@ -104,15 +115,13 @@ function Lookup({ onCharacter }: { onCharacter: (region: Region, character: Char
     try {
       const found = await api.character(region, name, surname);
       try {
-        localStorage.setItem(LAST_CHARACTER_KEY, JSON.stringify({ region, name: name.trim(), surname: surname.trim() }));
+        localStorage.setItem(LAST_CHARACTER_KEY, JSON.stringify({ region, name: name.trim(), surname: surname.trim(), raceId: found.raceId }));
       } catch {
         // Not remembered this time.
       }
       onCharacter(region, found);
     } catch (err) {
-      const code = err instanceof ApiError ? err.message : "other";
-      const errors = copy.start.errors as Record<string, string>;
-      setError(errors[code] ?? errors.other);
+      setError(errorText(err instanceof ApiError ? err.message : "other"));
     } finally {
       setBusy(false);
     }
