@@ -38,8 +38,8 @@ const targets = [
   // Covered's public landing page; the transmog planner's capture is drawn by
   // hand with a character loaded, since the empty form shows nothing.
   { slug: "covered", url: "https://cameronspilker.com/covered" },
-  // dbt-eta runs in a terminal, so its capture is a frame of its demo in the
-  // space theme, made with scripts/record.py in its own repo.
+  // dbt-eta runs in a terminal, so its capture is a frame of its demo,
+  // made with scripts/record.py in its own repo.
 ];
 
 const only = process.argv.slice(2);

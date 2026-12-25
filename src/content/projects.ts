@@ -94,7 +94,7 @@ export const projects: Project[] = [
     state: "live",
     kicker: "For people who run dbt",
     summary:
-      "See how long your dbt run has left, right in the terminal. A rocket, a unicorn or your own lineage keeps you company while you wait.",
+      "See how long your dbt run has left, right in the terminal, and which models to speed up when it ends.",
     href: "https://pypi.org/project/dbt-eta/",
     repo: "https://github.com/CameronSpilker/dbt-eta",
     // The repo rather than PyPI: its first screen is a recording of a run, then how to install it.
