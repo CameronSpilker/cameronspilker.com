@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SLOTS, type Region } from "@/lib/transmog/data";
 import { isHidden, maleModel, viewerSlot } from "@/lib/transmog/model";
 import type { Pieces } from "@/lib/transmog/outfits";
@@ -26,24 +26,49 @@ async function itemsFor(region: Region, pieces: Pieces): Promise<{ items: Map<nu
 }
 
 /**
+ * Where the 3D view is shown. There is one view, drawn into `host`, and each
+ * place that shows it takes the element in while it is on screen. Moving the
+ * element keeps the model, which is a download of about 14 MB, so opening a
+ * slot never loads the character again.
+ */
+export function Stage({ host, className = "absolute inset-0" }: { host: HTMLElement | null; className?: string }) {
+  const place = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = place.current;
+    if (!el || !host) return;
+    el.appendChild(host);
+    return () => {
+      if (host.parentElement === el) el.removeChild(host);
+    };
+  }, [host]);
+  return <div ref={place} className={className} />;
+}
+
+/** True once the model itself is in, or when the viewer has no way to say. */
+const drawn = (v: ZamViewer) => {
+  const actors = v.renderer?.actors;
+  if (!actors) return true;
+  return Boolean(actors[0] && (actors[0].isLoaded?.() ?? true));
+};
+
+/**
  * The outfit in 3D, on the male model of the character's race, drawn by
  * Wowhead's Classic viewer. A change of piece swaps that slot on the model
- * already drawn rather than starting again. Drag to turn it.
+ * already drawn rather than starting again. Drag to turn it. The picture or
+ * outline (`fallback`) shows until the model has really arrived.
  */
 export function Preview({
   region,
   raceId,
   pieces,
   fallback,
-  labelClass = "bottom-1.5",
 }: {
   region: Region;
   raceId: number;
   pieces: Pieces;
   fallback?: React.ReactNode;
-  /** Where the status line sits, clear of anything laid over the view. */
-  labelClass?: string;
 }) {
+  const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const viewer = useRef<{ v: ZamViewer; race: number; items: Map<number, number> } | null>(null);
   const turn = useRef(0);
@@ -70,17 +95,17 @@ export function Preview({
           // The viewer takes its arguments as one list: setItems gets a single list of pieces.
           if (add.length) live.v.method("setItems", [add.map(([slot, display]) => ({ slot, display, visual: 0 }))]);
           live.items = outfit.items;
-          setState("ready");
           return;
         }
 
         live?.v.destroy?.();
         viewer.current = null;
         box.current.innerHTML = "";
+        setState("loading");
         const model = maleModel(raceId);
         const options = await defaultLook(model);
         if (!current() || !box.current) return;
-        const { width, height } = box.current.getBoundingClientRect();
+        const { width, height } = frame.current!.getBoundingClientRect();
         const v = await new Zam({
           type: 2,
           contentPath: CONTENT_PATH,
@@ -99,14 +124,40 @@ export function Preview({
           return;
         }
         viewer.current = { v, race: raceId, items: outfit.items };
-        setState("ready");
+        // Nothing is drawn while the view is off the page (the punch list, say).
+        const r = v.renderer;
+        const draw = r?.draw?.bind(r);
+        if (r && draw) r.draw = (time) => (frame.current?.isConnected || !drawn(v) ? draw(time) : undefined);
       } catch {
-        if (current()) setState("failed");
+        // A piece that would not load leaves the model as it was.
+        if (current() && !viewer.current) setState("failed");
       }
     })();
     // `key` stands for the pieces: only a change of item matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [region, raceId, key]);
+
+  // The viewer says it is made long before the model has downloaded, so ask it.
+  useEffect(() => {
+    if (state !== "loading") return;
+    const timer = setInterval(() => {
+      const v = viewer.current?.v;
+      if (v && drawn(v)) setState("ready");
+    }, 150);
+    return () => clearInterval(timer);
+  }, [state]);
+
+  // The view moves between places of different sizes and keeps its model.
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => {
+      const { width, height } = el.getBoundingClientRect();
+      if (width && height) viewer.current?.v.renderer?.onResize?.(Math.round(width), Math.round(height), width / height);
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
 
   useEffect(
     () => () => {
@@ -117,10 +168,10 @@ export function Preview({
   );
 
   return (
-    <div className="absolute inset-0">
-      <div ref={box} className={`absolute inset-0 touch-none ${state === "failed" ? "hidden" : ""}`} />
-      {state === "failed" ? fallback : null}
-      <p className={`tm-serif pointer-events-none absolute inset-x-0 ${labelClass} text-center text-[10px] tracking-wider text-[var(--tm-dim)] uppercase [text-shadow:0_1px_2px_#000]`}>
+    <div ref={frame} className="absolute inset-0">
+      <div ref={box} className={`absolute inset-0 touch-none ${state === "ready" ? "" : "invisible"}`} />
+      {state === "ready" ? null : fallback}
+      <p className="tm-serif pointer-events-none absolute inset-x-2 bottom-1.5 text-center text-[10px] tracking-wider text-[var(--tm-dim)] uppercase [text-shadow:0_1px_2px_#000]">
         {state === "loading" ? copy.preview.loading : state === "failed" ? copy.preview.failed : missing ? copy.preview.missing(missing) : copy.preview.hint}
       </p>
     </div>

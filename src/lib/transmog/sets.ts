@@ -6,7 +6,7 @@
 
 import { ARMOR, slotForInventoryType, wearableArmor, MAX_LEVEL, type ClassInfo, type SlotKey } from "./data.ts";
 import type { FoundItem } from "./blizzard.ts";
-import { maxLevelFor, type LevelCap } from "./browse.ts";
+import { lookKey, maxLevelFor, type LevelCap } from "./browse.ts";
 
 export type ArmorSet = {
   id: number;
@@ -43,4 +43,32 @@ export function setsFor(sets: ArmorSet[], cls: ClassInfo, level: number, cap: Le
     .filter((s) => s.pieces.every((p) => p.itemClass !== 4 || p.subclass === undefined || armor.has(p.subclass)))
     .filter((s) => setLevel(s) <= max)
     .sort((a, b) => setLevel(b) - setLevel(a) || a.name.localeCompare(b.name));
+}
+
+/**
+ * The set a worn piece belongs to, and that set's other pieces by slot. A
+ * piece that only looks like the set's counts too, since the look is what
+ * matters; a set with the very item comes first.
+ */
+export function goesWith(
+  sets: ArmorSet[],
+  slot: SlotKey,
+  worn: { id: number; appearance?: number },
+): { set: ArmorSet; rest: Partial<Record<SlotKey, FoundItem>> } | null {
+  let alike: ArmorSet | null = null;
+  let exact: ArmorSet | null = null;
+  for (const set of sets) {
+    const piece = setSlots(set)[slot];
+    if (!piece) continue;
+    if (piece.id === worn.id) {
+      exact = set;
+      break;
+    }
+    if (!alike && worn.appearance !== undefined && lookKey(piece) === worn.appearance) alike = set;
+  }
+  const set = exact ?? alike;
+  if (!set) return null;
+  const rest = setSlots(set);
+  delete rest[slot];
+  return { set, rest };
 }

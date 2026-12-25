@@ -13,7 +13,7 @@
  */
 
 import { NextResponse } from "next/server";
-import { classById, kindsFor, type Region, type SlotKey } from "../data.ts";
+import { kindFor, type Region, type SlotKey } from "../data.ts";
 import { CATALOG_PAGES, catalogParams } from "../query.ts";
 import type { ArmorSet } from "../sets.ts";
 import { searchKey } from "../keep.ts";
@@ -266,13 +266,10 @@ async function inTurn<T, R>(list: T[], at: number, work: (t: T) => Promise<R>): 
 /** Every item of one kind (all plate helms, all daggers) at every level, with icons. */
 export async function catalog(
   region: Region,
-  classId: number,
   slot: SlotKey,
-  level: number,
   kindKey: string,
 ): Promise<{ items: WithIcon<FoundItem>[] } | null> {
-  const cls = classById(classId);
-  const kind = cls ? kindsFor(slot, cls, level).kinds.find((k) => k.key === kindKey) : undefined;
+  const kind = kindFor(slot, kindKey);
   if (!kind) return null;
   const params = catalogParams(kind.query);
   const page = await remember(region, "search", searchKey(params), async () => {
@@ -344,11 +341,18 @@ async function itemFromBlizzard(region: Region, id: number): Promise<WithIcon<It
   return detail ? { ...detail, icon: art } : null;
 }
 
-/** JSON out, cached at the edge for `seconds` since none of it is private. */
-export function json(body: unknown, seconds: number, status = 200) {
+/** How long the edge may answer with an old catalog or set list while it gets a new one. */
+export const STALE = 7 * DAY;
+
+/**
+ * JSON out, cached at the edge for `seconds` since none of it is private. For
+ * `stale` seconds after that the old copy is still sent at once and refreshed
+ * behind it, so nobody waits.
+ */
+export function json(body: unknown, seconds: number, status = 200, stale = seconds) {
   return NextResponse.json(body, {
     status,
-    headers: { "cache-control": seconds ? `public, s-maxage=${seconds}, stale-while-revalidate=${seconds}` : "no-store" },
+    headers: { "cache-control": seconds ? `public, s-maxage=${seconds}, stale-while-revalidate=${stale}` : "no-store" },
   });
 }
 

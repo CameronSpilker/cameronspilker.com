@@ -461,7 +461,13 @@ order (`PAPER_DOLL`), weapons under it. The middle is the outfit in 3D
 (`Preview.tsx`, below); if that fails, Blizzard's picture of a looked up
 character, else an outline. Tapping a slot opens the browser (`Browser.tsx`), full screen on a phone and
 beside the character from the `lg` breakpoint, and tapping a look puts it on
-at once. Looks are items grouped by Blizzard's appearance id, so items drawn
+at once. Big Previous and Next buttons (and the arrow keys) walk the filtered
+list on the character (`stepLook` in `browse.ts`), and the display ids for the
+next ten looks are asked for ahead. When the worn piece belongs to an armor
+set, or looks like one that does, a strip along the browser's foot offers the
+rest of the set (`goesWith` in `sets.ts`); it is at the foot so that coming
+and going never moves the list. Now and New, on the 3D view, compare the
+outfit with what the looked up character wears. Looks are items grouped by Blizzard's appearance id, so items drawn
 alike are one row (recolours are separate looks). Filters start at the class's
 best armor and up to two levels past the character (`browse.ts`, pure and
 tested). Every filter (type, level, quality, order, name, favourites and
@@ -481,7 +487,9 @@ view above the list shrinks to its top half once the list is scrolled (two
 thresholds, so it cannot flicker) and grows back at the top; the model keeps
 its size and the box crops it, so it never has to redraw. Hidden and favourite looks live in `localStorage`, and so
 does the last character looked up (`transmog.character.v1`: region and name
-only), so the form is filled in next time, with a Forget button. The Sets
+and race only). With no outfit in the address, the planner opens straight on
+them (Pick someone else stops it), and the race lets the 3D model start loading
+during the lookup. The form is still filled in, with a Forget button. The Sets
 tab tries on Classic's armor sets whole (`sets.ts`, pure and tested, kept to
 the sets the class may wear). The punch list and saved outfits are tabs.
 
@@ -548,6 +556,9 @@ Blizzard as before. Writes run after the response (`after`).
 
 A slot's browser loads a whole kind at once (every plate helm is about 60
 items), one search of up to 1000 (`catalogParams`), and filters it in the page.
+The request names only region, slot and kind (`kindFor`), never class or level,
+so everyone shares one cached answer. After an hour the CDN still sends the old
+list or sets at once and refreshes behind it, for up to a week (`STALE`).
 Sets are gathered once a week into one stored answer: the set index, each set,
 and its pieces in searches of 100 ids.
 
@@ -574,8 +585,13 @@ after a Wowhead update, read the build path off Wowhead's Forever item pages
 (the viewer.min.js "View in 3D" loads) and change it. `/transmog/api/models` gives each item's display id and inventory type
 (`modelsFor`, kept with the items); `viewerSlot` places a piece. `viewer.ts`
 loads jQuery, the small `WH` global and the script once. A change of piece
-swaps that slot on the model drawn rather than starting again. One 3D view at
-a time: on a phone the browser has its own above the list while it is open.
+swaps that slot on the model drawn rather than starting again. A character
+model is about 14 MB, already compressed, so there is one 3D view for the whole
+page: `Planner` draws it into one element through a portal, and `Stage`
+(`Preview.tsx`) moves that element to wherever it shows. Never mount a second
+`Preview`: it would download the character again. The view resizes through the
+viewer's own `renderer.onResize`, says it is ready only once the model has
+loaded, and shows the still picture until then.
 
 "Open on Wowhead" builds a dressing room link (`dressingRoomUrl` in
 `wowhead.ts`) on Wowhead's main site, which has no Forever section but has the

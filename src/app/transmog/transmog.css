@@ -123,6 +123,49 @@
     color: var(--tm-gold);
   }
 
+  /* Previous and Next: big enough to tap over and over without looking. */
+  .tm-step {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 3.25rem;
+    height: 3rem;
+    color: var(--tm-gold);
+    background: linear-gradient(180deg, #a82424 0%, var(--tm-red) 45%, var(--tm-red-deep) 100%);
+    border: 1px solid var(--tm-edge-hi);
+    border-radius: 4px;
+    touch-action: manipulation;
+  }
+  .tm-step:active {
+    filter: brightness(0.85);
+  }
+  .tm-step:disabled {
+    filter: grayscale(0.7) brightness(0.6);
+  }
+
+  /* Now or New, stacked in the corner of the 3D view so a tall helm stays clear. */
+  .tm-compare {
+    position: absolute;
+    top: 0.375rem;
+    left: 0.375rem;
+    display: grid;
+    overflow: hidden;
+    background: #100e0a;
+    border: 1px solid var(--tm-edge);
+    border-radius: 4px;
+  }
+  .tm-compare button {
+    min-height: 2.25rem;
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--tm-dim);
+  }
+  .tm-compare button[aria-pressed="true"] {
+    color: var(--tm-gold);
+    background: #3a2d14;
+  }
+
   /* A toggle in the filters. */
   .tm-chip {
     display: inline-flex;

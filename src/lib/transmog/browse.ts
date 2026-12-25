@@ -153,3 +153,16 @@ function pick(items: FoundItem[], level: number, f: Filters, prefs: Prefs): { lo
   looks.sort((a, b) => Number(favs.has(b.key)) - Number(favs.has(a.key)) || order[f.sort](a, b) || a.key - b.key);
   return { looks, hiddenCount };
 }
+
+/** Where the worn item sits in the list, or -1 when no look shown has it. */
+export function lookIndex(looks: LookGroup[], id: number | undefined): number {
+  return id === undefined ? -1 : looks.findIndex((l) => l.items.some((i) => i.id === id));
+}
+
+/** The look one step along, round from the last to the first. From outside the list, Next starts at the top. */
+export function stepLook(looks: LookGroup[], id: number | undefined, by: 1 | -1): LookGroup | undefined {
+  if (!looks.length) return undefined;
+  const at = lookIndex(looks, id);
+  if (at < 0) return looks[by === 1 ? 0 : looks.length - 1];
+  return looks[(at + by + looks.length) % looks.length];
+}

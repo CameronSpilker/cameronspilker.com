@@ -159,10 +159,11 @@ export function listText(title: string, rows: ListRow[]): string {
   return [title, ...lines].join("\n");
 }
 
-/** The last character looked up on this device, so the form starts filled in. */
+/** The last character looked up on this device, so the planner opens on them. */
 export const LAST_CHARACTER_KEY = "transmog.character.v1";
 
-export type LastCharacter = { region: Region; name: string; surname: string };
+/** `raceId` lets the 3D model start loading while the character is looked up. */
+export type LastCharacter = { region: Region; name: string; surname: string; raceId?: number };
 
 export function readLastCharacter(raw: string | null): LastCharacter | null {
   try {
@@ -170,8 +171,16 @@ export function readLastCharacter(raw: string | null): LastCharacter | null {
     if (!o || !isRegion(o.region) || typeof o.name !== "string" || typeof o.surname !== "string") return null;
     const name = o.name.slice(0, 12);
     const surname = o.surname.slice(0, 24);
-    return name && surname ? { region: o.region, name, surname } : null;
+    if (!name || !surname) return null;
+    const last: LastCharacter = { region: o.region, name, surname };
+    if (isInt(o.raceId, 999) && raceById(o.raceId)) last.raceId = o.raceId;
+    return last;
   } catch {
     return null;
   }
+}
+
+/** Whether two sets of pieces hold the same item in every slot. */
+export function samePieces(a: Pieces, b: Pieces): boolean {
+  return SLOTS.every((s) => a[s.key]?.id === b[s.key]?.id);
 }

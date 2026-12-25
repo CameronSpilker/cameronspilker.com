@@ -15,6 +15,12 @@ type Win = Window & Record<string, unknown>;
 export type ZamViewer = {
   method: (name: string, ...args: unknown[]) => unknown;
   destroy?: () => void;
+  /** Its insides, read defensively: Wowhead's script can change. */
+  renderer?: {
+    actors?: { isLoaded?: () => boolean }[];
+    onResize?: (width: number, height: number, aspect: number) => void;
+    draw?: (time: number) => void;
+  };
 };
 export type ZamCtor = new (options: unknown) => ZamViewer;
 

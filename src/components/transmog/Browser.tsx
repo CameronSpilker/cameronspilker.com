@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MAX_LEVEL, QUALITY_COLORS, SLOTS, kindsFor, type ClassInfo, type Region, type SlotKey } from "@/lib/transmog/data";
-import { DEFAULT_FILTERS, PREFS_KEY, QUALITIES, SOON, browse, readPrefs, toggle, type Filters, type LookGroup, type Prefs, type SortBy } from "@/lib/transmog/browse";
-import { setLevel, setSlots, setsFor, type ArmorSet } from "@/lib/transmog/sets";
+import { DEFAULT_FILTERS, PREFS_KEY, QUALITIES, SOON, browse, lookIndex, readPrefs, stepLook, toggle, type Filters, type LookGroup, type Prefs, type SortBy } from "@/lib/transmog/browse";
+import { goesWith, setLevel, setSlots, setsFor, type ArmorSet } from "@/lib/transmog/sets";
 import type { Piece, Pieces } from "@/lib/transmog/outfits";
 import { transmog as copy } from "@/content/transmog";
 import { itemUrl } from "@/lib/transmog/wowhead";
@@ -17,6 +17,8 @@ const label = (key: SlotKey) => SLOTS.find((s) => s.key === key)?.label ?? key;
 const PAGE = 60;
 /** Items in an opened look whose sources are asked for. A look rarely has more; past this, Wowhead has them. */
 const SOURCES = 8;
+/** Looks whose models are asked for ahead, so Next has its answer waiting. */
+const AHEAD = 10;
 
 const asPiece = (i: Found): Piece => ({ id: i.id, name: i.name, icon: i.icon });
 
@@ -31,6 +33,8 @@ const STAR = "M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.
 const EYE_OFF = "M2 2l12 12M6.6 6.7A2 2 0 0 0 9.3 9.4M4.3 4.4C2.8 5.4 1.8 6.8 1.5 8c.8 2.5 3.4 4.5 6.5 4.5 1.3 0 2.5-.3 3.5-.9M7 3.6c.3 0 .7-.1 1-.1 3.1 0 5.7 2 6.5 4.5-.3.8-.7 1.6-1.3 2.2";
 const EYE = "M1.5 8C2.3 5.5 4.9 3.5 8 3.5s5.7 2 6.5 4.5c-.8 2.5-3.4 4.5-6.5 4.5S2.3 10.5 1.5 8zM8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z";
 const CLOSE = "M3.5 3.5l9 9M12.5 3.5l-9 9";
+const BACK = "M10 3L5 8l5 5";
+const ON = "M6 3l5 5-5 5";
 const FUNNEL = "M2 3h12l-4.5 5.5V13l-3-1.5V8.5z";
 
 /**
@@ -47,7 +51,6 @@ export function Browser({
   before,
   usable,
   quality,
-  threeD,
   preview,
   onSlot,
   onWear,
@@ -63,8 +66,7 @@ export function Browser({
   before: Piece | undefined;
   usable: (slot: SlotKey) => boolean;
   quality: (id: number) => string | undefined;
-  threeD: string;
-  /** The 3D view, on a phone only: on a wide screen the character beside it has one. */
+  /** Where the 3D view goes, on a phone only: on a wide screen the character beside it has one. */
   preview: React.ReactNode;
   onSlot: (slot: SlotKey) => void;
   onWear: (slot: SlotKey, piece: Piece | undefined, quality?: string) => void;
@@ -74,7 +76,8 @@ export function Browser({
   const [view, setView] = useState<"looks" | "sets">("looks");
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [panel, setPanel] = useState(false);
-  const [shownCount, setShownCount] = useState<number | null>(null);
+  // The list as filtered, and the slot it is for, which is what Next and Previous walk.
+  const [listed, setListed] = useState<{ slot: SlotKey; looks: LookGroup[] } | null>(null);
   const [prefs, setPrefs] = useState<Prefs>(() => {
     try {
       return readPrefs(localStorage.getItem(PREFS_KEY));
@@ -97,15 +100,37 @@ export function Browser({
     }
   }
 
+  const current = pieces[slot];
+  const order = listed?.slot === slot ? listed.looks : NO_LOOKS;
+  const at = lookIndex(order, current?.id);
+  const step = (by: 1 | -1) => {
+    const next = stepLook(order, current?.id, by)?.pick as Found | undefined;
+    if (next) onWear(slot, asPiece(next), next.quality);
+  };
+
+  // Ask what to draw for the next few looks before they are wanted, in fixed
+  // runs of ten so visitors share the cached answers.
+  const run = order.length ? Math.floor(((at + 1) % order.length) / AHEAD) : 0;
+  useEffect(() => {
+    const ids = order.slice(run * AHEAD, (run + 1) * AHEAD).map((l) => l.pick.id);
+    if (ids.length) api.models(region, ids).catch(() => undefined);
+  }, [region, order, run]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        if (panel || e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement).closest?.("input, textarea")) return;
+        e.preventDefault();
+        step(e.key === "ArrowRight" ? 1 : -1);
+        return;
+      }
       if (e.key !== "Escape") return;
       if (panel) setPanel(false);
       else onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, panel]);
+  });
 
   // On a phone the 3D view gives up most of its height once the list is
   // scrolled, so there is room to browse, and comes back at the top. Two
@@ -119,7 +144,6 @@ export function Browser({
   };
 
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
-  const current = pieces[slot];
   const soon = Math.min(level + SOON, MAX_LEVEL);
   const caps = ["soon", ...(level < MAX_LEVEL ? (["now"] as const) : []), "any"] as const;
   const capLabel = filters.cap === "soon" ? t.caps.soon(soon) : t.caps[filters.cap];
@@ -144,15 +168,22 @@ export function Browser({
   return (
     <section
       aria-label={label(slot)}
-      className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[var(--tm-bg)] lg:sticky lg:top-3 lg:z-auto lg:h-[calc(100dvh-1.5rem)] lg:bg-transparent"
+      className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[var(--tm-bg)] lg:sticky lg:top-3 lg:z-auto lg:h-[calc(100dvh-8.5rem)] lg:bg-transparent"
     >
       <div className="tm-frame flex min-h-0 flex-1 flex-col overflow-hidden max-lg:rounded-none max-lg:border-x-0 max-lg:border-t-0">
         <header className="flex items-center gap-2 px-3 pt-[max(0.6rem,env(safe-area-inset-top))]">
           <h2 className="tm-title min-w-0 flex-1 truncate text-xl">{label(slot)}</h2>
-          <a href={threeD} target="_blank" rel="noreferrer" className="tm-btn min-h-9 px-3 text-sm">
-            {copy.doll.threeD}
-          </a>
-          <button type="button" onClick={onClose} className="tm-btn-quiet min-h-9 lg:hidden">
+          {before && before.id !== current?.id ? (
+            <button type="button" className="tm-btn-quiet min-h-9 px-2.5 text-xs" onClick={() => onWear(slot, before)}>
+              {t.putBack}
+            </button>
+          ) : null}
+          {current ? (
+            <button type="button" className="tm-btn-quiet min-h-9 px-2.5 text-xs" onClick={() => onWear(slot, undefined)}>
+              {t.takeOff}
+            </button>
+          ) : null}
+          <button type="button" onClick={onClose} className="tm-btn min-h-9 px-4 text-sm lg:hidden">
             {t.done}
           </button>
           <button type="button" onClick={onClose} aria-label={t.close} className="tm-btn-quiet hidden min-h-9 w-9 px-0 lg:inline-flex">
@@ -173,24 +204,24 @@ export function Browser({
           <SlotStrip pieces={pieces} quality={quality} active={slot} usable={usable} onPick={onSlot} />
         </div>
 
-        <div className="mx-3 mt-1 flex items-center gap-2.5 rounded-[4px] border border-[#2a2216] bg-[var(--tm-well)] p-2 lg:mt-3">
+        {/* Flip through the list on the character: the quickest way to see what looks good. */}
+        <div className="mx-3 mt-1 flex items-center gap-2 rounded-[4px] border border-[#2a2216] bg-[var(--tm-well)] p-1.5 lg:mt-3">
+          <button type="button" aria-label={t.previous} disabled={!order.length} onClick={() => step(-1)} className="tm-step">
+            <Icon d={BACK} size={22} />
+          </button>
           <ItemIcon src={current?.icon} quality={current ? quality(current.id) : undefined} size={36} />
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] tracking-wider text-[var(--tm-dim)] uppercase">{t.wearing}</p>
-            <p className="tm-serif truncate text-sm" style={{ color: current ? qualityColor(quality(current.id)) : "var(--tm-dim)" }}>
+            <p className="text-[10px] tracking-wider text-[var(--tm-dim)] uppercase">
+              {t.wearing}
+              {at >= 0 ? ` · ${t.position(at + 1, order.length)}` : null}
+            </p>
+            <p aria-live="polite" className="tm-serif line-clamp-2 text-sm leading-tight" style={{ color: current ? qualityColor(quality(current.id)) : "var(--tm-dim)" }}>
               {current ? (current.name ?? `#${current.id}`) : copy.doll.empty}
             </p>
           </div>
-          {before && before.id !== current?.id ? (
-            <button type="button" className="tm-btn-quiet min-h-8 px-2 text-xs" onClick={() => onWear(slot, before)}>
-              {t.putBack}
-            </button>
-          ) : null}
-          {current ? (
-            <button type="button" className="tm-btn-quiet min-h-8 px-2 text-xs" onClick={() => onWear(slot, undefined)}>
-              {t.takeOff}
-            </button>
-          ) : null}
+          <button type="button" aria-label={t.next} disabled={!order.length} onClick={() => step(1)} className="tm-step">
+            <Icon d={ON} size={22} />
+          </button>
         </div>
 
         <div role="tablist" className="tm-tabs mx-3 mt-2">
@@ -229,12 +260,11 @@ export function Browser({
               key={`${slot}:${chosenKinds.join(",")}`}
               region={region}
               slot={slot}
-              cls={cls}
               level={level}
               kinds={chosenKinds}
               filters={filters}
               onFilters={set}
-              onCount={setShownCount}
+              onLooks={setListed}
               prefs={prefs}
               wearing={current?.id}
               onWear={(item) => onWear(slot, asPiece(item), item.quality)}
@@ -249,6 +279,18 @@ export function Browser({
             <Sets region={region} cls={cls} level={level} cap={filters.cap} usable={usable} onWear={onWearMany} />
           )}
         </div>
+
+        <GoesWith
+          region={region}
+          slot={slot}
+          cls={cls}
+          level={level}
+          cap={filters.cap}
+          pieces={pieces}
+          appearance={at >= 0 ? order[at].pick.appearance : undefined}
+          usable={usable}
+          onWear={onWearMany}
+        />
 
         {toast !== null ? (
           <div role="status" className="tm-tip mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-3 px-3 py-2 text-sm">
@@ -281,7 +323,7 @@ export function Browser({
           filters={filters}
           set={set}
           hiddenCount={prefs.hidden.length}
-          count={view === "looks" ? shownCount : null}
+          count={view === "looks" && listed?.slot === slot ? order.length : null}
           onReset={() => {
             setFilters(DEFAULT_FILTERS);
             setPicked({ slot, keys: defaults });
@@ -293,17 +335,80 @@ export function Browser({
   );
 }
 
+const NO_LOOKS: LookGroup[] = [];
+
+/**
+ * The rest of the worn piece's armor set, along the foot of the browser, where
+ * coming and going never moves the list. Each piece goes on with a tap.
+ */
+function GoesWith({
+  region,
+  slot,
+  cls,
+  level,
+  cap,
+  pieces,
+  appearance,
+  usable,
+  onWear,
+}: {
+  region: Region;
+  slot: SlotKey;
+  cls: ClassInfo;
+  level: number;
+  cap: Filters["cap"];
+  pieces: Pieces;
+  appearance: number | undefined;
+  usable: (slot: SlotKey) => boolean;
+  onWear: (pieces: Partial<Record<SlotKey, Found>>) => void;
+}) {
+  const [sets, setSets] = useState<SetWithIcons[]>([]);
+  useEffect(() => {
+    let live = true;
+    // Without the sets there is simply no suggestion.
+    api.sets(region).then((s) => live && setSets(s)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [region]);
+
+  const fit = useMemo(() => setsFor(sets as ArmorSet[], cls, level, cap), [sets, cls, level, cap]);
+  const id = pieces[slot]?.id;
+  const found = useMemo(() => (id ? goesWith(fit, slot, { id, appearance }) : null), [fit, slot, id, appearance]);
+  const rest = Object.entries(found?.rest ?? {}).filter(([k, p]) => usable(k as SlotKey) && pieces[k as SlotKey]?.id !== p.id) as [SlotKey, Found][];
+  if (!found || !rest.length) return null;
+
+  return (
+    <div className="flex items-center gap-2 border-t border-[var(--tm-edge)] bg-[var(--tm-panel)] px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] leading-snug text-[var(--tm-dim)]">
+          {t.goesWith}: <span className="tm-serif text-[var(--tm-gold-soft)]">{found.set.name}</span>
+        </p>
+        <div className="tm-scroll-x mt-1 flex gap-1.5 p-0.5">
+          {rest.map(([k, p]) => (
+            <button key={k} type="button" aria-label={t.wearPiece(label(k), p.name)} title={`${label(k)}: ${p.name}`} onClick={() => onWear({ [k]: p })}>
+              <ItemIcon src={p.icon} quality={p.quality} size={36} />
+            </button>
+          ))}
+        </div>
+      </div>
+      <button type="button" className="tm-btn min-h-10 shrink-0 px-3 text-sm" onClick={() => onWear(Object.fromEntries(rest))}>
+        {t.wearAll}
+      </button>
+    </div>
+  );
+}
+
 type Loaded = { state: "loading" } | { state: "error" } | { state: "ready"; items: Found[] };
 
 function Looks({
   region,
   slot,
-  cls,
   level,
   kinds,
   filters,
   onFilters,
-  onCount,
+  onLooks,
   prefs,
   wearing,
   onWear,
@@ -312,13 +417,12 @@ function Looks({
 }: {
   region: Region;
   slot: SlotKey;
-  cls: ClassInfo;
   level: number;
   kinds: string[];
   filters: Filters;
   onFilters: (patch: Partial<Filters>) => void;
-  /** How many looks the filters show, for the filter sheet's button. */
-  onCount: (n: number | null) => void;
+  /** The looks the filters show, in order, for Next and Previous and the filter sheet's button. */
+  onLooks: (listed: { slot: SlotKey; looks: LookGroup[] } | null) => void;
   prefs: Prefs;
   wearing: number | undefined;
   onWear: (item: Found) => void;
@@ -332,20 +436,19 @@ function Looks({
 
   useEffect(() => {
     let live = true;
-    Promise.all(kinds.map((k) => api.catalog(region, slot, cls.id, level, k)))
+    Promise.all(kinds.map((k) => api.catalog(region, slot, k)))
       .then((lists) => live && setLoaded({ state: "ready", items: lists.flat() }))
       .catch(() => live && setLoaded({ state: "error" }));
     return () => {
       live = false;
     };
-  }, [region, slot, cls.id, level, kinds, tries]);
+  }, [region, slot, kinds, tries]);
 
   const result = useMemo(
     () => (loaded.state === "ready" ? browse(loaded.items, level, filters, prefs) : null),
     [loaded, level, filters, prefs],
   );
-  const count = result ? result.looks.length : null;
-  useEffect(() => onCount(count), [count, onCount]);
+  useEffect(() => onLooks(result ? { slot, looks: result.looks } : null), [slot, result, onLooks]);
 
   if (loaded.state === "loading") return <p className="tm-serif px-2 py-6 text-center text-sm text-[var(--tm-dim)]">{t.loading}</p>;
   if (loaded.state === "error")
@@ -677,7 +780,7 @@ function FilterPanel({
     set({ qualities: filters.qualities.includes(q) ? filters.qualities.filter((x) => x !== q) : [...filters.qualities, q] });
 
   return (
-    // From the wide layout up the browser can run past the fold, so the sheet hangs from its top there.
+    // From the wide layout up the sheet hangs from the top, under its button.
     <div className="absolute inset-0 z-20 flex flex-col justify-end lg:justify-start">
       <button type="button" aria-label={t.close} onClick={onClose} className="absolute inset-0 bg-black/60" />
       <div role="dialog" aria-modal="true" aria-label={t.filters} className="tm-sheet relative flex max-h-[85%] flex-col lg:max-h-[min(85%,calc(100dvh-9rem))]">
