@@ -22,7 +22,8 @@ function findShot(slug: string): string | undefined {
 }
 
 /**
- * The first project gets the big card. The rest share a row, and the lab sits
+ * The first project gets the big card. The rest go two to a row. With
+ * an odd number, the last one gets a wide card so no row has a gap. The lab sits
  * underneath in a card of its own, with its numbers and live countdown. Every
  * card is a label, a one line headline and a button; the detail lives on the
  * product's own site.
@@ -30,16 +31,24 @@ function findShot(slug: string): string | undefined {
 export function Projects() {
   const [featured, ...rest] = projects.filter((project) => project.slug !== LAB);
   const lab = projects.find((project) => project.slug === LAB);
+  const pairs = rest.slice(0, rest.length - (rest.length % 2));
+  const wide = rest.slice(pairs.length);
 
   return (
     <Section id="projects" label={projectsIntro.label} title={projectsIntro.title} lede={projectsIntro.lede}>
       <FeaturedCard project={featured} image={findShot(featured.slug)} />
 
       <div className="mt-5 grid gap-5 md:grid-cols-2">
-        {rest.map((project) => (
+        {pairs.map((project) => (
           <ProjectCard key={project.slug} project={project} image={findShot(project.slug)} />
         ))}
       </div>
+
+      {wide.map((project) => (
+        <div key={project.slug} className="mt-5">
+          <FeaturedCard project={project} image={findShot(project.slug)} />
+        </div>
+      ))}
 
       {lab && (
         <div className="mt-5">

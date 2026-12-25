@@ -47,7 +47,7 @@ src/
 └── content/
     ├── site.ts        # name, tagline, contact links, Full Data Stack Lab URLs
     ├── home.ts        # homepage copy: nav, hero, section intros, about, contact
-    ├── projects.ts    # the six project cards and their calls to action
+    ├── projects.ts    # the seven project cards and their calls to action
     ├── experience.ts  # three detailed roles plus the compact earlier list
     ├── lab.ts         # the Lab section: stats, the nightly countdown, links out
     ├── tools.ts       # copy for everything under /tools

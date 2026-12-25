@@ -30,8 +30,8 @@ export type Project = {
 
 /**
  * Display order. Cardtacular leads and gets the big card. Covered and the
- * transmog planner live on this site, so their buttons stay in the same tab. The lab is last
- * because it has a card of its own, with its numbers and countdown, under the
+ * transmog planner live on this site, so their buttons stay in the same tab. dbt-eta sits next
+ * to the lab, since both are dbt projects. The lab is last because it has a card of its own, with its numbers and countdown, under the
  * rest.
  *
  * Every claim here is one the product's own repo or site backs up. Plainstocks
@@ -87,6 +87,18 @@ export const projects: Project[] = [
     summary: "Look up your character, try on outfits in 3D, and get a list of where each piece comes from.",
     href: "/transmog",
     cta: { label: "Plan an outfit", href: "/transmog" },
+  },
+  {
+    slug: "dbt-eta",
+    name: "dbt-eta",
+    state: "live",
+    kicker: "For people who run dbt",
+    summary:
+      "See how long your dbt run has left, right in the terminal, and which models to speed up when it ends.",
+    href: "https://pypi.org/project/dbt-eta/",
+    repo: "https://github.com/CameronSpilker/dbt-eta",
+    // The repo rather than PyPI: its first screen is a recording of a run, then how to install it.
+    cta: { label: "Watch it run", href: "https://github.com/CameronSpilker/dbt-eta" },
   },
   {
     slug: "full-data-stack-lab",
