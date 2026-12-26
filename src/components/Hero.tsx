@@ -16,7 +16,7 @@ export function Hero() {
       <h1 className="mx-auto mt-6 max-w-4xl text-5xl leading-[1.02] font-extrabold tracking-tight text-bright sm:text-7xl lg:text-8xl">
         {hero.hello}
         <br />
-        <span className="text-gradient">{hero.line}</span>
+        <span className="text-gradient inline-block text-balance">{hero.line}</span>
       </h1>
       <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-balance sm:text-xl">{hero.lede}</p>
 

@@ -30,7 +30,7 @@ export function About() {
           </dl>
         </div>
 
-        <div id="contact" className="glass scroll-mt-28 rounded-[28px] p-6 sm:p-8">
+        <div id="contact" className="glass scroll-mt-28 lg:sticky lg:top-28 lg:self-start rounded-[28px] p-6 sm:p-8">
           <p className="text-sm font-semibold text-accent">{contact.label}</p>
           <h3 className="mt-2 text-2xl font-extrabold tracking-tight text-bright sm:text-3xl">{contact.title}</h3>
           <p className="mt-3 leading-relaxed">{contact.lede}</p>

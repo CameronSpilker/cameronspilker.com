@@ -46,7 +46,7 @@ export const nightly = {
 };
 
 export const intro = {
-  label: "Side project",
+  label: "Updated nightly",
   countdownLabel: "Next update in",
 };
 

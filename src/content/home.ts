@@ -23,7 +23,7 @@ export const hero = {
   chip: "Senior analytics engineer · Utah",
   hello: "Hi, I'm Cameron.",
   line: "Data, AI, and side projects.",
-  lede: "At Typeform I model the data that people and AI agents rely on. Outside work I make apps, tools and games, one of them with my brother.",
+  lede: "At Typeform I model the data that people and AI agents rely on. Outside work I build products, tools and games, including Cardtacular with my brother.",
   primary: "See my projects",
   secondary: "Get in touch",
 };
@@ -31,7 +31,7 @@ export const hero = {
 export const projectsIntro = {
   label: "Projects",
   title: "Products I've built",
-  lede: "Each one is live and open to try.",
+  lede: "Each one is live, from a greeting card app to a dbt package.",
   featured: "Latest",
 };
 
@@ -53,9 +53,9 @@ export const about = {
   label: "About",
   title: "About me",
   paragraphs: [
-    "I'm an analytics engineer in Utah. The way I see the job, it's building sources of truth: well modeled data with clear definitions, so a dashboard, a person with a question, and an AI agent all get the same answer.",
+    "The way I see my job, it's building sources of truth: well modeled data with clear definitions, so a dashboard, a person with a question, and an AI agent all get the same answer.",
     "AI is a big part of how I work. I use it to build faster, and more of what I build is for it now, like the semantic layer and the evals behind conversational analytics at Typeform.",
-    "Outside of work I make side projects, one of them with my brother Ethan, and I run a college basketball model in public. I studied information systems at BYU and later went back to teach a spreadsheets class there.",
+    "Side projects are where I try ideas before work needs them: a dbt package, a college basketball model that runs in public, and a few apps for friends and family. I studied information systems at BYU and later went back to teach a spreadsheets class there.",
   ],
   factsTitle: "At a glance",
   facts: [
@@ -63,7 +63,7 @@ export const about = {
     { k: "Started out in", v: "Audit analytics, at BYU" },
     { k: "Studied", v: "Information Systems, BYU (BS + MS)" },
     { k: "Taught", v: "IS 515, Advanced Spreadsheets, at BYU" },
-    { k: "Side projects", v: "Seven live, one with my brother" },
+    { k: "Side projects", v: "All live, one with my brother" },
     { k: "Usually using", v: "dbt · Snowflake · Omni · Claude Code · Python" },
   ],
 };
