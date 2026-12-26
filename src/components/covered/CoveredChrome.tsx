@@ -7,6 +7,7 @@ import { currentLeagueCode } from "@/lib/covered/server/store";
 import { AppNav, type NavKey } from "./AppNav";
 import { Avatar } from "./Avatar";
 import { ChipMark } from "./ChipMark";
+import { ChipO } from "./Chips";
 
 /** Remembers the league you opened last, so Games and Standings go back to it. */
 export const LEAGUE_COOKIE = "cv_league";
@@ -47,13 +48,21 @@ export async function CoveredChrome({ user, here = null, bar = true }: { user: U
   );
 }
 
-/** COVER in cream, ED in gold: the last two letters are the point. */
+/** COVERED in cream, with a chip for the O. */
 export function Wordmark({ className = "" }: { className?: string }) {
   const name = copy.name.toUpperCase();
+  const o = name.indexOf("O");
   return (
-    <span className={`cv-wordmark leading-none ${className}`} aria-hidden="true">
-      {name.slice(0, -2)}
-      <span className="text-[var(--cv-gold)]">{name.slice(-2)}</span>
+    <span className={`cv-wordmark leading-none whitespace-nowrap ${className}`} aria-hidden="true">
+      {o >= 0 ? (
+        <>
+          {name.slice(0, o)}
+          <ChipO className="mx-[0.02em]" />
+          {name.slice(o + 1)}
+        </>
+      ) : (
+        name
+      )}
     </span>
   );
 }

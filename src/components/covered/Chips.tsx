@@ -183,3 +183,29 @@ export function ChipStack({
     </svg>
   );
 }
+
+/**
+ * The O in the wordmark: a 50 chip from above, sized to the letters around it.
+ * Drawn finer than Chip3D (a rim line, eight inserts, a dashed ring and an
+ * inlaid centre) since it sits at the largest sizes the name is set in.
+ * Its height is in em, so it follows the wordmark's font size.
+ */
+export function ChipO({ color = "c50", className = "" }: { color?: ChipColor; className?: string }) {
+  const c = COLORS[color];
+  return (
+    <svg
+      viewBox="0 0 100 106"
+      aria-hidden="true"
+      className={`inline-block h-[0.8em] w-[0.755em] shrink-0 align-[-0.07em] ${className}`}
+    >
+      <circle cx="50" cy="56" r="48" fill={c.edge} />
+      <circle cx="50" cy="50" r="48" fill={c.face} />
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+        <rect key={a} x="44.5" y="2" width="11" height="15" rx="1.5" fill={c.insert} transform={`rotate(${a + 22.5} 50 50)`} />
+      ))}
+      <circle cx="50" cy="50" r="33" fill="none" stroke={c.insert} strokeWidth="2.2" strokeDasharray="5 3.2" />
+      <circle cx="50" cy="50" r="27" fill={c.edge} />
+      <circle cx="50" cy="50" r="24" fill={c.face} />
+    </svg>
+  );
+}
