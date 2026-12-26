@@ -8,8 +8,8 @@
 /** The framing for `/games` and the homepage section that points at it. */
 export const gamesIndex = {
   label: "Games",
-  title: "Little games",
-  lede: "Small games that run in your browser. No accounts, no ads.",
+  title: "Browser games",
+  lede: "Quick games that run in the browser. No accounts, no ads.",
   all: "All games",
   metaDescription: "Pixel Football, a retro LED football game, Color Echo, a four color memory game, and Stopwatch, a timing game.",
 } as const;

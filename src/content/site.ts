@@ -2,7 +2,7 @@ export const site = {
   name: "Cameron Spilker",
   title: "Senior Analytics Engineer",
   tagline:
-    "Analytics engineer building data that people and AI agents can rely on, plus a few side projects.",
+    "Analytics engineer in Utah. Data, AI, and side projects.",
   location: "Utah",
   email: "cameron.spilker@outlook.com",
   github: "https://github.com/CameronSpilker",
