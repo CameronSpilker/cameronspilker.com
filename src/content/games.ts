@@ -11,7 +11,7 @@ export const gamesIndex = {
   title: "Browser games",
   lede: "Quick games that run in the browser. No accounts, no ads.",
   all: "All games",
-  metaDescription: "Pixel Football, a retro LED football game, Color Echo, a four color memory game, and Stopwatch, a timing game.",
+  metaDescription: "Good Knight, a clay party brawler for up to 8 phones, Pixel Football, a retro LED football game, Color Echo, a four color memory game, and Stopwatch, a timing game.",
 } as const;
 
 export const pixelFootball = {
@@ -317,4 +317,14 @@ export const stopwatch = {
   },
 } as const;
 
-export const liveGames = [pixelFootball, colorEcho, stopwatch];
+/** Only the card: the game itself lives in its own repo and is passed through in `next.config.ts`. */
+export const goodKnight = {
+  slug: "good-knight",
+  name: "Good Knight",
+  label: "3D party brawler",
+  description: "Clay fighters who lose limbs and pick them back up. Play bots, or send a link and fight up to 8 on your own phones.",
+  /** Not a page of this app, so its card is a plain link. */
+  separate: true,
+} as const;
+
+export const liveGames = [goodKnight, pixelFootball, colorEcho, stopwatch];

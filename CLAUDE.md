@@ -162,6 +162,21 @@ tested in `stopwatch.test.ts`, in whole hundredths. The page owns the animation
 frame and reacts on pointer down, since a tap's lift costs a tenth of a second.
 The closest stop per target lives in `localStorage`.
 
+### Good Knight
+
+`/games/good-knight` is a 3D party brawler that lives in its own private repo
+(`good-knight`) and its own Vercel project, at `good-knight.cameronspilker.com`.
+`next.config.ts` passes the path through to it, so this repo holds only its card
+(`goodKnight` in `src/content/games.ts`, a plain `<a>` because it is not a page
+of this app). Change the game there; its `main` goes live here by itself.
+
+It is the one game that talks to a server, and Cameron agreed to that. Only
+someone who presses Play with friends, or opens an invite link, connects: the
+phones then play over direct links (WebRTC), and a Supabase project of its own
+(`good-knight`, no tables) introduces them and carries a slow backup for phones
+that cannot link directly. Nothing is stored. The room code sits in the URL
+fragment. Its README has the details.
+
 ## Covered
 
 `/covered` is a spread betting game for friends, with play chips. It is not a
