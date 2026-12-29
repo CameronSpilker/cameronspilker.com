@@ -43,6 +43,7 @@ src/
 │   ├── covered/    # Covered: spread rules, ESPN reader, standings (pure, tested); server/ holds DB, sign in, sync
 │   ├── games/      # Pixel Football and Color Echo rules (pure, tested) and the Web Audio beeper
 │   ├── transmog/   # WoW Forever transmog planner: classes, search rules, Wowhead links, outfit links, data ages (pure, tested); server/ holds the Blizzard key and the game data store
+│   ├── enchants/   # Enchant finder: formula item ids and the auction price reader (pure, tested)
 │   └── gifts/      # Gift list: ids, prices, page reader, input checks; server/ holds the DB
 └── content/
     ├── site.ts        # name, tagline, contact links, Full Data Stack Lab URLs
@@ -640,8 +641,16 @@ source filter and faction live in `localStorage`. The card a pasted link shows
 is `public/enchant-finder-share.png`, drawn by
 `node scripts/make-enchant-share.mjs`.
 
-Auction prices are typed in by hand and the footer says when they were taken.
-Change that date with them.
+Auction prices are the day's lowest buyout on the US PvP auction houses, one
+per faction, and follow the page's Alliance/Horde switch. The page asks
+`/enchant-finder/prices/<faction>`, which asks Umbral Market's free API for
+that house's daily history and keeps only the formulas
+(`src/lib/enchants/prices.ts`, pure and tested; `FORMULAS` maps each enchant
+to its item id). Nothing is stored: the CDN holds the answer for a day, and
+the week ago price comes from the same history. Umbral's terms: a visible
+"Data by Umbral Market" link wherever its prices show (the footer line), item
+links to its item pages, and sparing calls. If it does not answer, the page
+uses the prices typed into it, and the footer then says where those came from.
 
 ## Before pushing
 

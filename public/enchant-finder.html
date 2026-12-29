@@ -63,15 +63,15 @@ h2{font-size:22px;line-height:1.1;margin:0}
 .it a{font-weight:700;display:inline-block;padding:4px 0}.it small{font-size:13px;color:var(--soft)}
 .lo{margin:10px 0 0;font-size:13px;color:var(--soft)}
 .none{padding:18px;background:var(--tint);border:1px solid var(--edge);border-radius:6px}
-footer{padding-block:20px 40px;font-size:14px;color:var(--soft)}footer>a{color:var(--soft);display:inline-block;padding:8px 0}footer summary{width:auto;display:inline-flex}footer summary{border:0;box-shadow:none;padding:0;font-size:14px;color:var(--soft);text-decoration:underline;background:none}footer p{margin:0 0 8px;font-size:14px;color:var(--soft)}
+footer{padding-block:20px 40px;font-size:14px;color:var(--soft)}footer>a{color:var(--soft);display:inline-block;padding:8px 0}footer summary{width:auto;display:inline-flex}footer summary{border:0;box-shadow:none;padding:0;font-size:14px;color:var(--soft);text-decoration:underline;background:none}footer p a{color:var(--link)}footer p{margin:0 0 8px;font-size:14px;color:var(--soft)}
 @media (max-width:359px){.w{padding-inline:10px}.f{gap:5px}input[type=search],select,summary{padding:0 6px}.row{grid-template-columns:74px repeat(3,minmax(0,1fr));gap:4px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.c b.t,.lb{font-size:12.5px}.c span,.sl button{font-size:11px}.lb{gap:3px}#srct{font-size:14px}}
 </style>
 <header><div class="w"><div class="top"><div><h1>Enchant Finder</h1><small>WoW Forever</small></div><a href="/">cameronspilker.com</a></div><div class="sl" id="sl"></div></div></header>
 <div class="w f"><input id="q" type="search" placeholder="Search" aria-label="Search enchants" autocomplete="off"><div id="fac" role="group" aria-label="Faction"><button data-f="Alliance">Alliance</button><button data-f="Horde">Horde</button></div><select id="stat" aria-label="Compare one stat across all gear"></select>
 <details id="src"><summary><span id="srct"></span></summary><div class="pop" id="pop"></div></details></div>
 <main class="w"><div class="bar"><h2 id="ti"></h2><div class="key"><span class="tag e1">Easy</span><span class="tag e2">Medium</span><span class="tag e3">Hard</span></div></div><div id="out"></div></main>
-<footer class="w"><details><summary>About prices and data</summary>
-<p>Auction prices (AH) are from one EU auction house on December 28, 2026, except Cloak Superior Defense, from a US one on December 21. Prices differ by region, realm type and faction, so check yours.</p>
+<footer class="w"><p id="cr" hidden></p><details><summary>About prices and data</summary>
+<p id="ahp">Auction prices (AH) are from one EU auction house on December 28, 2026, except Cloak Superior Defense, from a US one on December 21. Prices differ by region, realm type and faction, so check yours.</p>
 <p>Difficulty is an estimate. Easy: trainer, gold vendor, or under 2g at auction. Medium: Favor, quest, most reputation, or up to 25g. Hard: the rest.</p>
 <p>None means there is no other tier for that stat, or it is hidden by your source filter.</p>
 <p>Some mob drops come from Classic data and may not be confirmed in Forever. Dungeon coordinates are the entrance.</p></details><a href="/transmog">Transmog Planner</a></footer>
@@ -265,8 +265,8 @@ const T={T:'Trainer',V:'Vendor, gold',F:"Vendor, Merchant's Favor",R:'Vendor, re
 const FLAT=['Procs','School damage','Utility','Gathering'],ES=['','Easy','Medium','Hard','Not available'];
 const SL=['Weapon','2H weapon','Shield','Off-hand','Neck','Cloak','Chest','Bracer','Gloves','Boots'];
 const MX_=['Strength','Agility','Stamina','Intellect','Spirit','All stats','Spell power','Healing','Weapon damage','Armor','Defense','Procs'];
-const rows=RAW.split('\n').map(l=>{const [slot,name,skill,st,eff,ty,who,pl,note,ah]=l.split('|');const g=+ah||0;
-const ease=ty==='N'?4:'TV'.includes(ty)?1:'FQ'.includes(ty)?2:ty==='R'?(/Revered/.test(note)?3:2):g?(g<2?1:g<=25?2:3):3;
+const rate=(ty,note,g)=>ty==='N'?4:'TV'.includes(ty)?1:'FQ'.includes(ty)?2:ty==='R'?(/Revered/.test(note)?3:2):g?(g<2?1:g<=25?2:3):3;
+const rows=RAW.split('\n').map(l=>{const [slot,name,skill,st,eff,ty,who,pl,note,ah]=l.split('|');const g=+ah||0,ease=rate(ty,note||'',g);
 return{slot,name,skill,stats:st.split(',').map(x=>{const[a,b]=x.split(':');return[a,+b]}),eff,ty,who,pl:(pl in P?P[pl]:pl)||'',note:note==='QQ'?'Dust to Dust: pick 1 of 4 rewards. Needs Guardians of Hyjal Friendly':note||'',ah:g,ease}});
 rows.push(...rows.filter(r=>r.slot==='Weapon').map(r=>({...r,slot:'2H weapon',any:1})));
 const ALLST=[...new Set([...MX_,...rows.flatMap(r=>r.stats.map(s=>s[0]))])];
@@ -290,18 +290,30 @@ $('sl').innerHTML=SL.map(s=>`<button data-s="${s}">${icon(s)}${s}</button>`).joi
 $('stat').innerHTML='<option value="">By stat</option>'+ALLST.map(t=>`<option>${t}</option>`).join('');
 $('pop').innerHTML=Object.entries(T).map(([k,v])=>`<label><input type="checkbox" id="ty-${k}" value="${k}">${k==='N'?'Not available yet':v}</label>`).join('');
 const gold=g=>g>=1?`${Math.round(g)}g`:`${Math.round(g*100)}s`;
-const price=r=>r.ah?gold(r.ah)+' AH':'TV'.includes(r.ty)?r.note.split(',')[0]:r.ty==='F'?r.note.split(' ')[0]+' Favor':r.ty==='R'?(r.note.match(/Friendly|Honored|Revered/)||[''])[0]:'';
+const price=r=>'TV'.includes(r.ty)?r.note.split(',')[0]:r.ah?gold(r.ah)+' AH':r.ty==='F'?r.note.split(' ')[0]+' Favor':r.ty==='R'?(r.note.match(/Friendly|Honored|Revered/)||[''])[0]:'';
+// exact enough to compare two days: silver counts under 10g
+const fine=g=>{const s=Math.round(g*100);return s>=1000?Math.round(g)+'g':s>=100?Math.floor(s/100)+'g'+(s%100?' '+s%100+'s':''):s?s+'s':'under 1s'};
+const auction=r=>{if(!r.id)return r.ah?gold(r.ah)+' at auction':'';const a=`<a href="https://umbralmarket.com/forever/item/${r.id}" target="_blank" rel="noopener">`;
+if(!r.now)return r.wk||r.was?a+'None at auction</a> today':'';const n=fine(r.now),w=r.wk&&fine(r.wk);return`${a}${n} at auction</a>${w?n===w?', same as a week ago':`, ${w} a week ago`:''}`};
 const flat=t=>FLAT.includes(t);
 function lines(slot,stat){const L=rows.filter(r=>r.slot===slot&&S.types.includes(r.ty)).flatMap(r=>r.stats.filter(s=>s[0]===stat).map(s=>({...r,val:s[1],st:stat}))).sort((a,b)=>b.val-a.val||(flat(stat)?b.skill-a.skill:a.ease-b.ease));
 if(flat(stat))return L.map(r=>[r]);return[...new Set(L.map(r=>r.val))].map(v=>L.filter(r=>r.val===v))}
 let F='Alliance';try{if(localStorage.getItem('ench-faction')==='Horde')F='Horde'}catch(e){}
+// Today's prices for the faction's US PvP auction house. Until they arrive, or if they never do, the prices typed in above stand.
+const typed=rows.map(r=>r.ah),live={},about=$('ahp').textContent;
+function priced(){const L=live[F];rows.forEach((r,i)=>{const p=L&&L.prices[r.slot.replace(/^2H weapon$/,r.any?'Weapon':'2H weapon')+'|'+r.name];r.was=typed[i];r.id=p?p[0]:0;r.now=p&&p[1]?p[1]/1e4:0;r.wk=p&&p[2]?p[2]/1e4:0;
+r.ah='TV'.includes(r.ty)?0:p?r.now:typed[i];r.ease=rate(r.ty,r.note,r.ah||typed[i])});
+const d=L&&new Date(L.day*1e3).toLocaleDateString('en-US',{month:'long',day:'numeric',timeZone:'UTC'});$('cr').hidden=!L;
+$('cr').innerHTML=L?`US PvP ${F} prices, ${d}. <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a>`:'';
+$('ahp').textContent=L?`Auction prices (AH) are the lowest buyout of the day on the US PvP ${F} auction house, checked about once a day. Other realm types and regions differ.`:about}
+async function load(){const f=F;if(live[f])return;try{const x=await fetch('/enchant-finder/prices/'+f.toLowerCase());if(!x.ok)return;const j=await x.json();if(!j.prices)return;live[f]=j;if(f===F){priced();draw()}}catch(e){}}
 // keep only the places, and the names paired with them, that the chosen faction can use
 function mine(r){const a=r.pl?r.pl.split(';'):[],n=r.who.split(' or '),ok=x=>!x.includes(F==='Alliance'?'Horde':'Alliance'),pair=a.length>1&&n.length===a.length;
 if(a.length&&!a.some(ok))return{who:`No ${F} vendor found, so check the auction house`,pl:[]};
 return{who:pair?n.filter((_,i)=>ok(a[i])).join(' or '):r.who,pl:a.filter(ok).map(x=>x.replace(/^(Alliance|Horde): | \((Alliance|Horde)\)/g,''))}}
 function item(r0){const v=mine(r0),r={...r0,who:v.who};const pl=v.pl.length?v.pl.map(x=>{const[a,b,u]=x.split('~');return`<p><a href="${U[u]}" target="_blank" rel="noopener">${a}</a>${b?` <small>${b}</small>`:''}</p>`}).join(''):'';
 const who=r.ty==='T'?'Any enchanting trainer':r.who;
-return`<div class="it"><p class="nm">${r.name}<span class="tag e${r.ease}">${ES[r.ease]}</span></p>${r.eff?`<p>${r.eff}</p>`:''}<p>${T[r.ty]&&r.ty!=='T'&&r.ty!=='N'?T[r.ty]+': ':''}${who}</p>${pl}${r.note||r.ah?`<p>${[r.note,r.ah?gold(r.ah)+' at auction':''].filter(Boolean).join('. ')}</p>`:''}<p><small>Skill ${r.skill}${r.any?'. Fits any melee weapon':''}</small></p></div>`}
+return`<div class="it"><p class="nm">${r.name}<span class="tag e${r.ease}">${ES[r.ease]}</span></p>${r.eff?`<p>${r.eff}</p>`:''}<p>${T[r.ty]&&r.ty!=='T'&&r.ty!=='N'?T[r.ty]+': ':''}${who}</p>${pl}${r.note||auction(r)?`<p>${[r.note,auction(r)].filter(Boolean).join('. ')}</p>`:''}<p><small>Skill ${r.skill}${r.any?'. Fits any melee weapon':''}</small></p></div>`}
 function cell(g,k){const r=g[0],f=flat(r.st),p=price(r);return`<button class="c e${r.ease}" data-k="${k}" aria-expanded="${S.open===k}"><b class="${f?'t':''}">${f?r.name:(r.st==='Speed'||r.st==='Haste'||r.st==='Crit'||r.st==='Block'?`+${r.val}%`:'+'+r.val)}</b><span>${f?SH[r.ty]:p&&p.includes('Favor')?p:SH[r.ty]}</span>${p&&!p.includes('Favor')?`<span>${p}</span>`:g.length>1?`<span>${g.length} ways</span>`:''}</button>`}
 function line(s,t,label){const G=lines(s,t);if(!G.length)return'';const id=slug(s)+'--'+slug(t);let h='';
 if(flat(t)){h=`<div class="full">${label}</div>`;for(let i=0;i<G.length;i+=3){const A=G.slice(i,i+3),o=A.findIndex((g,j)=>S.open===id+'.'+(i+j));h+=`<div class="row three">${A.map((g,j)=>cell(g,id+'.'+(i+j))).join('')}${o>=0?`<div class="d">${A[o].map(item).join('')}</div>`:''}</div>`}return h}
@@ -328,6 +340,6 @@ $('pop').addEventListener('change',e=>{S.types=e.target.checked?S.types+e.target
 document.addEventListener('click',e=>{if(!$('src').contains(e.target))$('src').open=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('src').open=false});
 const fac=()=>{for(const b of $('fac').children)b.setAttribute('aria-pressed',b.dataset.f===F)};
-$('fac').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F=b.dataset.f;try{localStorage.setItem('ench-faction',F)}catch(e){}fac();draw()});fac();
-addEventListener('hashchange',read);read();
+$('fac').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F=b.dataset.f;try{localStorage.setItem('ench-faction',F)}catch(e){}fac();priced();draw();load()});fac();
+addEventListener('hashchange',read);read();load();
 }</script></body></html>
