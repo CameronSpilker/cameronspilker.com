@@ -43,11 +43,12 @@ src/
 │   ├── covered/    # Covered: spread rules, ESPN reader, standings (pure, tested); server/ holds DB, sign in, sync
 │   ├── games/      # Pixel Football and Color Echo rules (pure, tested) and the Web Audio beeper
 │   ├── transmog/   # WoW Forever transmog planner: classes, search rules, Wowhead links, outfit links, data ages (pure, tested); server/ holds the Blizzard key and the game data store
+│   ├── enchants/   # Enchant finder: formula item ids and the auction price reader (pure, tested)
 │   └── gifts/      # Gift list: ids, prices, page reader, input checks; server/ holds the DB
 └── content/
     ├── site.ts        # name, tagline, contact links, Full Data Stack Lab URLs
     ├── home.ts        # homepage copy: nav, hero, section intros, about, contact
-    ├── projects.ts    # the seven project cards and their calls to action
+    ├── projects.ts    # the eight project cards and their calls to action
     ├── experience.ts  # three detailed roles plus the compact earlier list
     ├── lab.ts         # the Lab section: stats, the nightly countdown, links out
     ├── tools.ts       # copy for everything under /tools
@@ -627,6 +628,29 @@ Vercel (Storage, Neon, custom prefix `TRANSMOG`), so it is apart from the
 Supabase projects; the code reads `TRANSMOG_DATABASE_URL` (or
 `TRANSMOG_POSTGRES_URL`). It creates its own tables on first use, with the
 statements in `db/transmog.sql`; keep the two in step.
+
+## Enchant Finder
+
+`/enchant-finder` is one static file, `public/enchant-finder.html`, with its
+CSS, data and script inside it, so the site's layout and global CSS never reach
+it. A rewrite in `next.config.ts` gives it the clean address. Its copy lives in
+the file too, not in `src/content/`; only its project card does. Its colours
+follow the transmog planner's (`transmog.css`), copied by hand, so change them
+in both. The address fragment is the view (`#chest`, `#stat-stamina`), and the
+source filter and faction live in `localStorage`. The card a pasted link shows
+is `public/enchant-finder-share.png`, drawn by
+`node scripts/make-enchant-share.mjs`.
+
+Auction prices are the day's lowest buyout on the US PvP auction houses, one
+per faction, and follow the page's Alliance/Horde switch. The page asks
+`/enchant-finder/prices/<faction>`, which asks Umbral Market's free API for
+that house's daily history and keeps only the formulas
+(`src/lib/enchants/prices.ts`, pure and tested; `FORMULAS` maps each enchant
+to its item id). Nothing is stored: the CDN holds the answer for a day, and
+the week ago price comes from the same history. Umbral's terms: a visible
+"Data by Umbral Market" link wherever its prices show (the footer line), item
+links to its item pages, and sparing calls. If it does not answer, the page
+uses the prices typed into it, and the footer then says where those came from.
 
 ## Before pushing
 

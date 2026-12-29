@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Every WoW Forever enchant by gear slot and stat: the best ones, how hard each formula is to get, and where it comes from.">
+<link rel="canonical" href="https://cameronspilker.com/enchant-finder">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Enchant Finder">
+<meta property="og:title" content="Enchant Finder – WoW Forever">
+<meta property="og:description" content="Every WoW Forever enchant by gear slot and stat: the best ones, how hard each formula is to get, and where it comes from.">
+<meta property="og:url" content="https://cameronspilker.com/enchant-finder">
+<meta property="og:image" content="https://cameronspilker.com/enchant-finder-share.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Enchant Finder for WoW Forever: gear slots and the best chest enchants">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0a08">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Enchant Finder – WoW Forever</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&display=swap">
+<style>
+/* The transmog planner's look (src/app/transmog/transmog.css), copied here because this page is a static file the site's CSS never reaches. */
+:root{color-scheme:dark;--bg:#0b0a08;--panel:#15120d;--panel2:#1e1a12;--well:#070605;--ink:#ece3cf;--soft:#a59880;--line:#3a3022;--edge:#5b4a2a;--edge-hi:#b08f4a;--gold:#ffd100;--gold-soft:#e9c46a;--link:#e9c46a;--tint:#15120d;--serif:Marcellus,Georgia,serif;
+ --e1:#12594f;--e2:#6a4d0c;--e3:#74303b;--e4:#443b55}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;background:var(--bg) radial-gradient(ellipse at 50% -10%,#2a2214 0%,transparent 60%) fixed;color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,.hd span,.full,.nm{font-family:var(--serif)}
+.w{max-width:1100px;margin:auto;padding-inline:16px}
+a{color:var(--link)}button,input,select,summary{font:inherit;color:inherit}button,summary{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.e1{background:var(--e1)}.e2{background:var(--e2)}.e3{background:var(--e3)}.e4{background:var(--e4)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.w{max-width:780px}
+header{padding:max(12px,env(safe-area-inset-top)) 0 0}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}.top div{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
+.top small{font:10px var(--serif);letter-spacing:.2em;text-transform:uppercase;color:var(--soft)}.top a{flex:none;font-size:12px;color:var(--soft);text-decoration:none;padding:6px 0}.top a:hover{color:var(--gold-soft)}
+h1,h2{color:var(--gold);font-weight:400;letter-spacing:.02em;text-shadow:0 1px 0 #000,0 0 12px #000c}
+h1{font-size:clamp(22px,6vw,30px);line-height:1.1;margin:0}
+.sl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.sl button{border:1px solid var(--line);border-radius:4px;background:var(--well);box-shadow:0 0 0 1px #000,inset 0 0 10px #000;color:var(--soft);padding:7px 2px 5px;font-weight:600;font-size:12px;line-height:1.15;display:grid;justify-items:center;gap:3px}
+.sl button:hover{border-color:var(--edge-hi)}.sl [aria-pressed=true]{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 1px #000,0 0 10px #ffd1008c,inset 0 0 10px #000}
+svg.i{width:30px;height:30px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:12px}@media (min-width:640px){.f{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#fac{display:grid;grid-template-columns:1fr 1fr;height:44px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--well)}#fac button{border:0;padding:0;background:none;color:var(--soft);font-size:14px;font-weight:600}#fac [aria-pressed=true]{background:#3a2d14;color:var(--gold)}#fac button:focus-visible{outline-offset:-2px}
+input[type=search],select,summary{width:100%;height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--well);box-shadow:inset 0 1px 6px #000}
+summary{display:flex;align-items:center;list-style:none;white-space:nowrap;overflow:hidden}summary::-webkit-details-marker{display:none}
+#src{position:relative}
+.pop{position:absolute;right:0;top:50px;z-index:5;width:270px;background:var(--panel);border:1px solid var(--edge-hi);border-radius:6px;padding:6px 14px;box-shadow:0 0 0 1px #000,0 8px 24px #000}
+.pop label{display:flex;gap:10px;align-items:center;min-height:42px}.pop input{width:20px;height:20px;accent-color:var(--gold);flex:none}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:16px 0 8px}
+h2{font-size:22px;line-height:1.1;margin:0}
+.key{display:flex;gap:5px}.tag{border-radius:3px;padding:2px 8px;font:700 12px/1.4 system-ui,sans-serif;color:#fff;white-space:nowrap}
+.row{display:grid;grid-template-columns:88px repeat(3,minmax(0,1fr));gap:5px;margin-bottom:5px}
+.hd{font-size:14px;color:var(--soft);text-align:center;margin-bottom:3px}
+.lb{align-self:center;font-weight:600;font-size:14px;line-height:1.1;display:flex;align-items:center;gap:6px}.lb svg.i{width:24px;height:24px;flex:none}
+.c{border:1px solid #000;border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff1a;min-height:66px;padding:5px 3px;text-align:center;color:#fff;line-height:1.2}.c:hover{filter:brightness(1.15)}
+.c b{display:block;font-size:20px;font-weight:700;line-height:1.1}.c b.t{font-size:14px;margin-bottom:2px}.c span{display:block;font-size:12px}
+.c[aria-expanded=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.no{display:grid;place-items:center;border:1px dashed var(--line);border-radius:4px;color:var(--soft);font-size:12px}
+.full{grid-column:1/-1;color:var(--gold);font-size:18px;margin:14px 0 4px}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.d{grid-column:1/-1;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--edge);border-radius:6px;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000;padding:12px 14px;margin:2px 0 8px}
+.it+.it{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.it p{margin:0 0 3px}.it .nm{font-size:18px;color:var(--gold);display:flex;justify-content:space-between;gap:8px;align-items:start;line-height:1.2}
+.it a{font-weight:700;display:inline-block;padding:4px 0}.it small{font-size:13px;color:var(--soft)}
+.lo{margin:10px 0 0;font-size:13px;color:var(--soft)}
+.none{padding:18px;background:var(--tint);border:1px solid var(--edge);border-radius:6px}
+footer{padding-block:20px 40px;font-size:14px;color:var(--soft)}footer>a{color:var(--soft);display:inline-block;padding:8px 0}footer summary{width:auto;display:inline-flex}footer summary{border:0;box-shadow:none;padding:0;font-size:14px;color:var(--soft);text-decoration:underline;background:none}footer p a{color:var(--link)}footer p{margin:0 0 8px;font-size:14px;color:var(--soft)}
+@media (max-width:359px){.w{padding-inline:10px}.f{gap:5px}input[type=search],select,summary{padding:0 6px}.row{grid-template-columns:74px repeat(3,minmax(0,1fr));gap:4px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.c b.t,.lb{font-size:12.5px}.c span,.sl button{font-size:11px}.lb{gap:3px}#srct{font-size:14px}}
+</style>
+<header><div class="w"><div class="top"><div><h1>Enchant Finder</h1><small>WoW Forever</small></div><a href="/">cameronspilker.com</a></div><div class="sl" id="sl"></div></div></header>
+<div class="w f"><input id="q" type="search" placeholder="Search" aria-label="Search enchants" autocomplete="off"><div id="fac" role="group" aria-label="Faction"><button data-f="Alliance">Alliance</button><button data-f="Horde">Horde</button></div><select id="stat" aria-label="Compare one stat across all gear"></select>
+<details id="src"><summary><span id="srct"></span></summary><div class="pop" id="pop"></div></details></div>
+<main class="w"><div class="bar"><h2 id="ti"></h2><div class="key"><span class="tag e1">Easy</span><span class="tag e2">Medium</span><span class="tag e3">Hard</span></div></div><div id="out"></div></main>
+<footer class="w"><p id="cr" hidden></p><details><summary>About prices and data</summary>
+<p id="ahp">Auction prices (AH) are from one EU auction house on December 28, 2026, except Cloak Superior Defense, from a US one on December 21. Prices differ by region, realm type and faction, so check yours.</p>
+<p>Difficulty is an estimate. Easy: trainer, gold vendor, or under 2g at auction. Medium: Favor, quest, most reputation, or up to 25g. Hard: the rest.</p>
+<p>None means there is no other tier for that stat, or it is hidden by your source filter.</p>
+<p>Some mob drops come from Classic data and may not be confirmed in Forever. Dungeon coordinates are the entrance.</p></details><a href="/transmog">Transmog Planner</a></footer>
+<script>{
+const O='https://outof.games/realms/forever/npc/';
+const U={h:'https://wowhandbook.com/professions/enchanting/recipes',c:'https://conquestcapped.com/guides/wow-forever/wow-forever-best-enchants/',d:'https://www.wowhead.com/forever/guide/dungeons-overview-locations-details',m:'https://mmonster.co/wow-forever/tools/world-map',z:'https://classicwowforever.com/dungeons/',z2:'https://www.zockify.com/forever/professions/enchanting/recipes/',fa:'https://timesaver.gg/tools/wow-forever/merchants-favor/enchanting',be:'https://metabot.gg/en/wow-forever/npcs/beneris-248199',my:'https://metabot.gg/en/wow-forever/npcs/mythrindir-4229',lk:O+'12944-lokhtos-darkbargainer/',me:O+'11557-meilosh/',ai:O+'264797-aisarra-nightmeadow/',da:O+'256629-dala-fairmaw/',sp:O+'4494-scarlet-spellbinder/',ar:'https://lfcarry.com/guides/wow-forever-crusader-enchant',hi:O+'7524-anguished-highborne/',dw:'https://thottbot-forever.vercel.app/forever/npc/7372/',se:'https://warcraftmaps.com/npc/9452/scarlet-enchanter',sw:O+'9447-scarlet-warder/',le:O+'6201-legashi-rogue/'};
+// place shortcuts: label~coords~link
+const P={FAV:'Alliance: Redridge Mountains~11.2, 71.4~fa;Horde: The Barrens~49.7, 29.7~be',ALY:'Redridge Mountains~11.2, 71.4~fa',LOK:'Blackrock Depths~inside the dungeon~lk',MEI:'Felwood~65.7, 2.8~me',ARG:'Western Plaguelands (Alliance)~42.8, 83.8~h;Tirisfal Glades (Horde)~83.2, 68.2~h',KAN:'Silithus~Cenarion Circle vendor~c',HYJ:'Mount Hyjal~71.0, 51.2~ai',SCH:'Scholomance~WPL 69.7, 73.4~z',SU:'Stratholme, undead side~EPL 48.3, 21.8~d',SL:'Stratholme, living side~EPL 30.9, 15.2~d',LB:'Lower Blackrock Spire~Searing Gorge 35.2, 84.2, in the mountain~d',UB:'Upper Blackrock Spire~Searing Gorge 35.2, 84.2, in the mountain~d',DK:'Ashenvale (Alliance)~35.1, 52.1~h;Stonetalon Mountains (Horde)~45.4, 59.3~h',CEN:'Desolace~66.2, 79.4~h',AQ:"Ahn'Qiraj~no Forever date yet~c",HY:'Hyjal Summit and The Barrow Deeps~raids~z2',W:'',UN:''};
+// slot|name|skill|stat:value,...|effect|type|who|place|cost or note|auction price in gold
+const RAW=`Chest|Inferior Stamina|15|Stamina:2||T|||under 1s
+Chest|Lesser Stamina|60|Stamina:3||T|||3s
+Chest|Minor Intellect|20|Intellect:2||V|Several vendors||3s
+Chest|Lesser Intellect|80|Intellect:3||V|Kithas or Lilly|Orgrimmar (Horde)~53.4, 37.2~h;Silverpine Forest (Horde)~43.0, 50.8~h|4s
+Chest|Retricutioner|225|Procs:0|Reflects 9 damage to melee attackers|N|Wowhead: not available to players|UN|
+Chest|Living Stats|320|All stats:4,Nature resistance:15|+4 all stats, +15 nature resistance|N|Needs skill 320, above the 300 cap|UN|
+Bracer|Minor Agility|80|Agility:3||T|||4s
+Bracer|Agility (skill 320)|320|Agility:9||N|Needs skill 320, above the 300 cap|UN|
+Bracer|Minor Strength|80|Strength:3||W|Low-level mobs|W||0.05
+Bracer|Inferior Stamina|1|Stamina:2||T|||free
+Bracer|Minor Stamina|50|Stamina:3||T|||3s
+Bracer|Minor Intellect|70|Intellect:3||W|Drop, mob not listed|W|
+Bracer|Minor Spirit|60|Spirit:3||W|Low-level mobs|W||0.16
+Bracer|Spell Power|320|Spell power:12||N|Needs skill 320, above the 300 cap|UN|
+Bracer|Minor Deflect|1|Defense:3||T|||free
+Cloak|Minor Protection|70|Armor:10||T|||2s
+Cloak|Lesser Protection|115|Armor:20||T|||8s
+Gloves|Fishing|145|Gathering:0|+2 fishing|M|Torn Fin murlocs|Hillsbrad Foothills~~h||0.18
+Gloves|Herbalism|145|Gathering:0|+2 herbalism|M|Withered and Charred Ancients|Ashenvale~~h;Stonetalon Mountains~~h||5.5
+Gloves|Mining|145|Gathering:0|+2 mining|M|Dark Iron dwarves|Wetlands~~h||1.99
+Gloves|Skinning|200|Gathering:0|+5 skinning|M|Witherbark trolls|Arathi Highlands~~h||0.3
+Boots|Minor Agility|125|Agility:3||V|Nata Dawnstrider or Zixil|Thunder Bluff (Horde)~45.0, 38.4~h;Hillsbrad Foothills~50.4, 50.8~h|10s
+Boots|Minor Stamina|125|Stamina:3||T|||14s
+Shield|Minor Stamina|105|Stamina:3||T|||6s
+Shield|Lesser Spirit|130|Spirit:3||T|||15s
+Shield|Law of Nature|300|Spell power:30,Healing:55|+30 spell damage, +55 healing|N|Meilosh (Wowhead: not available to players)|MEI|Timbermaw Hold Revered
+Weapon|Lesser Striking|140|Weapon damage:2||T|||20s
+Weapon|Minor Striking|90|Weapon damage:1||T|||5s
+Weapon|Lesser Beastslayer|175|Procs:0|+6 damage to beasts|W|Level 25–40 mobs|W||0.24
+Weapon|Minor Beastslayer|90|Procs:0|+2 damage to beasts|W|Low-level mobs|W||0.12
+Weapon|Lesser Elemental Slayer|175|Procs:0|+6 damage to elementals|W|Level 25–40 mobs|W||0.19
+Weapon|Grand Crusader|280|Procs:0|Often heals 350–450 and gives +120 Strength for 20 sec|N|Wowhead: not available to players|UN|
+Weapon|Grand Sorcerer|280|Procs:0|Often restores mana and gives +70 spell power|N|In the game files, no source|UN|
+Weapon|Dismantle|225|Procs:0|Sometimes 60–90 extra damage to mechanicals|N|Wowhead: not available to players|UN|
+2H weapon|Grand Inquisitor|280|Procs:0|Often heals 350–450 and gives +200 Strength for 20 sec|N|In the game files, no source|UN|
+2H weapon|Grand Arcanist|280|Procs:0|Often restores 350–450 mana and gives +140 spell power for 20 sec|N|In the game files, no source|UN|
+2H weapon|Lesser Impact|145|Weapon damage:5||T|||24s
+2H weapon|Minor Impact|100|Weapon damage:4||T|||5s
+Chest|Major Stamina|275|Stamina:10||V|Qia|Winterspring, Everlook~61.2, 37.2~h|1g 60s
+Chest|Superior Stamina|220|Stamina:8||T|||48s
+Chest|Greater Stamina|160|Stamina:6||T|||27s
+Chest|Stamina|120|Stamina:4||T|||10s
+Chest|Major Intellect|290|Intellect:10||M|Scarlet Enchanter (elite)|Eastern Plaguelands~59.2, 71.3~se||93.95
+Chest|Superior Intellect|230|Intellect:8||T|||54s
+Chest|Greater Intellect|185|Intellect:6||T|||38s
+Chest|Intellect|145|Intellect:4||T|||24s
+Chest|Greater Stats|300|All stats:4||W|Level 59–62 mobs|W||379
+Chest|Stats|245|All stats:3||T|||62s
+Chest|Lesser Stats|200|All stats:2||T|||40s
+Chest|Minor Stats|150|All stats:1||T|||25s
+Chest|Absorption|220|Absorb:50|25% chance to absorb 50 damage|F|Alynsia or Beneris|FAV|120 Favor and about 53s, Friendly
+Chest|Lesser Absorption|140|Absorb:25|5% chance to absorb 25 damage|T|||25s
+Chest|Minor Absorption|40|Absorb:10|2% chance to absorb 10 damage|T|||1s
+Bracer|Minor Healing Power|90|Healing:8|+8 healing, +3 damage|W|Drop, mob not listed|W|
+Bracer|Superior Strength|295|Strength:9||M|Deadwind Warlock|Deadwind Pass~66.2, 77.7~dw|About 1% drop|194
+Bracer|Greater Strength|240|Strength:7||T|||62s
+Bracer|Strength|180|Strength:5||T|||36s
+Bracer|Lesser Strength|140|Strength:4||V|Dalria or Kulwia|DK|25s
+Bracer|Superior Agility|295|Agility:9||D|Thuzadin Acolyte|SU|About 6% drop, binds on pickup
+Bracer|Greater Agility|240|Agility:7||M|Deadwood Gardener|Felwood~~c|About 2% drop
+Bracer|Agility|190|Agility:5||M|Mage Hunter|Desolace~~c|About 2% drop|65.5
+Bracer|Lesser Agility|140|Agility:4||R|Gorhak or Molkar|CEN|Desolace centaur reputation
+Bracer|Superior Stamina|300|Stamina:9||W|Level 55–62 mobs|W||0.74
+Bracer|Greater Stamina|245|Stamina:7||W|Many mobs|W||0.53
+Bracer|Stamina|170|Stamina:5||T|||28s
+Bracer|Lesser Stamina|130|Stamina:4||T|||15s
+Bracer|Superior Intellect|300|Intellect:9||F|Alynsia or Beneris|FAV|240 Favor and 75s, Honored
+Bracer|Greater Intellect|255|Intellect:7||M|Vilebranch Shadowcaster|The Hinterlands~~h||24
+Bracer|Intellect|210|Intellect:5||T|||44s
+Bracer|Lesser Intellect|150|Intellect:3||T|||25s
+Bracer|Superior Spirit|270|Spirit:9||W|Level 46–60 mobs|W||0.86
+Bracer|Greater Spirit|220|Spirit:7||W|Many mobs|W||0.14
+Bracer|Spirit|165|Spirit:5||T|||28s
+Bracer|Lesser Spirit|120|Spirit:4||W|Many mobs|W||0.13
+Bracer|Superior Deflection|300|Defense:9||F|Alynsia or Beneris|FAV|240 Favor and 75s, Honored
+Bracer|Deflection|235|Defense:7||V|Mythrin'dir or Banalash|Darnassus (Alliance)~61.0, 17.4~my;Swamp of Sorrows (Horde)~44.4, 57.0~h|58s
+Bracer|Lesser Deflection|170|Defense:5||V|Micha Yance or Keena|Hillsbrad Foothills (Alliance)~49.0, 55.0~h;Arathi Highlands (Horde)~74.0, 32.4~h|30s
+Bracer|Greater Spellpower|300|Spell power:16||F|Alynsia or Beneris|FAV|240 Favor and 75s, Honored
+Bracer|Healing Power|300|Healing:24||R|Argent Quartermaster|ARG|About 6g, Argent Dawn Revered
+Bracer|Lesser Healing Power|205|Healing:16||R|Gorhak or Molkar|CEN|Desolace centaur reputation
+Bracer|Mana Regeneration|290|Mana:4|4 mana every 5 sec|R|Argent Quartermaster|ARG|About 3g, Argent Dawn Honored
+Cloak|Superior Defense|285|Armor:70||D|Gordok Mage-Lord|Dire Maul North~Feralas 62.5, 24.9~m|0.5–1% drop|23
+Cloak|Greater Defense|205|Armor:60||T|||42s
+Cloak|Defense|155|Armor:30||T|||26s
+Cloak|Agility|300|Agility:5||F|Alynsia or Beneris|FAV|240 Favor and 75s, Honored
+Cloak|Lesser Agility|225|Agility:3||M|Wastewander Assassin|Tanaris~~h||0.96
+Cloak|Minor Agility|110|Agility:3||V|Dalria or Kulwia|DK|8s
+Cloak|Greater Resistance|265|Resistance:5|+5 all resistances|D|Atal'ai Witch Doctor|Sunken Temple~Swamp of Sorrows 69.6, 53.2~z||20
+Cloak|Resistance|205|Resistance:3|+3 all resistances|T|||42s
+Cloak|Minor Resistance|45|Resistance:2|+2 all resistances|T|||1s
+Cloak|Greater Fire Resistance|300|Fire resistance:15||R|Kania|KAN|About 10g, Cenarion Circle Friendly
+Cloak|Fire Resistance|175|Fire resistance:12||T|||30s
+Cloak|Lesser Fire Resistance|125|Fire resistance:10||T|||13s
+Cloak|Greater Nature Resistance|300|Nature resistance:15||R|Kania|KAN|About 10g, Cenarion Circle Honored
+Cloak|Lesser Shadow Resistance|135|Shadow resistance:10||W|Level 21–36 mobs|W||0.2
+Cloak|Dodge|300|Utility:0|+1% dodge|N|Raid drop|AQ|
+Cloak|Stealth|300|Utility:0|Stealth as if 1 level higher|N|Raid drop|AQ|
+Cloak|Subtlety|300|Utility:0|-2% threat|N|Emperor Vek'lor|AQ|
+Gloves|Superior Strength|300|Strength:15||F|Alynsia or Beneris|FAV|240 Favor and 75s, Honored
+Gloves|Greater Strength|295|Strength:10||D|Spirestone Mystic|LB||10.6
+Gloves|Strength|225|Strength:7||T|||50s
+Gloves|Superior Agility|300|Agility:15||N|Raid drop|AQ|
+Gloves|Greater Agility|270|Agility:10||M|Legashi Rogue|Azshara~57.1, 21.4~le||1.65
+Gloves|Agility|210|Agility:7||T|||44s
+Gloves|Arcane Power|300|School damage:20|+20 arcane damage|F|Alynsia or Beneris|FAV|240 Favor and 75s, Honored
+Gloves|Holy Power|300|School damage:20|+20 holy damage|F|Alynsia or Beneris|FAV|240 Favor and 75s, Honored
+Gloves|Natural Power|300|School damage:20|+20 nature damage|F|Alynsia or Beneris|FAV|240 Favor and 75s, Honored
+Gloves|Fire Power|300|School damage:20|+20 fire damage|N|Raid drop|AQ|
+Gloves|Frost Power|300|School damage:20|+20 frost damage|N|Raid drop|AQ|
+Gloves|Shadow Power|300|School damage:20|+20 shadow damage|N|Raid drop|AQ|
+Gloves|Healing Power|300|Healing:35||N|Raid drop|AQ|
+Gloves|Minor Haste|250|Haste:1|+1% attack and cast speed|T|||65s
+Gloves|Threat|300|Utility:0|+2% threat|N|Emperor Vek'nilash|AQ|
+Gloves|Riding Skill|250|Utility:0|Slightly faster mount|W|Many mobs|W||17
+Gloves|Lotus Claw|295|Gathering:0|Chance at Death Lotus when herbing in Hyjal|R|Dala Fairmaw|Mount Hyjal~21.1, 78.5~da|10 beads, Barkskin Burrow Honored
+Gloves|Advanced Skinning|250|Gathering:0|+10 skinning|N|Source unknown|UN|
+Gloves|Advanced Mining|215|Gathering:0|+5 mining|M|Venture Co. Strip Miner|Stranglethorn Vale~~h||0.11
+Gloves|Advanced Herbalism|225|Gathering:0|+5 herbalism|M|Swampwalker and others|Swamp of Sorrows~~h||5.7
+Boots|Greater Agility|295|Agility:7||W|Level 51–61 mobs|W||0.78
+Boots|Agility|235|Agility:5||T|||58s
+Boots|Lesser Agility|160|Agility:4||T|||28s
+Boots|Greater Stamina|260|Stamina:7||W|Many mobs|W||1.45
+Boots|Stamina|215|Stamina:5||T|||46s
+Boots|Lesser Stamina|170|Stamina:4||T|||28s
+Boots|Spirit|275|Spirit:5||W|Level 46–60 mobs|W||0.83
+Boots|Lesser Spirit|190|Spirit:4||W|Level 30–45 mobs|W||0.25
+Boots|Speed|280|Speed:8|+8% run speed|F|Alynsia or Beneris|FAV|180 Favor and 62s, Honored
+Boots|Minor Speed|225|Speed:4|+4% run speed|T|||50s
+Neck|Strength|210|Strength:5||F|Alynsia or Beneris|FAV|120 Favor and about 53s, Friendly
+Neck|Agility|210|Agility:5||F|Alynsia or Beneris|FAV|120 Favor and about 53s, Friendly
+Neck|Deflection|210|Defense:5||F|Alynsia or Beneris|FAV|120 Favor and about 53s, Friendly
+Neck|Spell Power|210|Spell power:6||F|Alynsia or Beneris|FAV|120 Favor and about 53s, Friendly
+Neck|Healing Power|210|Healing:11||F|Alynsia or Beneris|FAV|120 Favor and about 53s, Friendly
+Shield|Excellent Stamina|300|Stamina:12||Q|Aisarra Nightmeadow|HYJ|QQ
+Shield|Greater Stamina|265|Stamina:9||V|Mythrin'dir or Daniel Bartlett|Darnassus (Alliance)~61.0, 17.4~my;Undercity (Horde)~64.0, 37.4~h|1g 20s, limited stock
+Shield|Stamina|210|Stamina:7||W|Level 36–50 mobs|W||0.16
+Shield|Lesser Stamina|155|Stamina:5||T|||26s
+Shield|Superior Spirit|280|Spirit:9||M|Scarlet Warder (elite)|Eastern Plaguelands~58.7, 72.4~sw||20
+Shield|Greater Spirit|230|Spirit:7||T|||54s
+Shield|Spirit|180|Spirit:5||T|||32s
+Shield|Critical Strike|300|Crit:1|+1% crit|Q|Aisarra Nightmeadow|HYJ|QQ
+Shield|Lesser Block|195|Block:2|+2% block|W|Level 31–45 mobs|W||73
+Shield|Frost Resistance|235|Frost resistance:8||W|Many mobs|W||9.67
+Shield|Lesser Protection|115|Armor:30||W|Level 15–30 mobs|W||0.1
+Off-hand|Superior Intellect|300|Intellect:9||Q|Aisarra Nightmeadow|HYJ|QQ
+Off-hand|Excellent Spirit|300|Spirit:12||Q|Aisarra Nightmeadow|HYJ|QQ
+Off-hand|Wisdom|300|Intellect:6,Spirit:5|+6 Intellect, +5 Spirit|F|Alynsia or Beneris|FAV|240 Favor and 75s, Honored
+Weapon|Strength|290|Strength:15||R|Lokhtos Darkbargainer|LOK|About 3g, Thorium Brotherhood Friendly
+Weapon|Agility|290|Agility:15||R|Meilosh|MEI|About 3g, Timbermaw Hold Honored
+Weapon|Mighty Intellect|300|Intellect:22||R|Lokhtos Darkbargainer|LOK|About 10g, Thorium Brotherhood Revered
+Weapon|Mighty Spirit|300|Spirit:22||R|Lokhtos Darkbargainer|LOK|About 8g, Thorium Brotherhood Honored
+Weapon|Spell Power|300|Spell power:30||X|Raid trash|HY|Under 1% drop, binds on pickup
+Weapon|Healing Power|300|Healing:55||N|Bosses in Molten Core, not open yet|UN|
+Weapon|Superior Striking|300|Weapon damage:5||D|Spirestone Warlord|LB|About 2% drop|8.98
+Weapon|Greater Striking|245|Weapon damage:4||T|||62s
+Weapon|Striking|195|Weapon damage:3||T|||40s
+Weapon|Crusader|300|Procs:0|Often heals 75–125 and gives +100 Strength for 15 sec|M|Scarlet Spellbinder or Scarlet Archmage (elite)|Western Plaguelands~Spellbinder 54.3, 35.5~sp;Eastern Plaguelands~Archmage 81, 78~ar|Under 1% drop|388
+Weapon|Lifestealing|300|Procs:0|Often steals life|D|Spectral Researcher|SCH||28.79
+Weapon|Unholy Weapon|295|Procs:0|Often curses, lowering melee damage|D|Thuzadin Shadowcaster|SU||4.19
+Weapon|Icy Chill|285|Procs:0|Often slows movement and attacks|M|Anguished Highborne|Winterspring~50.3, 42.7~hi||5.59
+Weapon|Fiery Weapon|265|Procs:0|Often deals 40 fire damage|D|Pyromancer Loregrain|Blackrock Depths~Searing Gorge 35.2, 84.2, in the mountain~d||0.49
+Weapon|Demonslaying|230|Procs:0|Chance to stun and hurt demons|W|Drop, mob not listed|W||0.14
+Weapon|Recovery|140|Procs:0|Heals 5% health on a dodge or parry|F|Alynsia or Beneris|FAV|45 Favor and 35s, no reputation
+Weapon|Insight|140|Procs:0|Casting can double Spirit for 10 sec|F|Alynsia or Beneris|FAV|45 Favor and 35s, no reputation
+Weapon|Revelation|140|Procs:0|After a non-crit, chance the next spell crits|F|Alynsia or Beneris|FAV|45 Favor and 35s, no reputation
+Weapon|Winter's Might|190|School damage:15|+15 frost damage|W|Smokywood Pastures Special Gift|W|Winter holiday gift|1.4
+2H weapon|Strength|290|Strength:25||D|Spectral Tutor|SCH|About 4% drop
+2H weapon|Lesser Strength|220|Strength:15||M|Hatecrest Sorceress|Feralas~~c|About 1.4% drop
+2H weapon|Agility|290|Agility:25||R|Meilosh|MEI|2g 50s, Timbermaw Hold Friendly
+2H weapon|Lesser Agility|210|Agility:15||M|Firemane Scout|Dustwallow Marsh~~c|About 1% drop
+2H weapon|Major Intellect|300|Intellect:9||D|Crimson Sorcerer|SL||9.99
+2H weapon|Lesser Intellect|100|Intellect:5||V|Tilli Thistlefuzz or Kithas|Ironforge (Alliance)~60.4, 44.2~h;Orgrimmar (Horde)~53.4, 37.2~h|5s
+2H weapon|Major Spirit|300|Spirit:9||D|Scholomance Adept|SCH||1.1
+2H weapon|Lesser Spirit|110|Spirit:5||W|Level 16–30 mobs|W|
+2H weapon|Spellblasting|300|Spell power:65||F|Alynsia or Beneris|FAV|240 Favor and 75s, Honored
+2H weapon|Mighty Spell Power|300|Spell power:55||F|Alynsia or Beneris|FAV|240 Favor and 75s, Honored
+2H weapon|Mighty Healing Power|300|Healing:100|+100 healing, +34 damage|F|Alynsia or Beneris|FAV|240 Favor and 75s, Honored
+2H weapon|Superior Impact|295|Weapon damage:9||D|Blackhand Elite|UB||16.82
+2H weapon|Greater Impact|240|Weapon damage:7||T|||62s
+2H weapon|Impact|200|Weapon damage:6||T|||40s`;
+const T={T:'Trainer',V:'Vendor, gold',F:"Vendor, Merchant's Favor",R:'Vendor, reputation',Q:'Quest',W:'World drop',M:'Open-world mob',D:'Dungeon',X:'Raid',N:'Not available yet or unknown'};
+const FLAT=['Procs','School damage','Utility','Gathering'],ES=['','Easy','Medium','Hard','Not available'];
+const SL=['Weapon','2H weapon','Shield','Off-hand','Neck','Cloak','Chest','Bracer','Gloves','Boots'];
+const MX_=['Strength','Agility','Stamina','Intellect','Spirit','All stats','Spell power','Healing','Weapon damage','Armor','Defense','Procs'];
+const rate=(ty,note,g)=>ty==='N'?4:'TV'.includes(ty)?1:'FQ'.includes(ty)?2:ty==='R'?(/Revered/.test(note)?3:2):g?(g<2?1:g<=25?2:3):3;
+const rows=RAW.split('\n').map(l=>{const [slot,name,skill,st,eff,ty,who,pl,note,ah]=l.split('|');const g=+ah||0,ease=rate(ty,note||'',g);
+return{slot,name,skill,stats:st.split(',').map(x=>{const[a,b]=x.split(':');return[a,+b]}),eff,ty,who,pl:(pl in P?P[pl]:pl)||'',note:note==='QQ'?'Dust to Dust: pick 1 of 4 rewards. Needs Guardians of Hyjal Friendly':note||'',ah:g,ease}});
+rows.push(...rows.filter(r=>r.slot==='Weapon').map(r=>({...r,slot:'2H weapon',any:1})));
+const ALLST=[...new Set([...MX_,...rows.flatMap(r=>r.stats.map(s=>s[0]))])];
+const c={a:'#ffd98a',b:'#b08f4a',v:'#a82424',w:'#e58a6a'};
+const IC={Weapon:`<path d="M26 2 30 6 13 23 9 19z" fill="${c.a}"/><path d="M30 6 13 23 11 21z" fill="${c.b}"/><path d="m5 17 10 10-2 2L3 19z" fill="${c.v}"/><path d="m7 23 2 2-5 5-2-2z" fill="${c.w}"/>`,
+'2H weapon':`<path d="M15 6h3v25h-3z" fill="${c.v}"/><path d="M15 5C9 1 4 4 3 12c4-1 8 0 12 5z" fill="${c.a}"/><path d="M18 5c6-4 11-1 12 7-4-1-8 0-12 5z" fill="${c.b}"/>`,
+Shield:`<path d="M16 2 28 6v10c0 7-5 12-12 15C9 28 4 23 4 16V6z" fill="${c.v}"/><path d="M16 6v21c-5-3-8-6-8-11V9z" fill="${c.a}"/><path d="M16 6v21c5-3 8-6 8-11V9z" fill="${c.b}"/>`,
+'Off-hand':`<circle cx="16" cy="13" r="11" fill="${c.v}"/><path d="M16 2a11 11 0 0 0-8 18C6 12 9 6 16 2z" fill="${c.w}"/><path d="M8 25h16l3 5H5z" fill="${c.b}"/>`,
+Neck:`<path d="M5 3c0 9 4 15 11 17C23 18 27 12 27 3" fill="none" stroke="${c.w}" stroke-width="3"/><path d="m16 16 6 7-6 8-6-8z" fill="${c.a}"/><path d="m16 16 6 7-6 8z" fill="${c.b}"/>`,
+Cloak:`<path d="M11 3h10l7 26c-4 2-8 0-12 2-4-2-8 0-12-2z" fill="${c.v}"/><path d="M11 3h5v28c-4-2-8 0-12-2z" fill="${c.w}"/><circle cx="16" cy="5" r="3" fill="${c.a}"/>`,
+Chest:`<path d="M10 3c2 3 10 3 12 0l8 5-3 8-3-1v14H8V15l-3 1-3-8z" fill="${c.v}"/><path d="M10 11h5v9h-5zM17 11h5v9h-5z" fill="${c.a}"/><path d="M8 24h16v3H8z" fill="${c.b}"/>`,
+Bracer:`<path d="M7 4h18l-3 24H10z" fill="${c.v}"/><path d="M7 4h18l-.6 5H7.6zM9.5 23h13l-.6 5H10z" fill="${c.a}"/><path d="m16 11 4 5-4 5-4-5z" fill="${c.w}"/>`,
+Gloves:`<path d="M9 14V6h3V3h4v2h4v2h4v13l-3 5H11l-7-9 3-3z" fill="${c.v}"/><path d="M12 6h1v8h-1zM16 6h1v8h-1zM20 8h1v6h-1z" fill="${c.w}"/><path d="M10 24h12v6H10z" fill="${c.a}"/>`,
+Boots:`<path d="M9 3h11v15l9 5v6H9z" fill="${c.v}"/><path d="M8 3h13v5H8z" fill="${c.a}"/><path d="M8 27h22v3H8z" fill="${c.b}"/>`};
+const icon=s=>`<svg class="i" viewBox="0 0 32 32" aria-hidden="true">${IC[s]}</svg>`;
+const $=i=>document.getElementById(i),slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+const SH={T:'Trainer',V:'Vendor',F:'Favor',R:'Reputation',Q:'Quest',W:'World drop',M:'Mob',D:'Dungeon',X:'Raid',N:'Not yet'};
+const S={slot:'Chest',stat:'',types:'TVFRQWMDX',q:'',open:''};
+try{const o=JSON.parse(localStorage.getItem('ench2')||'{}');if(typeof o.types==='string'&&o.types)S.types=o.types}catch(e){}
+$('sl').innerHTML=SL.map(s=>`<button data-s="${s}">${icon(s)}${s}</button>`).join('');
+$('stat').innerHTML='<option value="">By stat</option>'+ALLST.map(t=>`<option>${t}</option>`).join('');
+$('pop').innerHTML=Object.entries(T).map(([k,v])=>`<label><input type="checkbox" id="ty-${k}" value="${k}">${k==='N'?'Not available yet':v}</label>`).join('');
+const gold=g=>g>=1?`${Math.round(g)}g`:`${Math.round(g*100)}s`;
+const price=r=>'TV'.includes(r.ty)?r.note.split(',')[0]:r.ah?gold(r.ah)+' AH':r.ty==='F'?r.note.split(' ')[0]+' Favor':r.ty==='R'?(r.note.match(/Friendly|Honored|Revered/)||[''])[0]:'';
+// exact enough to compare two days: silver counts under 10g
+const fine=g=>{const s=Math.round(g*100);return s>=1000?Math.round(g)+'g':s>=100?Math.floor(s/100)+'g'+(s%100?' '+s%100+'s':''):s?s+'s':'under 1s'};
+const auction=r=>{if(!r.id)return r.ah?gold(r.ah)+' at auction':'';const a=`<a href="https://umbralmarket.com/forever/item/${r.id}" target="_blank" rel="noopener">`;
+if(!r.now)return r.wk||r.was?a+'None at auction</a> today':'';const n=fine(r.now),w=r.wk&&fine(r.wk);return`${a}${n} at auction</a>${w?n===w?', same as a week ago':`, ${w} a week ago`:''}`};
+const flat=t=>FLAT.includes(t);
+function lines(slot,stat){const L=rows.filter(r=>r.slot===slot&&S.types.includes(r.ty)).flatMap(r=>r.stats.filter(s=>s[0]===stat).map(s=>({...r,val:s[1],st:stat}))).sort((a,b)=>b.val-a.val||(flat(stat)?b.skill-a.skill:a.ease-b.ease));
+if(flat(stat))return L.map(r=>[r]);return[...new Set(L.map(r=>r.val))].map(v=>L.filter(r=>r.val===v))}
+let F='Alliance';try{if(localStorage.getItem('ench-faction')==='Horde')F='Horde'}catch(e){}
+// Today's prices for the faction's US PvP auction house. Until they arrive, or if they never do, the prices typed in above stand.
+const typed=rows.map(r=>r.ah),live={},about=$('ahp').textContent;
+function priced(){const L=live[F];rows.forEach((r,i)=>{const p=L&&L.prices[r.slot.replace(/^2H weapon$/,r.any?'Weapon':'2H weapon')+'|'+r.name];r.was=typed[i];r.id=p?p[0]:0;r.now=p&&p[1]?p[1]/1e4:0;r.wk=p&&p[2]?p[2]/1e4:0;
+r.ah='TV'.includes(r.ty)?0:p?r.now:typed[i];r.ease=rate(r.ty,r.note,r.ah||typed[i])});
+const d=L&&new Date(L.day*1e3).toLocaleDateString('en-US',{month:'long',day:'numeric',timeZone:'UTC'});$('cr').hidden=!L;
+$('cr').innerHTML=L?`US PvP ${F} prices, ${d}. <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a>`:'';
+$('ahp').textContent=L?`Auction prices (AH) are the lowest buyout of the day on the US PvP ${F} auction house, checked about once a day. Other realm types and regions differ.`:about}
+async function load(){const f=F;if(live[f])return;try{const x=await fetch('/enchant-finder/prices/'+f.toLowerCase());if(!x.ok)return;const j=await x.json();if(!j.prices)return;live[f]=j;if(f===F){priced();draw()}}catch(e){}}
+// keep only the places, and the names paired with them, that the chosen faction can use
+function mine(r){const a=r.pl?r.pl.split(';'):[],n=r.who.split(' or '),ok=x=>!x.includes(F==='Alliance'?'Horde':'Alliance'),pair=a.length>1&&n.length===a.length;
+if(a.length&&!a.some(ok))return{who:`No ${F} vendor found, so check the auction house`,pl:[]};
+return{who:pair?n.filter((_,i)=>ok(a[i])).join(' or '):r.who,pl:a.filter(ok).map(x=>x.replace(/^(Alliance|Horde): | \((Alliance|Horde)\)/g,''))}}
+function item(r0){const v=mine(r0),r={...r0,who:v.who};const pl=v.pl.length?v.pl.map(x=>{const[a,b,u]=x.split('~');return`<p><a href="${U[u]}" target="_blank" rel="noopener">${a}</a>${b?` <small>${b}</small>`:''}</p>`}).join(''):'';
+const who=r.ty==='T'?'Any enchanting trainer':r.who;
+return`<div class="it"><p class="nm">${r.name}<span class="tag e${r.ease}">${ES[r.ease]}</span></p>${r.eff?`<p>${r.eff}</p>`:''}<p>${T[r.ty]&&r.ty!=='T'&&r.ty!=='N'?T[r.ty]+': ':''}${who}</p>${pl}${r.note||auction(r)?`<p>${[r.note,auction(r)].filter(Boolean).join('. ')}</p>`:''}<p><small>Skill ${r.skill}${r.any?'. Fits any melee weapon':''}</small></p></div>`}
+function cell(g,k){const r=g[0],f=flat(r.st),p=price(r);return`<button class="c e${r.ease}" data-k="${k}" aria-expanded="${S.open===k}"><b class="${f?'t':''}">${f?r.name:(r.st==='Speed'||r.st==='Haste'||r.st==='Crit'||r.st==='Block'?`+${r.val}%`:'+'+r.val)}</b><span>${f?SH[r.ty]:p&&p.includes('Favor')?p:SH[r.ty]}</span>${p&&!p.includes('Favor')?`<span>${p}</span>`:g.length>1?`<span>${g.length} ways</span>`:''}</button>`}
+function line(s,t,label){const G=lines(s,t);if(!G.length)return'';const id=slug(s)+'--'+slug(t);let h='';
+if(flat(t)){h=`<div class="full">${label}</div>`;for(let i=0;i<G.length;i+=3){const A=G.slice(i,i+3),o=A.findIndex((g,j)=>S.open===id+'.'+(i+j));h+=`<div class="row three">${A.map((g,j)=>cell(g,id+'.'+(i+j))).join('')}${o>=0?`<div class="d">${A[o].map(item).join('')}</div>`:''}</div>`}return h}
+const o=G.findIndex((g,j)=>j<3&&S.open===id+'.'+j),low=G.slice(3).map(g=>`+${g[0].val} ${g[0].name} (${SH[g[0].ty]}${price(g[0])?', '+price(g[0]):''})`).join(', ');
+const cs=G.slice(0,3).map((g,j)=>cell(g,id+'.'+j)).join('')+'<span class="no">None</span>'.repeat(Math.max(0,3-G.length));
+return`<div class="row"><div class="lb">${label}</div>${cs}${o>=0?`<div class="d">${G[o].map(item).join('')}${low?`<p class="lo">Lower: ${low}</p>`:''}</div>`:''}</div>`}
+const HD='<div class="row hd"><span></span><span>Best</span><span>2nd</span><span>3rd</span></div>';
+function draw(){const w=S.q.toLowerCase().split(/\s+/).filter(Boolean),n=[...S.types].filter(x=>x!=='N').length;let h='';
+for(const b of $('sl').children)b.setAttribute('aria-pressed',!w.length&&!S.stat&&b.dataset.s===S.slot);
+$('stat').value=w.length?'':S.stat;$('srct').textContent=n===9?'All sources':n+(n===1?' source':' sources');for(const k in T)$('ty-'+k).checked=S.types.includes(k);
+if(w.length){$('ti').textContent='Results';const P2=SL.flatMap(s=>ALLST.map(t=>[s,t])).filter(([s,t])=>w.every(x=>(s+' '+t).toLowerCase().includes(x)));
+if(P2.length)h=P2.map(([s,t])=>line(s,t,s+' '+t)).join('');
+else{const m=rows.filter(r=>!r.any&&S.types.includes(r.ty)&&w.every(x=>[r.slot,r.name,r.who,r.pl,r.eff,r.note,T[r.ty],...r.stats.map(s=>s[0])].join(' ').toLowerCase().includes(x)));h=m.map(r=>`<div class="d">${item({...r,name:r.slot+': '+r.name,eff:r.eff||r.stats.map(s=>`+${s[1]} ${s[0]}`).join(', ')})}</div>`).join('');$('out').innerHTML=h||'<p class="none">No matches.</p>';return}}
+else if(S.stat){$('ti').textContent=S.stat;h=SL.map(s=>line(s,S.stat,flat(S.stat)?s:icon(s)+s)).join('')}
+else{$('ti').textContent=S.slot;h=ALLST.map(t=>line(S.slot,t,t)).join('')}
+$('out').innerHTML=h?(h.includes('class="lb"')?HD:'')+h:'<p class="none">Nothing here with these sources.</p>'}
+const go=(s,t)=>{S.slot=s||S.slot;S.stat=t;S.open='';S.q=$('q').value='';const h=t?'stat-'+slug(t):slug(S.slot);if(location.hash.slice(1)!==h)location.hash=h;draw()};
+const read=()=>{const h=location.hash.slice(1),[a,b]=h.split('--');const t=ALLST.find(x=>'stat-'+slug(x)===h),s=SL.find(x=>slug(x)===a);if(S.stat!==(t||'')||(s&&s!==S.slot))S.open='';S.stat=t||'';if(s)S.slot=s;draw()};
+$('sl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.s,'')});
+$('stat').addEventListener('change',e=>go('',e.target.value));
+$('q').addEventListener('input',e=>{S.q=e.target.value.trim();S.open='';draw()});
+$('out').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;S.open=S.open===k?'':k;draw();const x=document.querySelector(`[data-k="${k}"]`);x.focus({preventScroll:true});const d=x.parentElement.querySelector('.d');if(d&&d.getBoundingClientRect().bottom>innerHeight)d.scrollIntoView({block:'nearest'})});
+$('pop').addEventListener('change',e=>{S.types=e.target.checked?S.types+e.target.value:S.types.replace(e.target.value,'');S.open='';try{localStorage.setItem('ench2',JSON.stringify({types:S.types}))}catch(e){}draw()});
+document.addEventListener('click',e=>{if(!$('src').contains(e.target))$('src').open=false});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('src').open=false});
+const fac=()=>{for(const b of $('fac').children)b.setAttribute('aria-pressed',b.dataset.f===F)};
+$('fac').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F=b.dataset.f;try{localStorage.setItem('ench-faction',F)}catch(e){}fac();priced();draw();load()});fac();
+addEventListener('hashchange',read);read();load();
+}</script></body></html>
