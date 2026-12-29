@@ -29,8 +29,8 @@ export type Project = {
 };
 
 /**
- * Display order. Cardtacular leads and gets the big card. Covered and the
- * transmog planner live on this site, so their buttons stay in the same tab. dbt-eta sits next
+ * Display order. Cardtacular leads and gets the big card. Covered, the
+ * transmog planner and the enchant finder live on this site, so their buttons stay in the same tab. dbt-eta sits next
  * to the lab, since both are dbt projects. The lab is last because it has a card of its own, with its numbers and countdown, under the
  * rest.
  *
@@ -87,6 +87,15 @@ export const projects: Project[] = [
     summary: "Look up your character, try on outfits in 3D, and get a list of where each piece comes from.",
     href: "/transmog",
     cta: { label: "Plan an outfit", href: "/transmog" },
+  },
+  {
+    slug: "enchant-finder",
+    name: "Enchant Finder",
+    state: "live",
+    kicker: "For WoW Forever enchanters",
+    summary: "Pick a gear slot, see the best enchant for each stat, and find out where its formula comes from.",
+    href: "/enchant-finder",
+    cta: { label: "Find an enchant", href: "/enchant-finder" },
   },
   {
     slug: "dbt-eta",
