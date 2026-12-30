@@ -640,7 +640,9 @@ in both. The address fragment is the view (`#chest`, `#stat-stamina`), and the
 source filter, faction, region and realm type, and the formulas ticked off with I have this
 (`ench-own`, a list of `slot|name`) live in `localStorage`. The card a pasted link shows
 is `public/enchant-finder-share.png`, drawn by
-`node scripts/make-enchant-share.mjs`.
+`node scripts/make-enchant-share.mjs`. A vendor or mob's name links to its own
+Wowhead Forever page (`NPC` in the file, name to id), never to a general list;
+a test fails if a named source has no id.
 
 Auction prices are the day's lowest buyout on one auction house: the picked
 region and realm type (US PvP to start) and the Alliance/Horde switch. Which

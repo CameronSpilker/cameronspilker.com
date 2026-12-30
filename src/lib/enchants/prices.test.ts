@@ -63,3 +63,15 @@ test("every formula is an enchant on the page", () => {
   const page = readFileSync("public/enchant-finder.html", "utf8");
   for (const key of Object.keys(FORMULAS)) assert.ok(page.includes(`${key}|`), key);
 });
+
+test("every named vendor and mob on the page has its own Wowhead link", () => {
+  const page = readFileSync("public/enchant-finder.html", "utf8");
+  const npcs = JSON.parse(page.match(/const NPC=(\{.*?\});/)?.[1] ?? "{}");
+  const rows = (page.match(/const RAW=`([\s\S]*?)`;/)?.[1] ?? "").split("\n").map((l) => l.split("|"));
+  // Trainers, world drops and enchants nobody can get yet name no one.
+  const named = rows.filter((r) => /^[VFRQMD]$/.test(r[5]) && r[6] !== "Several vendors");
+  assert.ok(named.length > 50);
+  for (const row of named) {
+    for (const who of row[6].split(" or ")) assert.ok(npcs[who.replace(/ \(elite\)$| and others$/, "")], `${row[1]}: ${who}`);
+  }
+});
