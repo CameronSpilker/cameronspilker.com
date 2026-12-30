@@ -15,7 +15,7 @@ const page = readFileSync("public/enchant-finder.html", "utf8");
 
 const slots = ["Weapon", "2H weapon", "Shield", "Off-hand", "Neck", "Cloak", "Chest", "Bracer", "Gloves", "Boots"];
 const cells = [
-  ["Stamina", ["+10", "Vendor", 1], ["+8", "Trainer", 1], ["+6", "Trainer", 1]],
+  ["Stamina", ["+10", "Mob", 2], ["+8", "Trainer", 1], ["+6", "Trainer", 1]],
   ["Intellect", ["+10", "Mob", 3], ["+8", "Trainer", 1], ["+6", "Trainer", 1]],
   ["Absorb", ["+50", "Favor", 2], ["+25", "Trainer", 1], ["+10", "Trainer", 1]],
 ];

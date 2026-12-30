@@ -643,6 +643,10 @@ is `public/enchant-finder-share.png`, drawn by
 `node scripts/make-enchant-share.mjs`. A vendor or mob's name links to its own
 Wowhead Forever page (`NPC` in the file, name to id), never to a general list;
 a test fails if a named source has no id.
+Where a formula comes from is read off its own Wowhead **Forever** item page
+(`/forever/item=<id>`), never a Classic page or guide: Forever moved several
+(Qia sells Major Stamina in Classic but not here). A link that opens the right
+vendor does not prove the vendor sells the formula.
 
 Auction prices are the day's lowest buyout on one auction house: the picked
 region and realm type (US PvP to start) and the Alliance/Horde switch. Which

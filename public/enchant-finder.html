@@ -80,32 +80,32 @@ footer{padding-block:20px 40px;font-size:14px;color:var(--soft)}footer>a{color:v
 <p>Difficulty is an estimate. Easy: trainer, gold vendor, or under 2g at auction. Medium: Favor, quest, most reputation, or up to 25g. Hard: the rest.</p>
 <p>Formulas you tick off are kept in this browser only, so another phone or clearing your browsing data starts fresh.</p>
 <p>None means there is no other tier for that stat, or it is hidden by your source filter.</p>
-<p>Some mob drops come from Classic data and may not be confirmed in Forever. Dungeon coordinates are the entrance. Names link to their Wowhead page, which has a map.</p></details><a href="/transmog">Transmog Planner</a></footer>
+<p>Sources are checked against Wowhead’s WoW Forever pages. Where those give only a zone, one mob from Classic data is named, followed by “and others”. Dungeon coordinates are the entrance. Names link to their Wowhead page, which has a map.</p></details><a href="/transmog">Transmog Planner</a></footer>
 <script>{
 // Wowhead's Forever page for each vendor and mob, which has a map: name to NPC id
-const NPC={"Kithas":3346,"Lilly":5757,"Torn Fin Muckdweller":2374,"Withered Ancient":3919,"Charred Ancient":4028,"Dark Iron Dwarf":1051,"Witherbark Headhunter":2556,"Nata Dawnstrider":3012,"Zixil":3537,"Qia":11189,"Scarlet Enchanter":9452,"Alynsia":256732,"Beneris":248199,"Deadwind Warlock":7372,"Dalria":3954,"Kulwia":12043,"Thuzadin Acolyte":10399,"Deadwood Gardener":7154,"Mage Hunter":4681,"Gorhak":253139,"Molkar":253140,"Vilebranch Shadowcaster":2642,"Mythrin'dir":4229,"Banalash":989,"Micha Yance":2381,"Keena":2821,"Argent Quartermaster Lightspark":10857,"Argent Quartermaster Hasana":10856,"Gordok Mage-Lord":11444,"Wastewander Assassin":5623,"Atal'ai Witch Doctor":5259,"Kania":15419,"Spirestone Mystic":9198,"Legashi Rogue":6201,"Dala Fairmaw":256629,"Venture Co. Strip Miner":674,"Swampwalker":764,"Aisarra Nightmeadow":264797,"Daniel Bartlett":4561,"Scarlet Warder":9447,"Lokhtos Darkbargainer":12944,"Meilosh":11557,"Spirestone Warlord":9216,"Scarlet Spellbinder":4494,"Scarlet Archmage":9451,"Spectral Researcher":10499,"Thuzadin Shadowcaster":10398,"Anguished Highborne":7524,"Pyromancer Loregrain":9024,"Spectral Tutor":10498,"Hatecrest Sorceress":5336,"Firemane Scout":4329,"Crimson Sorcerer":10422,"Tilli Thistlefuzz":5158,"Scholomance Adept":10469,"Blackhand Elite":10317};
+const NPC={"Blackrock Sorcerer":7026,"Wrathtail Sea Witch":3715,"Spitelash Myrmidon":6196,"Vile Fin Tidehunter":1768,"Dark Strand Cultist":3725,"Crazed Ancient":3834,"Leo Sarn":5758,"Quartermaster Miranda Breechlock":11536,"Kithas":3346,"Torn Fin Muckdweller":2374,"Dark Iron Dwarf":1051,"Witherbark Headhunter":2556,"Nata Dawnstrider":3012,"Zixil":3537,"Scarlet Enchanter":9452,"Alynsia":256732,"Beneris":248199,"Deadwind Warlock":7372,"Dalria":3954,"Kulwia":12043,"Thuzadin Acolyte":10399,"Deadwood Gardener":7154,"Mage Hunter":4681,"Gorhak":253139,"Molkar":253140,"Vilebranch Shadowcaster":2642,"Mythrin'dir":4229,"Banalash":989,"Micha Yance":2381,"Keena":2821,"Argent Quartermaster Lightspark":10857,"Argent Quartermaster Hasana":10856,"Gordok Mage-Lord":11444,"Wastewander Assassin":5623,"Atal'ai Witch Doctor":5259,"Kania":15419,"Spirestone Mystic":9198,"Legashi Rogue":6201,"Dala Fairmaw":256629,"Venture Co. Strip Miner":674,"Swampwalker":764,"Aisarra Nightmeadow":264797,"Daniel Bartlett":4561,"Scarlet Warder":9447,"Lokhtos Darkbargainer":12944,"Meilosh":11557,"Spirestone Warlord":9216,"Scarlet Spellbinder":4494,"Scarlet Archmage":9451,"Spectral Researcher":10499,"Thuzadin Shadowcaster":10398,"Anguished Highborne":7524,"Pyromancer Loregrain":9024,"Spectral Tutor":10498,"Hatecrest Sorceress":5336,"Firemane Scout":4329,"Crimson Sorcerer":10422,"Tilli Thistlefuzz":5158,"Scholomance Adept":10469,"Blackhand Elite":10317};
 // place shortcuts: label~coords
-const P={FAV:'Alliance: Redridge Mountains~11.2, 71.4;Horde: The Barrens~49.7, 29.7',ALY:'Redridge Mountains~11.2, 71.4',LOK:'Blackrock Depths~inside the dungeon',MEI:'Felwood~65.7, 2.8',ARG:'Western Plaguelands (Alliance)~42.8, 83.8;Tirisfal Glades (Horde)~83.2, 68.2',KAN:'Silithus~Cenarion Circle vendor',HYJ:'Mount Hyjal~71.0, 51.2',SCH:'Scholomance~WPL 69.7, 73.4',SU:'Stratholme, undead side~EPL 48.3, 21.8',SL:'Stratholme, living side~EPL 30.9, 15.2',LB:'Lower Blackrock Spire~Searing Gorge 35.2, 84.2, in the mountain',UB:'Upper Blackrock Spire~Searing Gorge 35.2, 84.2, in the mountain',DK:'Ashenvale (Alliance)~35.1, 52.1;Stonetalon Mountains (Horde)~45.4, 59.3',CEN:'Desolace~66.2, 79.4',AQ:"Ahn'Qiraj~no Forever date yet",HY:'Hyjal Summit and The Barrow Deeps~raids',W:'',UN:''};
+const P={FAV:'Alliance: Redridge Mountains~11.2, 71.4;Horde: The Barrens~49.7, 29.7',ALY:'Redridge Mountains~11.2, 71.4',LOK:'Blackrock Depths~inside the dungeon',MEI:'Felwood~65.7, 2.8',ARG:'Western Plaguelands (Alliance)~42.8, 83.8;Tirisfal Glades (Horde)~83.2, 68.2;Eastern Plaguelands',KAN:'Silithus~Cenarion Circle vendor',HYJ:'Mount Hyjal~71.0, 51.2',SCH:'Scholomance~WPL 69.7, 73.4',SU:'Stratholme, undead side~EPL 48.3, 21.8',SL:'Stratholme, living side~EPL 30.9, 15.2',LB:'Lower Blackrock Spire~Searing Gorge 35.2, 84.2, in the mountain',UB:'Upper Blackrock Spire~Searing Gorge 35.2, 84.2, in the mountain',DK:'Ashenvale (Alliance)~35.1, 52.1;Stonetalon Mountains (Horde)~45.4, 59.3',CEN:'Desolace~66.2, 79.4',AQ:"Ahn'Qiraj~no Forever date yet",HY:'Hyjal Summit and The Barrow Deeps~raids',W:'',UN:''};
 // slot|name|skill|stat:value,...|effect|type|who|place|cost or note|auction price in gold
 const RAW=`Chest|Inferior Stamina|15|Stamina:2||T|||under 1s
 Chest|Lesser Stamina|60|Stamina:3||T|||3s
 Chest|Minor Intellect|20|Intellect:2||V|Several vendors||3s
-Chest|Lesser Intellect|80|Intellect:3||V|Kithas or Lilly|Orgrimmar (Horde)~53.4, 37.2;Silverpine Forest (Horde)~43.0, 50.8|4s
+Chest|Lesser Intellect|80|Intellect:3||M|Wrathtail Sea Witch|Ashenvale|About 1% drop|7.4
 Chest|Retricutioner|225|Procs:0|Reflects 9 damage to melee attackers|N|Wowhead: not available to players|UN|
-Chest|Living Stats|320|All stats:4,Nature resistance:15|+4 all stats, +15 nature resistance|N|Needs skill 320, above the 300 cap|UN|
+Chest|Living Stats|300|All stats:4,Nature resistance:15|+4 all stats, +15 nature resistance|N|In the game files, no source|UN|
 Bracer|Minor Agility|80|Agility:3||T|||4s
-Bracer|Agility (skill 320)|320|Agility:9||N|Needs skill 320, above the 300 cap|UN|
+Bracer|Agility (skill 320)|320|Agility:9||N|Wowhead: not in the game|UN|
 Bracer|Minor Strength|80|Strength:3||W|Low-level mobs|W||0.05
 Bracer|Inferior Stamina|1|Stamina:2||T|||free
 Bracer|Minor Stamina|50|Stamina:3||T|||3s
-Bracer|Minor Intellect|70|Intellect:3||W|Drop, mob not listed|W|
+Bracer|Minor Intellect|70|Intellect:3||M|Vile Fin Tidehunter|Silverpine Forest|Binds on pickup
 Bracer|Minor Spirit|60|Spirit:3||W|Low-level mobs|W||0.16
-Bracer|Spell Power|320|Spell power:12||N|Needs skill 320, above the 300 cap|UN|
+Bracer|Spell Power|300|Spell power:12||N|In the game files, no source|UN|
 Bracer|Minor Deflect|1|Defense:3||T|||free
 Cloak|Minor Protection|70|Armor:10||T|||2s
 Cloak|Lesser Protection|115|Armor:20||T|||8s
 Gloves|Fishing|145|Gathering:0|+2 fishing|M|Torn Fin Muckdweller and others|Hillsbrad Foothills||0.18
-Gloves|Herbalism|145|Gathering:0|+2 herbalism|M|Withered Ancient or Charred Ancient|Ashenvale;Stonetalon Mountains||5.5
+Gloves|Herbalism|145|Gathering:0|+2 herbalism|M|Crazed Ancient|Ashenvale||5.5
 Gloves|Mining|145|Gathering:0|+2 mining|M|Dark Iron Dwarf and others|Wetlands||1.99
 Gloves|Skinning|200|Gathering:0|+5 skinning|M|Witherbark Headhunter and others|Arathi Highlands||0.3
 Boots|Minor Agility|125|Agility:3||V|Nata Dawnstrider or Zixil|Thunder Bluff (Horde)~45.0, 38.4;Hillsbrad Foothills~50.4, 50.8|10s
@@ -121,11 +121,11 @@ Weapon|Lesser Elemental Slayer|175|Procs:0|+6 damage to elementals|W|Level 25–
 Weapon|Grand Crusader|280|Procs:0|Often heals 350–450 and gives +120 Strength for 20 sec|N|Wowhead: not available to players|UN|
 Weapon|Grand Sorcerer|280|Procs:0|Often restores mana and gives +70 spell power|N|In the game files, no source|UN|
 Weapon|Dismantle|225|Procs:0|Sometimes 60–90 extra damage to mechanicals|N|Wowhead: not available to players|UN|
-2H weapon|Grand Inquisitor|280|Procs:0|Often heals 350–450 and gives +200 Strength for 20 sec|N|In the game files, no source|UN|
+2H weapon|Grand Inquisitor|280|Procs:0|Often heals 350–450 and gives +200 Strength for 20 sec|N|Wowhead: not available to players|UN|
 2H weapon|Grand Arcanist|280|Procs:0|Often restores 350–450 mana and gives +140 spell power for 20 sec|N|In the game files, no source|UN|
 2H weapon|Lesser Impact|145|Weapon damage:5||T|||24s
 2H weapon|Minor Impact|100|Weapon damage:4||T|||5s
-Chest|Major Stamina|275|Stamina:10||V|Qia|Winterspring, Everlook~61.2, 37.2|1g 60s
+Chest|Major Stamina|275|Stamina:10||M|Blackrock Sorcerer|Burning Steppes|About 1% drop|16
 Chest|Superior Stamina|220|Stamina:8||T|||48s
 Chest|Greater Stamina|160|Stamina:6||T|||27s
 Chest|Stamina|120|Stamina:4||T|||10s
@@ -140,15 +140,15 @@ Chest|Minor Stats|150|All stats:1||T|||25s
 Chest|Absorption|220|Absorb:50|25% chance to absorb 50 damage|F|Alynsia or Beneris|FAV|120 Favor and about 53s, Friendly
 Chest|Lesser Absorption|140|Absorb:25|5% chance to absorb 25 damage|T|||25s
 Chest|Minor Absorption|40|Absorb:10|2% chance to absorb 10 damage|T|||1s
-Bracer|Minor Healing Power|90|Healing:8|+8 healing, +3 damage|W|Drop, mob not listed|W|
-Bracer|Superior Strength|295|Strength:9||M|Deadwind Warlock|Deadwind Pass~66.2, 77.7|About 1% drop|194
+Bracer|Minor Healing Power|90|Healing:8|+8 healing, +3 damage|M|Dark Strand Cultist|Ashenvale;Darkshore|About 1.5% drop, binds on pickup
+Bracer|Superior Strength|295|Strength:9||M|Deadwind Warlock|Deadwind Pass~66.2, 77.7|Under 1% drop|194
 Bracer|Greater Strength|240|Strength:7||T|||62s
 Bracer|Strength|180|Strength:5||T|||36s
 Bracer|Lesser Strength|140|Strength:4||V|Dalria or Kulwia|DK|25s
 Bracer|Superior Agility|295|Agility:9||D|Thuzadin Acolyte|SU|About 6% drop, binds on pickup
 Bracer|Greater Agility|240|Agility:7||M|Deadwood Gardener|Felwood|About 2% drop
 Bracer|Agility|190|Agility:5||M|Mage Hunter|Desolace|About 2% drop|65.5
-Bracer|Lesser Agility|140|Agility:4||R|Gorhak or Molkar|CEN|Desolace centaur reputation
+Bracer|Lesser Agility|140|Agility:4||R|Gorhak or Molkar|CEN|15 totems with Molkar (Gelkis Honored) or 60 with Gorhak (Magram Exalted)
 Bracer|Superior Stamina|300|Stamina:9||W|Level 55–62 mobs|W||0.74
 Bracer|Greater Stamina|245|Stamina:7||W|Many mobs|W||0.53
 Bracer|Stamina|170|Stamina:5||T|||28s
@@ -165,9 +165,9 @@ Bracer|Superior Deflection|300|Defense:9||F|Alynsia or Beneris|FAV|240 Favor and
 Bracer|Deflection|235|Defense:7||V|Mythrin'dir or Banalash|Darnassus (Alliance)~61.0, 17.4;Swamp of Sorrows (Horde)~44.4, 57.0|58s
 Bracer|Lesser Deflection|170|Defense:5||V|Micha Yance or Keena|Hillsbrad Foothills (Alliance)~49.0, 55.0;Arathi Highlands (Horde)~74.0, 32.4|30s
 Bracer|Greater Spellpower|300|Spell power:16||F|Alynsia or Beneris|FAV|240 Favor and 75s, Honored
-Bracer|Healing Power|300|Healing:24||R|Argent Quartermaster Lightspark or Argent Quartermaster Hasana|ARG|About 6g, Argent Dawn Revered
-Bracer|Lesser Healing Power|205|Healing:16||R|Gorhak or Molkar|CEN|Desolace centaur reputation
-Bracer|Mana Regeneration|290|Mana:4|4 mana every 5 sec|R|Argent Quartermaster Lightspark or Argent Quartermaster Hasana|ARG|About 3g, Argent Dawn Honored
+Bracer|Healing Power|300|Healing:24||R|Argent Quartermaster Lightspark or Argent Quartermaster Hasana or Quartermaster Miranda Breechlock|ARG|About 6g, Argent Dawn Revered
+Bracer|Lesser Healing Power|205|Healing:16||R|Gorhak or Molkar|CEN|15 totems with Molkar (Gelkis Honored) or 60 with Gorhak (Magram Exalted)
+Bracer|Mana Regeneration|290|Mana:4|4 mana every 5 sec|R|Argent Quartermaster Lightspark or Argent Quartermaster Hasana or Quartermaster Miranda Breechlock|ARG|About 3g, Argent Dawn Honored
 Cloak|Superior Defense|285|Armor:70||D|Gordok Mage-Lord|Dire Maul North~Feralas 62.5, 24.9|0.5–1% drop|23
 Cloak|Greater Defense|205|Armor:60||T|||42s
 Cloak|Defense|155|Armor:30||T|||26s
@@ -184,7 +184,7 @@ Cloak|Greater Nature Resistance|300|Nature resistance:15||R|Kania|KAN|About 10g,
 Cloak|Lesser Shadow Resistance|135|Shadow resistance:10||W|Level 21–36 mobs|W||0.2
 Cloak|Dodge|300|Utility:0|+1% dodge|N|Raid drop|AQ|
 Cloak|Stealth|300|Utility:0|Stealth as if 1 level higher|N|Raid drop|AQ|
-Cloak|Subtlety|300|Utility:0|-2% threat|N|Emperor Vek'lor|AQ|
+Cloak|Subtlety|300|Utility:0|-2% threat|N|Raid drop|AQ|
 Gloves|Superior Strength|300|Strength:15||F|Alynsia or Beneris|FAV|240 Favor and 75s, Honored
 Gloves|Greater Strength|295|Strength:10||D|Spirestone Mystic|LB||10.6
 Gloves|Strength|225|Strength:7||T|||50s
@@ -199,10 +199,10 @@ Gloves|Frost Power|300|School damage:20|+20 frost damage|N|Raid drop|AQ|
 Gloves|Shadow Power|300|School damage:20|+20 shadow damage|N|Raid drop|AQ|
 Gloves|Healing Power|300|Healing:35||N|Raid drop|AQ|
 Gloves|Minor Haste|250|Haste:1|+1% attack and cast speed|T|||65s
-Gloves|Threat|300|Utility:0|+2% threat|N|Emperor Vek'nilash|AQ|
+Gloves|Threat|300|Utility:0|+2% threat|N|Raid drop|AQ|
 Gloves|Riding Skill|250|Utility:0|Slightly faster mount|W|Many mobs|W||17
 Gloves|Lotus Claw|295|Gathering:0|Chance at Death Lotus when herbing in Hyjal|R|Dala Fairmaw|Mount Hyjal~21.1, 78.5|10 beads, Barkskin Burrow Honored
-Gloves|Advanced Skinning|250|Gathering:0|+10 skinning|N|Source unknown|UN|
+Gloves|Advanced Skinning|250|Gathering:0|+10 skinning|M|Spitelash Myrmidon|Azshara|About 1% drop, binds on pickup
 Gloves|Advanced Mining|215|Gathering:0|+5 mining|M|Venture Co. Strip Miner|Stranglethorn Vale||0.11
 Gloves|Advanced Herbalism|225|Gathering:0|+5 herbalism|M|Swampwalker and others|Swamp of Sorrows||5.7
 Boots|Greater Agility|295|Agility:7||W|Level 51–61 mobs|W||0.78
@@ -239,7 +239,7 @@ Weapon|Agility|290|Agility:15||R|Meilosh|MEI|About 3g, Timbermaw Hold Honored
 Weapon|Mighty Intellect|300|Intellect:22||R|Lokhtos Darkbargainer|LOK|About 10g, Thorium Brotherhood Revered
 Weapon|Mighty Spirit|300|Spirit:22||R|Lokhtos Darkbargainer|LOK|About 8g, Thorium Brotherhood Honored
 Weapon|Spell Power|300|Spell power:30||X|Raid trash|HY|Under 1% drop, binds on pickup
-Weapon|Healing Power|300|Healing:55||N|Bosses in Molten Core, not open yet|UN|
+Weapon|Healing Power|300|Healing:55||X|Raid trash|HY|Under 1% drop, binds on pickup
 Weapon|Superior Striking|300|Weapon damage:5||D|Spirestone Warlord|LB|About 2% drop|8.98
 Weapon|Greater Striking|245|Weapon damage:4||T|||62s
 Weapon|Striking|195|Weapon damage:3||T|||40s
@@ -248,7 +248,7 @@ Weapon|Lifestealing|300|Procs:0|Often steals life|D|Spectral Researcher|SCH||28.
 Weapon|Unholy Weapon|295|Procs:0|Often curses, lowering melee damage|D|Thuzadin Shadowcaster|SU||4.19
 Weapon|Icy Chill|285|Procs:0|Often slows movement and attacks|M|Anguished Highborne|Winterspring~50.3, 42.7||5.59
 Weapon|Fiery Weapon|265|Procs:0|Often deals 40 fire damage|D|Pyromancer Loregrain|Blackrock Depths~Searing Gorge 35.2, 84.2, in the mountain||0.49
-Weapon|Demonslaying|230|Procs:0|Chance to stun and hurt demons|W|Drop, mob not listed|W||0.14
+Weapon|Demonslaying|230|Procs:0|Chance to stun and hurt demons|W|Many mobs|W||0.14
 Weapon|Recovery|140|Procs:0|Heals 5% health on a dodge or parry|F|Alynsia or Beneris|FAV|45 Favor and 35s, no reputation
 Weapon|Insight|140|Procs:0|Casting can double Spirit for 10 sec|F|Alynsia or Beneris|FAV|45 Favor and 35s, no reputation
 Weapon|Revelation|140|Procs:0|After a non-crit, chance the next spell crits|F|Alynsia or Beneris|FAV|45 Favor and 35s, no reputation
@@ -258,7 +258,7 @@ Weapon|Winter's Might|190|School damage:15|+15 frost damage|W|Smokywood Pastures
 2H weapon|Agility|290|Agility:25||R|Meilosh|MEI|2g 50s, Timbermaw Hold Friendly
 2H weapon|Lesser Agility|210|Agility:15||M|Firemane Scout|Dustwallow Marsh|About 1% drop
 2H weapon|Major Intellect|300|Intellect:9||D|Crimson Sorcerer|SL||9.99
-2H weapon|Lesser Intellect|100|Intellect:5||V|Tilli Thistlefuzz or Kithas|Ironforge (Alliance)~60.4, 44.2;Orgrimmar (Horde)~53.4, 37.2|5s
+2H weapon|Lesser Intellect|100|Intellect:5||V|Tilli Thistlefuzz or Kithas or Nata Dawnstrider or Leo Sarn|Ironforge (Alliance)~60.4, 44.2;Orgrimmar (Horde)~53.4, 37.2;Thunder Bluff (Horde)~45.0, 38.4;Silverpine Forest|5s
 2H weapon|Major Spirit|300|Spirit:9||D|Scholomance Adept|SCH||1.1
 2H weapon|Lesser Spirit|110|Spirit:5||W|Level 16–30 mobs|W|
 2H weapon|Spellblasting|300|Spell power:65||F|Alynsia or Beneris|FAV|240 Favor and 75s, Honored
