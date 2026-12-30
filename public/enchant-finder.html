@@ -64,15 +64,21 @@ h2{font-size:22px;line-height:1.1;margin:0}
 .lo{margin:10px 0 0;font-size:13px;color:var(--soft)}
 .none{padding:18px;background:var(--tint);border:1px solid var(--edge);border-radius:6px}
 footer{padding-block:20px 40px;font-size:14px;color:var(--soft)}footer>a{color:var(--soft);display:inline-block;padding:8px 0}footer summary{width:auto;display:inline-flex}footer summary{border:0;box-shadow:none;padding:0;font-size:14px;color:var(--soft);text-decoration:underline;background:none}footer p a{color:var(--link)}footer p{margin:0 0 8px;font-size:14px;color:var(--soft)}
+/* A formula you have: the colour drops to an edge, with a gold tick. */
+.c{position:relative}.c.own{background:var(--well);color:var(--soft);box-shadow:inset 0 0 0 2px var(--own)}.c.own[aria-expanded=true]{box-shadow:inset 0 0 0 2px var(--own),0 0 0 1px var(--gold)}.own.e1{--own:var(--e1)}.own.e2{--own:var(--e2)}.own.e3{--own:var(--e3)}
+.tk{position:absolute;top:4px;right:4px;width:14px;height:14px;color:var(--gold)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.hh{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px}#hv{font-size:13px;color:var(--soft)}
+.hv{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:4px;font-weight:600;cursor:pointer}.hv input{width:22px;height:22px;margin:0;accent-color:var(--gold);flex:none}
 @media (max-width:359px){.w{padding-inline:10px}.f{gap:5px}input[type=search],select,summary{padding:0 6px}.row{grid-template-columns:74px repeat(3,minmax(0,1fr));gap:4px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.c b.t,.lb{font-size:12.5px}.c span,.sl button{font-size:11px}.lb{gap:3px}#srct{font-size:14px}}
 </style>
 <header><div class="w"><div class="top"><div><h1>Enchant Finder</h1><small>WoW Forever</small></div><a href="/">cameronspilker.com</a></div><div class="sl" id="sl"></div></div></header>
 <div class="w f"><input id="q" type="search" placeholder="Search" aria-label="Search enchants" autocomplete="off"><div id="fac" role="group" aria-label="Faction"><button data-f="Alliance">Alliance</button><button data-f="Horde">Horde</button></div><select id="stat" aria-label="Compare one stat across all gear"></select>
 <details id="src"><summary><span id="srct"></span></summary><div class="pop" id="pop"></div></details></div>
-<main class="w"><div class="bar"><h2 id="ti"></h2><div class="key"><span class="tag e1">Easy</span><span class="tag e2">Medium</span><span class="tag e3">Hard</span></div></div><div id="out"></div></main>
+<main class="w"><div class="bar"><div class="hh"><h2 id="ti"></h2><small id="hv" aria-live="polite"></small></div><div class="key"><span class="tag e1">Easy</span><span class="tag e2">Medium</span><span class="tag e3">Hard</span></div></div><div id="out"></div></main>
 <footer class="w"><p id="cr" hidden></p><details><summary>About prices and data</summary>
 <p id="ahp">Auction prices (AH) are from one EU auction house on December 28, 2026, except Cloak Superior Defense, from a US one on December 21. Prices differ by region, realm type and faction, so check yours.</p>
 <p>Difficulty is an estimate. Easy: trainer, gold vendor, or under 2g at auction. Medium: Favor, quest, most reputation, or up to 25g. Hard: the rest.</p>
+<p>Formulas you tick off are kept in this browser only, so another phone or clearing your browsing data starts fresh.</p>
 <p>None means there is no other tier for that stat, or it is hidden by your source filter.</p>
 <p>Some mob drops come from Classic data and may not be confirmed in Forever. Dungeon coordinates are the entrance.</p></details><a href="/transmog">Transmog Planner</a></footer>
 <script>{
@@ -267,7 +273,7 @@ const SL=['Weapon','2H weapon','Shield','Off-hand','Neck','Cloak','Chest','Brace
 const MX_=['Strength','Agility','Stamina','Intellect','Spirit','All stats','Spell power','Healing','Weapon damage','Armor','Defense','Procs'];
 const rate=(ty,note,g)=>ty==='N'?4:'TV'.includes(ty)?1:'FQ'.includes(ty)?2:ty==='R'?(/Revered/.test(note)?3:2):g?(g<2?1:g<=25?2:3):3;
 const rows=RAW.split('\n').map(l=>{const [slot,name,skill,st,eff,ty,who,pl,note,ah]=l.split('|');const g=+ah||0,ease=rate(ty,note||'',g);
-return{slot,name,skill,stats:st.split(',').map(x=>{const[a,b]=x.split(':');return[a,+b]}),eff,ty,who,pl:(pl in P?P[pl]:pl)||'',note:note==='QQ'?'Dust to Dust: pick 1 of 4 rewards. Needs Guardians of Hyjal Friendly':note||'',ah:g,ease}});
+return{key:slot+'|'+name,slot,name,skill,stats:st.split(',').map(x=>{const[a,b]=x.split(':');return[a,+b]}),eff,ty,who,pl:(pl in P?P[pl]:pl)||'',note:note==='QQ'?'Dust to Dust: pick 1 of 4 rewards. Needs Guardians of Hyjal Friendly':note||'',ah:g,ease}});
 rows.push(...rows.filter(r=>r.slot==='Weapon').map(r=>({...r,slot:'2H weapon',any:1})));
 const ALLST=[...new Set([...MX_,...rows.flatMap(r=>r.stats.map(s=>s[0]))])];
 const c={a:'#ffd98a',b:'#b08f4a',v:'#a82424',w:'#e58a6a'};
@@ -298,6 +304,11 @@ if(!r.now)return r.wk||r.was?a+'None at auction</a> today':'';const n=fine(r.now
 const flat=t=>FLAT.includes(t);
 function lines(slot,stat){const L=rows.filter(r=>r.slot===slot&&S.types.includes(r.ty)).flatMap(r=>r.stats.filter(s=>s[0]===stat).map(s=>({...r,val:s[1],st:stat}))).sort((a,b)=>b.val-a.val||(flat(stat)?b.skill-a.skill:a.ease-b.ease));
 if(flat(stat))return L.map(r=>[r]);return[...new Set(L.map(r=>r.val))].map(v=>L.filter(r=>r.val===v))}
+// formulas ticked off as learned, kept in this browser only
+let own=new Set();const readOwn=()=>{try{const o=JSON.parse(localStorage.getItem('ench-own')||'[]');own=new Set(Array.isArray(o)?o:[])}catch(e){}};readOwn();
+// two enchants with the same value do the same job, so either one counts
+const has=g=>g.some(r=>own.has(r.key));let shown=new Map();
+const TICK='<svg class="tk" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
 let F='Alliance';try{if(localStorage.getItem('ench-faction')==='Horde')F='Horde'}catch(e){}
 // Today's prices for the faction's US PvP auction house. Until they arrive, or if they never do, the prices typed in above stand.
 const typed=rows.map(r=>r.ah),live={},about=$('ahp').textContent;
@@ -313,15 +324,15 @@ if(a.length&&!a.some(ok))return{who:`No ${F} vendor found, so check the auction 
 return{who:pair?n.filter((_,i)=>ok(a[i])).join(' or '):r.who,pl:a.filter(ok).map(x=>x.replace(/^(Alliance|Horde): | \((Alliance|Horde)\)/g,''))}}
 function item(r0){const v=mine(r0),r={...r0,who:v.who};const pl=v.pl.length?v.pl.map(x=>{const[a,b,u]=x.split('~');return`<p><a href="${U[u]}" target="_blank" rel="noopener">${a}</a>${b?` <small>${b}</small>`:''}</p>`}).join(''):'';
 const who=r.ty==='T'?'Any enchanting trainer':r.who;
-return`<div class="it"><p class="nm">${r.name}<span class="tag e${r.ease}">${ES[r.ease]}</span></p>${r.eff?`<p>${r.eff}</p>`:''}<p>${T[r.ty]&&r.ty!=='T'&&r.ty!=='N'?T[r.ty]+': ':''}${who}</p>${pl}${r.note||auction(r)?`<p>${[r.note,auction(r)].filter(Boolean).join('. ')}</p>`:''}<p><small>Skill ${r.skill}${r.any?'. Fits any melee weapon':''}</small></p></div>`}
-function cell(g,k){const r=g[0],f=flat(r.st),p=price(r);return`<button class="c e${r.ease}" data-k="${k}" aria-expanded="${S.open===k}"><b class="${f?'t':''}">${f?r.name:(r.st==='Speed'||r.st==='Haste'||r.st==='Crit'||r.st==='Block'?`+${r.val}%`:'+'+r.val)}</b><span>${f?SH[r.ty]:p&&p.includes('Favor')?p:SH[r.ty]}</span>${p&&!p.includes('Favor')?`<span>${p}</span>`:g.length>1?`<span>${g.length} ways</span>`:''}</button>`}
+return`<div class="it"><p class="nm">${r.name}<span class="tag e${r.ease}">${ES[r.ease]}</span></p>${r.eff?`<p>${r.eff}</p>`:''}<p>${T[r.ty]&&r.ty!=='T'&&r.ty!=='N'?T[r.ty]+': ':''}${who}</p>${pl}${r.note||auction(r)?`<p>${[r.note,auction(r)].filter(Boolean).join('. ')}</p>`:''}<p><small>Skill ${r.skill}${r.any?'. Fits any melee weapon':''}</small></p>${r.ty==='N'?'':`<label class="hv"><input type="checkbox" data-own="${r.key}"${own.has(r.key)?' checked':''}>I have this</label>`}</div>`}
+function cell(g,k){const r=g[0],f=flat(r.st),p=price(r),h=has(g);shown.set(g.map(x=>x.key).sort().join(),h);return`<button class="c e${r.ease}${h?' own':''}" data-k="${k}" aria-expanded="${S.open===k}">${h?TICK+'<i class="sr">Have it</i>':''}<b class="${f?'t':''}">${f?r.name:(r.st==='Speed'||r.st==='Haste'||r.st==='Crit'||r.st==='Block'?`+${r.val}%`:'+'+r.val)}</b><span>${f?SH[r.ty]:p&&p.includes('Favor')?p:SH[r.ty]}</span>${p&&!p.includes('Favor')?`<span>${p}</span>`:g.length>1?`<span>${g.length} ways</span>`:''}</button>`}
 function line(s,t,label){const G=lines(s,t);if(!G.length)return'';const id=slug(s)+'--'+slug(t);let h='';
 if(flat(t)){h=`<div class="full">${label}</div>`;for(let i=0;i<G.length;i+=3){const A=G.slice(i,i+3),o=A.findIndex((g,j)=>S.open===id+'.'+(i+j));h+=`<div class="row three">${A.map((g,j)=>cell(g,id+'.'+(i+j))).join('')}${o>=0?`<div class="d">${A[o].map(item).join('')}</div>`:''}</div>`}return h}
 const o=G.findIndex((g,j)=>j<3&&S.open===id+'.'+j),low=G.slice(3).map(g=>`+${g[0].val} ${g[0].name} (${SH[g[0].ty]}${price(g[0])?', '+price(g[0]):''})`).join(', ');
 const cs=G.slice(0,3).map((g,j)=>cell(g,id+'.'+j)).join('')+'<span class="no">None</span>'.repeat(Math.max(0,3-G.length));
 return`<div class="row"><div class="lb">${label}</div>${cs}${o>=0?`<div class="d">${G[o].map(item).join('')}${low?`<p class="lo">Lower: ${low}</p>`:''}</div>`:''}</div>`}
 const HD='<div class="row hd"><span></span><span>Best</span><span>2nd</span><span>3rd</span></div>';
-function draw(){const w=S.q.toLowerCase().split(/\s+/).filter(Boolean),n=[...S.types].filter(x=>x!=='N').length;let h='';
+function draw(){const w=S.q.toLowerCase().split(/\s+/).filter(Boolean),n=[...S.types].filter(x=>x!=='N').length;let h='';shown=new Map();$('hv').textContent='';
 for(const b of $('sl').children)b.setAttribute('aria-pressed',!w.length&&!S.stat&&b.dataset.s===S.slot);
 $('stat').value=w.length?'':S.stat;$('srct').textContent=n===9?'All sources':n+(n===1?' source':' sources');for(const k in T)$('ty-'+k).checked=S.types.includes(k);
 if(w.length){$('ti').textContent='Results';const P2=SL.flatMap(s=>ALLST.map(t=>[s,t])).filter(([s,t])=>w.every(x=>(s+' '+t).toLowerCase().includes(x)));
@@ -329,6 +340,7 @@ if(P2.length)h=P2.map(([s,t])=>line(s,t,s+' '+t)).join('');
 else{const m=rows.filter(r=>!r.any&&S.types.includes(r.ty)&&w.every(x=>[r.slot,r.name,r.who,r.pl,r.eff,r.note,T[r.ty],...r.stats.map(s=>s[0])].join(' ').toLowerCase().includes(x)));h=m.map(r=>`<div class="d">${item({...r,name:r.slot+': '+r.name,eff:r.eff||r.stats.map(s=>`+${s[1]} ${s[0]}`).join(', ')})}</div>`).join('');$('out').innerHTML=h||'<p class="none">No matches.</p>';return}}
 else if(S.stat){$('ti').textContent=S.stat;h=SL.map(s=>line(s,S.stat,flat(S.stat)?s:icon(s)+s)).join('')}
 else{$('ti').textContent=S.slot;h=ALLST.map(t=>line(S.slot,t,t)).join('')}
+const all=[...shown.values()];if(all.length)$('hv').textContent=`Have ${all.filter(Boolean).length} of ${all.length}`;
 $('out').innerHTML=h?(h.includes('class="lb"')?HD:'')+h:'<p class="none">Nothing here with these sources.</p>'}
 const go=(s,t)=>{S.slot=s||S.slot;S.stat=t;S.open='';S.q=$('q').value='';const h=t?'stat-'+slug(t):slug(S.slot);if(location.hash.slice(1)!==h)location.hash=h;draw()};
 const read=()=>{const h=location.hash.slice(1),[a,b]=h.split('--');const t=ALLST.find(x=>'stat-'+slug(x)===h),s=SL.find(x=>slug(x)===a);if(S.stat!==(t||'')||(s&&s!==S.slot))S.open='';S.stat=t||'';if(s)S.slot=s;draw()};
@@ -336,6 +348,8 @@ $('sl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(
 $('stat').addEventListener('change',e=>go('',e.target.value));
 $('q').addEventListener('input',e=>{S.q=e.target.value.trim();S.open='';draw()});
 $('out').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;S.open=S.open===k?'':k;draw();const x=document.querySelector(`[data-k="${k}"]`);x.focus({preventScroll:true});const d=x.parentElement.querySelector('.d');if(d&&d.getBoundingClientRect().bottom>innerHeight)d.scrollIntoView({block:'nearest'})});
+$('out').addEventListener('change',e=>{const k=e.target.dataset.own;if(!k)return;readOwn();if(e.target.checked)own.add(k);else own.delete(k);try{localStorage.setItem('ench-own',JSON.stringify([...own]))}catch(x){}draw();const n=[...document.querySelectorAll('[data-own]')].find(x=>x.dataset.own===k);if(n)n.focus({preventScroll:true})});
+addEventListener('storage',e=>{if(e.key==='ench-own'){readOwn();draw()}});
 $('pop').addEventListener('change',e=>{S.types=e.target.checked?S.types+e.target.value:S.types.replace(e.target.value,'');S.open='';try{localStorage.setItem('ench2',JSON.stringify({types:S.types}))}catch(e){}draw()});
 document.addEventListener('click',e=>{if(!$('src').contains(e.target))$('src').open=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('src').open=false});
