@@ -637,14 +637,16 @@ it. A rewrite in `next.config.ts` gives it the clean address. Its copy lives in
 the file too, not in `src/content/`; only its project card does. Its colours
 follow the transmog planner's (`transmog.css`), copied by hand, so change them
 in both. The address fragment is the view (`#chest`, `#stat-stamina`), and the
-source filter, faction and the formulas ticked off with I have this
+source filter, faction, region and realm type, and the formulas ticked off with I have this
 (`ench-own`, a list of `slot|name`) live in `localStorage`. The card a pasted link shows
 is `public/enchant-finder-share.png`, drawn by
 `node scripts/make-enchant-share.mjs`.
 
-Auction prices are the day's lowest buyout on the US PvP auction houses, one
-per faction, and follow the page's Alliance/Horde switch. The page asks
-`/enchant-finder/prices/<faction>`, which asks Umbral Market's free API for
+Auction prices are the day's lowest buyout on one auction house: the picked
+region and realm type (US PvP to start) and the Alliance/Horde switch. Which
+house is which realm type is Umbral Market's matching, which it marks
+unconfirmed, and the page says so. The page asks
+`/enchant-finder/prices/<region>/<realm type>/<faction>`, which asks Umbral Market's free API for
 that house's daily history and keeps only the formulas
 (`src/lib/enchants/prices.ts`, pure and tested; `FORMULAS` maps each enchant
 to its item id). Nothing is stored: the CDN holds the answer for a day, and

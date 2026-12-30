@@ -4,14 +4,26 @@
  * of one WoW Forever auction house. Pure, so it is tested without the network.
  */
 
-/** US PvP auction houses, by Umbral Market's ids (`/api/forever/v1/houses?region=us`). */
-export const HOUSES = { alliance: 110, horde: 113 } as const;
-export type Faction = keyof typeof HOUSES;
+const REGIONS = ["us", "eu"];
 
-export const isFaction = (v: string): v is Faction => Object.hasOwn(HOUSES, v);
+/**
+ * Auction houses by realm type and faction (`/api/forever/v1/houses`). Both
+ * regions use the same ids. The realm types are Umbral Market's own matching,
+ * which it marks unconfirmed: Blizzard's data does not say.
+ */
+const HOUSES: Record<string, Record<string, number>> = {
+  pvp: { alliance: 110, horde: 113 },
+  pve: { alliance: 111, horde: 114 },
+  rp: { alliance: 119, horde: 120 },
+  rppvp: { alliance: 123, horde: 124 },
+};
 
-export const historyUrl = (faction: Faction) =>
-  `https://umbralmarket.com/api/forever/v1/history?region=us&house=${HOUSES[faction]}`;
+/** Where to ask for one auction house's daily history. Null for one that does not exist. */
+export function historyUrl(region: string, realm: string, faction: string): string | null {
+  const factions = Object.hasOwn(HOUSES, realm) ? HOUSES[realm] : {};
+  if (!REGIONS.includes(region) || !Object.hasOwn(factions, faction)) return null;
+  return `https://umbralmarket.com/api/forever/v1/history?region=${region}&house=${factions[faction]}`;
+}
 
 /**
  * The formula's item id for each enchant that can drop or be bought with gold,

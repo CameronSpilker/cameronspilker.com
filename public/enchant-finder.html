@@ -38,7 +38,7 @@ h1{font-size:clamp(22px,6vw,30px);line-height:1.1;margin:0}
 .sl button{border:1px solid var(--line);border-radius:4px;background:var(--well);box-shadow:0 0 0 1px #000,inset 0 0 10px #000;color:var(--soft);padding:7px 2px 5px;font-weight:600;font-size:12px;line-height:1.15;display:grid;justify-items:center;gap:3px}
 .sl button:hover{border-color:var(--edge-hi)}.sl [aria-pressed=true]{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 1px #000,0 0 10px #ffd1008c,inset 0 0 10px #000}
 svg.i{width:30px;height:30px}
-.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:12px}@media (min-width:640px){.f{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:12px}#q{grid-column:1/-1}@media (min-width:760px){.f{grid-template-columns:1.1fr 1.25fr 1fr 1fr 1fr}#q{grid-column:auto}}
 #fac{display:grid;grid-template-columns:1fr 1fr;height:44px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--well)}#fac button{border:0;padding:0;background:none;color:var(--soft);font-size:14px;font-weight:600}#fac [aria-pressed=true]{background:#3a2d14;color:var(--gold)}#fac button:focus-visible{outline-offset:-2px}
 input[type=search],select,summary{width:100%;height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--well);box-shadow:inset 0 1px 6px #000}
 summary{display:flex;align-items:center;list-style:none;white-space:nowrap;overflow:hidden}summary::-webkit-details-marker{display:none}
@@ -47,7 +47,7 @@ summary{display:flex;align-items:center;list-style:none;white-space:nowrap;overf
 .pop label{display:flex;gap:10px;align-items:center;min-height:42px}.pop input{width:20px;height:20px;accent-color:var(--gold);flex:none}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:16px 0 8px}
 h2{font-size:22px;line-height:1.1;margin:0}
-.key{display:flex;gap:5px}.tag{border-radius:3px;padding:2px 8px;font:700 12px/1.4 system-ui,sans-serif;color:#fff;white-space:nowrap}
+.key{display:flex;flex:none;gap:5px}.tag{border-radius:3px;padding:2px 8px;font:700 12px/1.4 system-ui,sans-serif;color:#fff;white-space:nowrap}
 .row{display:grid;grid-template-columns:88px repeat(3,minmax(0,1fr));gap:5px;margin-bottom:5px}
 .hd{font-size:14px;color:var(--soft);text-align:center;margin-bottom:3px}
 .lb{align-self:center;font-weight:600;font-size:14px;line-height:1.1;display:flex;align-items:center;gap:6px}.lb svg.i{width:24px;height:24px;flex:none}
@@ -72,7 +72,7 @@ footer{padding-block:20px 40px;font-size:14px;color:var(--soft)}footer>a{color:v
 @media (max-width:359px){.w{padding-inline:10px}.f{gap:5px}input[type=search],select,summary{padding:0 6px}.row{grid-template-columns:74px repeat(3,minmax(0,1fr));gap:4px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.c b.t,.lb{font-size:12.5px}.c span,.sl button{font-size:11px}.lb{gap:3px}#srct{font-size:14px}}
 </style>
 <header><div class="w"><div class="top"><div><h1>Enchant Finder</h1><small>WoW Forever</small></div><a href="/">cameronspilker.com</a></div><div class="sl" id="sl"></div></div></header>
-<div class="w f"><input id="q" type="search" placeholder="Search" aria-label="Search enchants" autocomplete="off"><div id="fac" role="group" aria-label="Faction"><button data-f="Alliance">Alliance</button><button data-f="Horde">Horde</button></div><select id="stat" aria-label="Compare one stat across all gear"></select>
+<div class="w f"><input id="q" type="search" placeholder="Search" aria-label="Search enchants" autocomplete="off"><div id="fac" role="group" aria-label="Faction"><button data-f="Alliance">Alliance</button><button data-f="Horde">Horde</button></div><select id="realm" aria-label="Region and realm type for auction prices"><optgroup label="Americas"><option value="us/pvp">US PvP</option><option value="us/pve">US PvE</option><option value="us/rp">US Roleplay</option><option value="us/rppvp">US RP PvP</option></optgroup><optgroup label="Europe"><option value="eu/pvp">EU PvP</option><option value="eu/pve">EU PvE</option><option value="eu/rp">EU Roleplay</option><option value="eu/rppvp">EU RP PvP</option></optgroup></select><select id="stat" aria-label="Compare one stat across all gear"></select>
 <details id="src"><summary><span id="srct"></span></summary><div class="pop" id="pop"></div></details></div>
 <main class="w"><div class="bar"><div class="hh"><h2 id="ti"></h2><small id="hv" aria-live="polite"></small></div><div class="key"><span class="tag e1">Easy</span><span class="tag e2">Medium</span><span class="tag e3">Hard</span></div></div><div id="out"></div></main>
 <footer class="w"><p id="cr" hidden></p><details><summary>About prices and data</summary>
@@ -310,14 +310,16 @@ let own=new Set();const readOwn=()=>{try{const o=JSON.parse(localStorage.getItem
 const has=g=>g.some(r=>own.has(r.key));let shown=new Map();
 const TICK='<svg class="tk" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
 let F='Alliance';try{if(localStorage.getItem('ench-faction')==='Horde')F='Horde'}catch(e){}
-// Today's prices for the faction's US PvP auction house. Until they arrive, or if they never do, the prices typed in above stand.
+// Today's prices for the chosen region, realm type and faction's auction house. Until they arrive, or if they never do, the prices typed in above stand.
+let realm='us/pvp';try{const x=localStorage.getItem('ench-realm');if([...$('realm').options].some(o=>o.value===x))realm=x}catch(e){}$('realm').value=realm;
+const house=()=>realm+'/'+F.toLowerCase(),place=()=>$('realm').selectedOptions[0].textContent+' '+F;
 const typed=rows.map(r=>r.ah),live={},about=$('ahp').textContent;
-function priced(){const L=live[F];rows.forEach((r,i)=>{const p=L&&L.prices[r.slot.replace(/^2H weapon$/,r.any?'Weapon':'2H weapon')+'|'+r.name];r.was=typed[i];r.id=p?p[0]:0;r.now=p&&p[1]?p[1]/1e4:0;r.wk=p&&p[2]?p[2]/1e4:0;
+function priced(){const L=live[house()];rows.forEach((r,i)=>{const p=L&&L.prices[r.slot.replace(/^2H weapon$/,r.any?'Weapon':'2H weapon')+'|'+r.name];r.was=typed[i];r.id=p?p[0]:0;r.now=p&&p[1]?p[1]/1e4:0;r.wk=p&&p[2]?p[2]/1e4:0;
 r.ah='TV'.includes(r.ty)?0:p?r.now:typed[i];r.ease=rate(r.ty,r.note,r.ah||typed[i])});
 const d=L&&new Date(L.day*1e3).toLocaleDateString('en-US',{month:'long',day:'numeric',timeZone:'UTC'});$('cr').hidden=!L;
-$('cr').innerHTML=L?`US PvP ${F} prices, ${d}. <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a>`:'';
-$('ahp').textContent=L?`Auction prices (AH) are the lowest buyout of the day on the US PvP ${F} auction house, checked about once a day. Other realm types and regions differ.`:about}
-async function load(){const f=F;if(live[f])return;try{const x=await fetch('/enchant-finder/prices/'+f.toLowerCase());if(!x.ok)return;const j=await x.json();if(!j.prices)return;live[f]=j;if(f===F){priced();draw()}}catch(e){}}
+$('cr').innerHTML=L?`${place()} prices, ${d}. <a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a>`:'';
+$('ahp').textContent=L?`Auction prices (AH) are the lowest buyout of the day on the ${place()} auction house, checked about once a day. Pick your region and realm type at the top. Umbral Market matches auction houses to realm types itself and marks that unconfirmed, so check a price in game.`:about}
+async function load(){const f=house();if(live[f])return;try{const x=await fetch('/enchant-finder/prices/'+f);if(!x.ok)return;const j=await x.json();if(!j.prices)return;live[f]=j;if(f===house()){priced();draw()}}catch(e){}}
 // keep only the places, and the names paired with them, that the chosen faction can use
 function mine(r){const a=r.pl?r.pl.split(';'):[],n=r.who.split(' or '),ok=x=>!x.includes(F==='Alliance'?'Horde':'Alliance'),pair=a.length>1&&n.length===a.length;
 if(a.length&&!a.some(ok))return{who:`No ${F} vendor found, so check the auction house`,pl:[]};
@@ -355,5 +357,6 @@ document.addEventListener('click',e=>{if(!$('src').contains(e.target))$('src').o
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('src').open=false});
 const fac=()=>{for(const b of $('fac').children)b.setAttribute('aria-pressed',b.dataset.f===F)};
 $('fac').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F=b.dataset.f;try{localStorage.setItem('ench-faction',F)}catch(e){}fac();priced();draw();load()});fac();
+$('realm').addEventListener('change',e=>{realm=e.target.value;try{localStorage.setItem('ench-realm',realm)}catch(x){}priced();draw();load()});
 addEventListener('hashchange',read);read();load();
 }</script></body></html>
