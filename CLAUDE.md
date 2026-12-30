@@ -637,7 +637,8 @@ it. A rewrite in `next.config.ts` gives it the clean address. Its copy lives in
 the file too, not in `src/content/`; only its project card does. Its colours
 follow the transmog planner's (`transmog.css`), copied by hand, so change them
 in both. The address fragment is the view (`#chest`, `#stat-stamina`), and the
-source filter and faction live in `localStorage`. The card a pasted link shows
+source filter, faction and the formulas ticked off with I have this
+(`ench-own`, a list of `slot|name`) live in `localStorage`. The card a pasted link shows
 is `public/enchant-finder-share.png`, drawn by
 `node scripts/make-enchant-share.mjs`.
 
