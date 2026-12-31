@@ -140,7 +140,6 @@ export const covered = {
     started: "Started it",
     you: "You",
     stack: "Stack",
-    rebought: "Rebought once",
   },
 
   /**
@@ -335,7 +334,6 @@ export const covered = {
     inPlay: "In play",
     profit: "Up or down",
     record: "Record",
-    rebought: "Rebuy",
     up: "up",
     down: "down",
     even: "even",
