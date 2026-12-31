@@ -3,14 +3,14 @@
  *
  * Covered's pure parts: lines from each side, grading a final score, even
  * money payouts, the words on the bet slip, the ESPN reader (against a
- * trimmed copy of the real feed), rebuys, stakes and standings.
+ * trimmed copy of the real feed), added chips, stakes and standings.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { chips, coverRule, formatLine, needParts, needs, grade, payout, sideLine, signedChips } from "./lines.ts";
 import { dayLabel, nflPlayoffRound, readEvent, readHomeLine, readScoreboard, roundName, tournamentRound } from "./espn.ts";
-import { canRebuy, checkStake, cleanStartingChips, cleanUsername, rankStandings } from "./rules.ts";
+import { checkStake, cleanAddedChips, cleanStartingChips, cleanUsername, rankStandings } from "./rules.ts";
 import { LAST_MS, lockStage, SOON_MS } from "./kickoff.ts";
 import { findSlate, onBoard, openSlates, SLATES, SPORTS as SPORTS_FOR_TEST, syncDays } from "./slates.ts";
 
@@ -111,12 +111,11 @@ test("round names lose their sponsors", () => {
   assert.equal(roundName("College Football Playoff National Championship Presented by AT&T"), "National Championship");
 });
 
-test("a rebuy is for someone who is out", () => {
-  assert.equal(canRebuy({ balance: 0, inPlay: 0, rebuys: 0 }, true), true);
-  assert.equal(canRebuy({ balance: 0, inPlay: 0, rebuys: 0 }, false), false, "the league has rebuys off");
-  assert.equal(canRebuy({ balance: 0, inPlay: 100, rebuys: 0 }, true), false, "a bet still riding");
-  assert.equal(canRebuy({ balance: 5, inPlay: 0, rebuys: 0 }, true), false);
-  assert.equal(canRebuy({ balance: 0, inPlay: 0, rebuys: 1 }, true), false, "only one");
+test("chips added to everyone are a whole number from 1 to 100,000", () => {
+  assert.equal(cleanAddedChips("500"), 500);
+  assert.equal(cleanAddedChips(" 1,000 "), 1000);
+  assert.equal(cleanAddedChips("100000"), 100_000);
+  for (const bad of ["", "0", "-500", "2.5", "1e3", "100001", "abc", null]) assert.equal(cleanAddedChips(bad), null, String(bad));
 });
 
 test("stakes are whole chips within the balance", () => {
@@ -128,7 +127,7 @@ test("stakes are whole chips within the balance", () => {
   assert.deepEqual(checkStake("abc", 1000), { ok: false, reason: "not_a_number" });
 });
 
-test("standings rank by profit, so a rebuy lifts no one", () => {
+test("standings rank by profit, so added chips lift no one", () => {
   const rows = rankStandings([
     { userId: "a", balance: 1000, inPlay: 0, profit: 0 },
     // Went broke, rebought: more chips than b, but down 1,000.

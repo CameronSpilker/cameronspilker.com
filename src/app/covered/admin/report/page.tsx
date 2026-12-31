@@ -50,7 +50,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const settled = by("payout");
   const net = results.reduce((s, r) => s + r.paid - r.staked, 0);
   const tiles = [
-    { label: t.tiles.issued, value: chips(by("join").total + by("rebuy").total), sub: t.tiles.issuedSub(by("join").n, by("rebuy").n) },
+    { label: t.tiles.issued, value: chips(by("join").total + by("rebuy").total + by("added").total), sub: t.tiles.issuedSub(by("join").n, by("added").n) },
     { label: t.tiles.wagered, value: chips(-by("stake").total), sub: t.tiles.wageredSub(by("stake").n) },
     { label: t.tiles.takenBack, value: chips(by("take_back").total), sub: t.tiles.takenBackSub(by("take_back").n) },
     { label: t.tiles.paid, value: chips(settled.total), sub: t.tiles.paidSub(settled.n) },

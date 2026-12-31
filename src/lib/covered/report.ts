@@ -4,7 +4,7 @@
  * server/report.ts.
  */
 
-export const LEDGER_KINDS = ["join", "rebuy", "stake", "take_back", "payout"] as const;
+export const LEDGER_KINDS = ["join", "rebuy", "added", "stake", "take_back", "payout"] as const;
 export type LedgerKind = (typeof LEDGER_KINDS)[number];
 
 export type ReportFilter = {

@@ -6,7 +6,7 @@ import { InviteButton } from "./InviteButton";
 import { RulesButton } from "./Rules";
 
 type LeagueLink = { code: string; name: string; slate: string };
-type ThisLeague = LeagueLink & { startingChips: number; rebuysOn: boolean };
+type ThisLeague = LeagueLink & { startingChips: number; addedChips: number };
 
 /**
  * The top of a league's page, saying plainly which league this is. Its name
@@ -67,7 +67,7 @@ export function LeagueBar({
         </div>
       </details>
       <div className="flex shrink-0 items-center gap-2">
-        <RulesButton startingChips={league.startingChips} rebuysOn={league.rebuysOn} />
+        <RulesButton startingChips={league.startingChips} addedChips={league.addedChips} />
         <Link href={settingsHref} className="cv-btn-ghost px-3 sm:px-4" aria-label={t.settings}>
           <Sliders size={16} />
           <span className="hidden sm:inline">{t.settings}</span>

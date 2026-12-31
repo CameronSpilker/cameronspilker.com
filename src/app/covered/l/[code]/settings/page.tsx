@@ -6,6 +6,7 @@ import { findSlate } from "@/lib/covered/slates";
 import { isAdminEmail } from "@/lib/covered/server/db";
 import { canManage, leagueForMember, members as loadMembers } from "@/lib/covered/server/store";
 import { CoveredChrome } from "@/components/covered/CoveredChrome";
+import { AddChipsForm } from "@/components/covered/AddChipsForm";
 import { Avatar } from "@/components/covered/Avatar";
 import { InviteButton } from "@/components/covered/InviteButton";
 import { LeagueSettingsForm } from "@/components/covered/LeagueSettingsForm";
@@ -18,7 +19,7 @@ export const dynamic = "force-dynamic";
 /**
  * A league's settings: its rules, its invite and everyone in it. Every member
  * can read it; only the person who started the league (or an admin) can
- * change the name and whether a rebuy is allowed.
+ * change the name or add chips to every player.
  */
 export default async function LeagueSettingsPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -43,7 +44,7 @@ export default async function LeagueSettingsPage({ params }: { params: Promise<{
 
         <section className="cv-panel mt-6 space-y-4 p-5">
           <h2 className="cv-label">{t.rules}</h2>
-          <RulesList startingChips={league.startingChips} rebuysOn={league.rebuysOn} />
+          <RulesList startingChips={league.startingChips} addedChips={league.addedChips} />
           <div className="border-t border-[var(--cv-line)]" />
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
             <dt className="cv-label pt-0.5">{t.games}</dt>
@@ -53,12 +54,12 @@ export default async function LeagueSettingsPage({ params }: { params: Promise<{
               <span className="font-bold">{chips(league.startingChips)}</span>
               <span className="block text-[var(--cv-dim)]">{t.chipsFixed}</span>
             </dd>
-            {!editable && (
+            {league.addedChips > 0 && (
               <>
-                <dt className="cv-label pt-0.5">{t.rebuys}</dt>
+                <dt className="cv-label pt-0.5">{t.added}</dt>
                 <dd>
-                  <span className="font-bold">{league.rebuysOn ? t.rebuysOn : t.rebuysOff}</span>
-                  <span className="block text-[var(--cv-dim)]">{league.rebuysOn ? copy.rebuy.on : copy.rebuy.off}</span>
+                  <span className="font-bold">{chips(league.addedChips)}</span>
+                  <span className="block text-[var(--cv-dim)]">{t.addedNote}</span>
                 </dd>
               </>
             )}
@@ -66,12 +67,22 @@ export default async function LeagueSettingsPage({ params }: { params: Promise<{
           {editable ? (
             <div className="border-t border-[var(--cv-line)] pt-4">
               <p className="mb-4 text-sm text-[var(--cv-dim)]">{league.createdBy === user.id ? t.youCanChange : t.adminCanChange}</p>
-              <LeagueSettingsForm code={league.code} name={league.name} rebuysOn={league.rebuysOn} />
+              <LeagueSettingsForm code={league.code} name={league.name} />
             </div>
           ) : (
             maker && <p className="border-t border-[var(--cv-line)] pt-4 text-sm text-[var(--cv-dim)]">{t.whoCanChange(maker.displayName)}</p>
           )}
         </section>
+
+        {editable && (
+          <section className="cv-panel mt-6 space-y-4 p-5">
+            <div>
+              <h2 className="cv-label">{copy.addChips.title}</h2>
+              <p className="mt-1 text-sm text-[var(--cv-dim)]">{copy.addChips.body}</p>
+            </div>
+            <AddChipsForm code={league.code} players={people.length} />
+          </section>
+        )}
 
         <section className="mt-6 flex items-center justify-between gap-3">
           <div className="min-w-0">

@@ -5,10 +5,10 @@ import { covered as copy } from "@/content/covered";
 import { chips } from "@/lib/covered/lines";
 import { Book, Lock } from "./Icons";
 
-type LeagueRules = { startingChips: number; rebuysOn: boolean };
+type LeagueRules = { startingChips: number; addedChips: number };
 
 /** The rules as short bullets, kickoff first. The same list in the sheet and on the settings page. */
-export function RulesList({ startingChips, rebuysOn }: LeagueRules) {
+export function RulesList({ startingChips, addedChips }: LeagueRules) {
   const t = copy.rules;
   return (
     <ul className="space-y-2.5 text-[0.9375rem] leading-snug">
@@ -18,7 +18,7 @@ export function RulesList({ startingChips, rebuysOn }: LeagueRules) {
           <b className="font-extrabold">{t.kickoff.lead}</b> {t.kickoff.text}
         </span>
       </li>
-      {t.list(chips(startingChips), rebuysOn).map((line) => (
+      {t.list(chips(startingChips), addedChips > 0 ? chips(addedChips) : null).map((line) => (
         <li key={line} className="grid grid-cols-[1.25rem_1fr] gap-2 px-2.5">
           <span aria-hidden="true" className="mt-[0.45rem] h-1.5 w-1.5 bg-[var(--cv-text)]" />
           <span>{line}</span>

@@ -92,7 +92,7 @@ export default async function CoveredHome() {
                 wins={view.me.wins}
                 losses={view.me.losses}
                 streak={view.myStreak}
-                startingChips={primary.startingChips}
+                startingChips={primary.chipsEach}
                 spark={view.spark}
               />
             </div>

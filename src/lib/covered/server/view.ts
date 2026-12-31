@@ -61,7 +61,7 @@ export async function leagueView(league: League, userId: string) {
     points: lines.get(p.userId) ?? [],
   }));
   const mine = lines.get(userId) ?? [];
-  const spark = mine.map((p, i) => ({ value: league.startingChips + p.profit, delta: p.profit - (i > 0 ? mine[i - 1].profit : 0) }));
+  const spark = mine.map((p, i) => ({ value: league.chipsEach + p.profit, delta: p.profit - (i > 0 ? mine[i - 1].profit : 0) }));
 
   const slate = findSlate(league.slate);
   const now = Date.now();

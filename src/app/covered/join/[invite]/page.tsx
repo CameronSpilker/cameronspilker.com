@@ -31,7 +31,7 @@ export default async function JoinPage({ params }: { params: Promise<{ invite: s
           <>
             <h1 className="cv-wordmark mt-6 text-4xl">{t.title(league.name)}</h1>
             <p className="cv-num mt-3 text-sm text-[var(--cv-dim)]">
-              {t.body(findSlate(league.slate)?.label ?? "", chips(league.startingChips), league.members)}
+              {t.body(findSlate(league.slate)?.label ?? "", chips(league.chipsEach), league.members)}
             </p>
             <div className="mt-8">
               {!user ? (

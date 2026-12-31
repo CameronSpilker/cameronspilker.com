@@ -62,8 +62,11 @@ create table if not exists covered.leagues (
   created_by      uuid not null references covered.users (id),
   created_at      timestamptz not null default now()
 );
--- Whether someone who goes broke may buy back in once. The league's maker
--- turns it on in league settings; off unless they do.
+-- Chips added to every player since the league began, per player. Someone who
+-- joins later starts with these too, so everyone has been given the same.
+alter table covered.leagues add column if not exists added_chips integer not null default 0 check (added_chips >= 0);
+-- Leagues once allowed a rebuy. Adding chips to everyone replaced it, and
+-- nothing reads this now.
 alter table covered.leagues add column if not exists rebuys_on boolean not null default false;
 -- When the person finished or skipped the first sign in tour. Null until then.
 alter table covered.users add column if not exists toured_at timestamptz;
@@ -73,6 +76,7 @@ create table if not exists covered.members (
   user_id    uuid not null references covered.users (id) on delete cascade,
   -- Chips not on a bet. Changed only inside a transaction that locks this row.
   balance    integer not null check (balance >= 0),
+  -- From when a league could allow one rebuy. Kept as history.
   rebuys     integer not null default 0 check (rebuys between 0 and 1),
   joined_at  timestamptz not null default now(),
   primary key (league_id, user_id)
@@ -135,7 +139,8 @@ create table if not exists covered.sync_state (
 -- balance is always the sum of their rows here, so this is the record to
 -- report from and to check balances against (covered.ledger_check, below).
 --   join      the starting chips, when someone makes or joins a league
---   rebuy     the one rebuy
+--   rebuy     a rebuy, from when leagues could allow one
+--   added     chips added to every player at once, from league settings
 --   stake     chips put on a bet (negative)
 --   take_back a bet taken back before kickoff (its stake returned)
 --   payout    a bet settled: twice the stake, the stake, or 0 for a loss
@@ -145,7 +150,7 @@ create table if not exists covered.ledger (
   id             bigint generated always as identity primary key,
   league_id      uuid not null references covered.leagues (id) on delete cascade,
   user_id        uuid not null references covered.users (id) on delete cascade,
-  kind           text not null check (kind in ('join', 'rebuy', 'stake', 'take_back', 'payout')),
+  kind           text not null check (kind in ('join', 'rebuy', 'added', 'stake', 'take_back', 'payout')),
   -- Signed: what this row did to the balance.
   amount         integer not null,
   -- The balance just after. Null only on rows backfilled from older data.
@@ -156,6 +161,10 @@ create table if not exists covered.ledger (
   detail         jsonb not null default '{}',
   at             timestamptz not null default now()
 );
+-- A ledger made before 'added' existed gets the wider check.
+alter table covered.ledger drop constraint if exists ledger_kind_check;
+alter table covered.ledger add constraint ledger_kind_check
+  check (kind in ('join', 'rebuy', 'added', 'stake', 'take_back', 'payout'));
 create index if not exists ledger_member on covered.ledger (league_id, user_id, at);
 create index if not exists ledger_bet on covered.ledger (bet_id) where bet_id is not null;
 
