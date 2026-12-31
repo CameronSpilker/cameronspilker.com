@@ -16,7 +16,6 @@ export type StandingRow = {
   balance: number;
   inPlay: number;
   profit: number;
-  rebuys: number;
   wins: number;
   losses: number;
   /** Results of the last few settled bets, oldest first. */
@@ -135,11 +134,6 @@ export function Standings({ league, rows }: { league: string; rows: StandingRow[
                       </span>
                     )}
                     <span className="cv-num text-[0.6875rem] whitespace-nowrap text-[var(--cv-dim)]">{chips(r.balance + r.inPlay)}</span>
-                    {r.rebuys > 0 && (
-                      <span className="cv-num shrink-0 rounded-full border border-[var(--cv-text)] px-1.5 text-[0.5625rem] font-bold uppercase">
-                        {t.rebought}
-                      </span>
-                    )}
                     <span className="relative ml-auto h-4 w-12 shrink-0 sm:w-20" aria-hidden="true">
                       <span className="absolute inset-y-0 left-1/2 border-l border-[var(--cv-dim)]" />
                       {r.profit !== 0 && (

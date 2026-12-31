@@ -198,7 +198,8 @@ The rules, all in `src/lib/covered` and tested in `covered.test.ts`:
   its settings, always the same amount to every player. `leagues.added_chips`
   keeps the total per player, and someone who joins later starts with it too.
   Standings rank by profit on settled bets, so added chips lift no one. An
-  old rebuy still shows as history (`members.rebuys`).
+  old rebuy shows only in league settings and the report (`members.rebuys`),
+  not in the standings.
 - Other people's bets on a game stay hidden until it kicks off.
 
 How it stays private and honest:
