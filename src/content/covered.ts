@@ -83,7 +83,7 @@ export const covered = {
     },
     rules: [
       { title: "Spreads only, even money", body: "Cover and you double your bet. Miss and you lose it. Land on the number and you get it back." },
-      { title: "One stack each", body: "A league starts everyone on 1,000, 5,000 or 10,000 chips. Run out and you are done, unless the league turns on one rebuy." },
+      { title: "One stack each", body: "A league starts everyone on 1,000, 5,000 or 10,000 chips. If more are added later, everyone gets the same." },
       { title: "Picks stay secret", body: "Nobody sees anyone else's bets on a game until it kicks off." },
     ],
     sports: "On the board",
@@ -132,16 +132,15 @@ export const covered = {
     games: "Games",
     chips: "Starting chips",
     chipsFixed: "Set when the league started, so everyone began level.",
-    rebuys: "Rebuy",
-    rebuysOn: "On",
-    rebuysOff: "Off",
+    added: "Added since",
+    addedNote: "To every player. Anyone new gets them too.",
     invite: "Invite",
     inviteBody: "Anyone with the link can join.",
     players: (n: number) => (n === 1 ? "1 player" : `${n} players`),
     started: "Started it",
     you: "You",
     stack: "Stack",
-    rebought: "Used their rebuy",
+    rebought: "Rebought once",
   },
 
   /**
@@ -194,7 +193,7 @@ export const covered = {
     title: "How Covered works",
     close: "Close",
     kickoff: { lead: "Betting closes at kickoff.", text: "Once a game starts, no new bets." },
-    list: (startingChips: string, rebuysOn: boolean) => [
+    list: (startingChips: string, addedChips: string | null) => [
       "Take a bet back any time before kickoff.",
       "Point spreads only. Cover and you double your chips.",
       "A minus line is the favourite: −6.5 means they must win by 7 or more.",
@@ -202,15 +201,26 @@ export const covered = {
       "Land on the number, or the game is called off: you get your chips back.",
       "Your line is locked the moment you bet.",
       "Nobody sees your picks until kickoff.",
-      `Everyone starts on ${startingChips} chips. ${rebuysOn ? "Run out and you get one rebuy." : "No rebuys in this league."}`,
+      `Everyone starts on ${startingChips} chips. ${addedChips ? `${addedChips} more have been added for everyone since.` : "If more are added, everyone gets the same."}`,
     ],
   },
 
-  /** The rebuy switch, the same words on the new league form and in settings. */
-  rebuy: {
-    label: "Allow a rebuy",
-    on: "Anyone who runs out of chips, with nothing still riding, can buy back in once for the starting amount. Standings rank by profit, so a rebuy lifts no one.",
-    off: "Off: run out of chips and you are done for the season.",
+  /** Adding chips to every player, in league settings. */
+  addChips: {
+    title: "Add chips for everyone",
+    body: "Every player gets the same amount, and so does anyone who joins later. Standings rank by profit, so places do not change.",
+    amount: "Chips for each player",
+    placeholder: "500",
+    bad: (max: string) => `Use a whole number from 1 to ${max}.`,
+    addEmpty: "Add chips to everyone",
+    add: (chips: string) => `Add ${chips} to everyone`,
+    confirm: (chips: string, players: number) =>
+      `${players === 1 ? "The 1 player" : `All ${players} players`} will get ${chips} chips. This cannot be undone.`,
+    yes: (chips: string) => `Yes, add ${chips} each`,
+    cancel: "Cancel",
+    done: (chips: string) => `Done. Everyone got ${chips} chips.`,
+    limit: "That is more than one league can add.",
+    failed: "That did not work. Refresh the page and try again.",
   },
 
   /** A game's picks once it kicks off: who is on each side, and with how much. */
@@ -300,8 +310,7 @@ export const covered = {
     slateHint: "A league plays one slate. For another sport or season, start another league; the same friends can join both.",
     dates: (from: string, to: string) => `${from} to ${to}`,
     chips: "Starting chips",
-    chipsHint: "Everyone starts with this.",
-    rebuyHint: "You can change this later in league settings.",
+    chipsHint: "Everyone starts with this. You can add more for everyone later, in league settings.",
     create: "Start the league",
   },
 
@@ -326,8 +335,6 @@ export const covered = {
     inPlay: "In play",
     profit: "Up or down",
     record: "Record",
-    rebuy: (chips: string) => `Rebuy ${chips} chips`,
-    rebuyHint: "You are out of chips. This league allows one rebuy for the season. It counts as chips to spend, not chips won.",
     rebought: "Rebuy",
     up: "up",
     down: "down",
@@ -558,10 +565,10 @@ export const covered = {
     download: "Download the ledger as CSV",
     downloadNote: "The CSV has every entry that matches the filters, up to 50,000.",
     days: "Days are Eastern time.",
-    kinds: { join: "Join", rebuy: "Rebuy", stake: "Bet placed", take_back: "Taken back", payout: "Settled" },
+    kinds: { join: "Join", rebuy: "Rebuy", added: "Added to everyone", stake: "Bet placed", take_back: "Taken back", payout: "Settled" },
     tiles: {
       issued: "Chips handed out",
-      issuedSub: (joins: number, rebuys: number) => `${joins} ${joins === 1 ? "join" : "joins"} · ${rebuys} ${rebuys === 1 ? "rebuy" : "rebuys"}`,
+      issuedSub: (joins: number, added: number) => `${joins} ${joins === 1 ? "join" : "joins"} · ${added} added`,
       wagered: "Bet",
       wageredSub: (n: number) => `${n} ${n === 1 ? "bet" : "bets"} placed`,
       takenBack: "Taken back",

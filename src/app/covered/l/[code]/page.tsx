@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { covered as copy } from "@/content/covered";
-import { chips } from "@/lib/covered/lines";
-import { canRebuy } from "@/lib/covered/rules";
 import type { Side } from "@/lib/covered/types";
 import { findSlate } from "@/lib/covered/slates";
 import { isAdminEmail } from "@/lib/covered/server/db";
@@ -21,7 +19,6 @@ import { BadgeKey } from "@/components/covered/Badges";
 import { LeagueTabs, type Tab } from "@/components/covered/LeagueTabs";
 import { Tour } from "@/components/covered/Tour";
 import { CatchUp } from "@/components/covered/CatchUp";
-import { rebuyAction } from "../../actions";
 import { requireProfile } from "../../session";
 import { ArrowRight } from "@/components/covered/Icons";
 
@@ -72,7 +69,7 @@ export default async function LeaguePage({
     <>
       <CoveredChrome user={user} bar={false} />
       <LiveRefresh seconds={live ? 30 : 90} />
-      {tour ? <Tour startingChips={league.startingChips} replay={replay} /> : <CatchUp data={leagueCatchUp(v, user.id, since)} />}
+      {tour ? <Tour startingChips={league.chipsEach} replay={replay} /> : <CatchUp data={leagueCatchUp(v, user.id, since)} />}
       <main className="mx-auto w-full max-w-5xl px-4 pt-3 sm:px-6 sm:pt-6">
         <section>
           <LeagueBar league={league} leagues={leagues} inviteCode={league.inviteCode} settingsHref={`/covered/l/${league.code}/settings`} />
@@ -85,18 +82,10 @@ export default async function LeaguePage({
             wins={v.me.wins}
             losses={v.me.losses}
             streak={v.myStreak}
-            startingChips={league.startingChips}
+            startingChips={league.chipsEach}
             spark={v.spark}
           />
         </section>
-
-        {canRebuy(v.me, league.rebuysOn) && (
-          <form action={rebuyAction} className="cv-panel cv-ticket mt-4 space-y-3 p-4 px-5">
-            <p className="text-sm text-[var(--cv-dim)]">{t.rebuyHint}</p>
-            <input type="hidden" name="league" value={league.code} />
-            <button className="cv-btn w-full sm:w-auto">{t.rebuy(chips(league.startingChips))}</button>
-          </form>
-        )}
 
         <div className="mt-6">
           <LeagueTabs

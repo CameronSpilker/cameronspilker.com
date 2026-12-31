@@ -6,7 +6,7 @@
  */
 import type postgres from "postgres";
 import { randomCode } from "../../gifts/ids.ts";
-import { canRebuy } from "../rules.ts";
+import { MAX_ADDED_TOTAL } from "../rules.ts";
 import { sideLine } from "../lines.ts";
 import { findSlate } from "../slates.ts";
 import { localLogo } from "../logos.ts";
@@ -22,7 +22,7 @@ export class CoveredError extends Error {
       | "no_line"
       | "line_moved"
       | "too_big"
-      | "no_rebuy"
+      | "too_many_added"
       | "username_taken"
       | "already_member",
     public detail?: unknown,
@@ -103,8 +103,10 @@ export type League = {
   name: string;
   slate: string;
   startingChips: number;
-  /** Whether someone who goes broke may buy back in once. Off unless the maker turns it on. */
-  rebuysOn: boolean;
+  /** Chips added to every player since the league began, per player. */
+  addedChips: number;
+  /** What each player has been given: the starting chips and any added since. Someone new joins on this. */
+  chipsEach: number;
   createdBy: string;
 };
 
@@ -115,7 +117,7 @@ type LeagueRow = {
   name: string;
   slate: string;
   starting_chips: number;
-  rebuys_on: boolean;
+  added_chips: number;
   created_by: string;
 };
 
@@ -126,16 +128,17 @@ const toLeague = (r: LeagueRow): League => ({
   name: r.name,
   slate: r.slate,
   startingChips: r.starting_chips,
-  rebuysOn: r.rebuys_on,
+  addedChips: r.added_chips,
+  chipsEach: r.starting_chips + r.added_chips,
   createdBy: r.created_by,
 });
 
-export async function createLeague(userId: string, name: string, slate: string, startingChips: number, rebuysOn: boolean): Promise<string> {
+export async function createLeague(userId: string, name: string, slate: string, startingChips: number): Promise<string> {
   const sql = db();
   return sql.begin(async (tx) => {
     const rows = await tx<{ id: string; code: string }[]>`
-      insert into covered.leagues (code, invite_code, name, slate, starting_chips, rebuys_on, created_by)
-      values (${randomCode(8)}, ${randomCode(12)}, ${name}, ${slate}, ${startingChips}, ${rebuysOn}, ${userId})
+      insert into covered.leagues (code, invite_code, name, slate, starting_chips, created_by)
+      values (${randomCode(8)}, ${randomCode(12)}, ${name}, ${slate}, ${startingChips}, ${userId})
       returning id, code`;
     await tx`insert into covered.members (league_id, user_id, balance) values (${rows[0].id}, ${userId}, ${startingChips})`;
     await record(tx, { leagueId: rows[0].id, userId, kind: "join", amount: startingChips });
@@ -146,7 +149,7 @@ export async function createLeague(userId: string, name: string, slate: string, 
 /** A league by its page code, only for a member. */
 export async function leagueForMember(code: string, userId: string): Promise<League | null> {
   const rows = await db()<LeagueRow[]>`
-    select l.id, l.code, l.invite_code, l.name, l.slate, l.starting_chips, l.rebuys_on, l.created_by
+    select l.id, l.code, l.invite_code, l.name, l.slate, l.starting_chips, l.added_chips, l.created_by
     from covered.leagues l join covered.members m on m.league_id = l.id
     where l.code = ${code} and m.user_id = ${userId}`;
   return rows[0] ? toLeague(rows[0]) : null;
@@ -170,16 +173,31 @@ export function canManage(league: Pick<League, "createdBy">, user: { id: string 
   return admin || league.createdBy === user.id;
 }
 
-export type LeagueSettings = { name: string; rebuysOn: boolean };
+/** Starting chips and the slate stay as the league began. */
+export async function renameLeague(leagueId: string, name: string): Promise<void> {
+  await db()`update covered.leagues set name = ${name} where id = ${leagueId}`;
+}
 
-/** Name and rebuys. Starting chips and the slate stay as the league began. */
-export async function saveLeagueSettings(leagueId: string, s: LeagueSettings): Promise<void> {
-  await db()`update covered.leagues set name = ${s.name}, rebuys_on = ${s.rebuysOn} where id = ${leagueId}`;
+/**
+ * Adds the same chips to every player, with a ledger row each. The league row
+ * is changed first and stays locked, and joining waits on that lock, so
+ * someone joining at the same moment gets these chips exactly once.
+ */
+export async function addChips(leagueId: string, byUserId: string, amount: number): Promise<void> {
+  await db().begin(async (tx) => {
+    const raised = await tx`
+      update covered.leagues set added_chips = added_chips + ${amount}
+      where id = ${leagueId} and added_chips + ${amount} <= ${MAX_ADDED_TOTAL} returning 1`;
+    if (!raised.length) throw new CoveredError("too_many_added");
+    const people = await tx<{ user_id: string }[]>`
+      update covered.members set balance = balance + ${amount} where league_id = ${leagueId} returning user_id`;
+    for (const p of people) await record(tx, { leagueId, userId: p.user_id, kind: "added", amount, detail: { by: byUserId } });
+  });
 }
 
 export async function leagueByInvite(inviteCode: string): Promise<(League & { members: number }) | null> {
   const rows = await db()<(LeagueRow & { members: number })[]>`
-    select l.id, l.code, l.invite_code, l.name, l.slate, l.starting_chips, l.rebuys_on, l.created_by,
+    select l.id, l.code, l.invite_code, l.name, l.slate, l.starting_chips, l.added_chips, l.created_by,
            (select count(*)::int from covered.members m where m.league_id = l.id) as members
     from covered.leagues l where l.invite_code = ${inviteCode}`;
   return rows[0] ? { ...toLeague(rows[0]), members: rows[0].members } : null;
@@ -194,11 +212,14 @@ export async function joinLeague(inviteCode: string, userId: string): Promise<st
   const league = await leagueByInvite(inviteCode);
   if (!league) throw new CoveredError("not_found");
   await db().begin(async (tx) => {
+    // Read under a lock, so chips being added to everyone right now are either in this or still to come.
+    const [{ each }] = await tx<{ each: number }[]>`
+      select starting_chips + added_chips as each from covered.leagues where id = ${league.id} for share`;
     const added = await tx`
-      insert into covered.members (league_id, user_id, balance) values (${league.id}, ${userId}, ${league.startingChips})
+      insert into covered.members (league_id, user_id, balance) values (${league.id}, ${userId}, ${each})
       on conflict do nothing returning 1`;
     // Following the invite link again is not a second join.
-    if (added.length) await record(tx, { leagueId: league.id, userId, kind: "join", amount: league.startingChips });
+    if (added.length) await record(tx, { leagueId: league.id, userId, kind: "join", amount: each });
   });
   return league.code;
 }
@@ -246,6 +267,7 @@ export type MemberRow = {
   favTeamLogo: string | null;
   favTeamColor: string | null;
   balance: number;
+  /** 1 for someone who bought back in when leagues could allow it. */
   rebuys: number;
   inPlay: number;
   profit: number;
@@ -276,24 +298,6 @@ export async function members(leagueId: string): Promise<MemberRow[]> {
     // A team saved before logos were served from this site still gets the local copy.
     favTeamLogo: localLogo(favTeamId) ?? r.favTeamLogo,
   }));
-}
-
-export async function rebuy(leagueId: string, userId: string): Promise<void> {
-  await db().begin(async (tx) => {
-    const rows = await tx<{ balance: number; rebuys: number; starting: number; rebuys_on: boolean }[]>`
-      select m.balance, m.rebuys, l.starting_chips as starting, l.rebuys_on
-      from covered.members m join covered.leagues l on l.id = m.league_id
-      where m.league_id = ${leagueId} and m.user_id = ${userId} for update of m`;
-    const m = rows[0];
-    if (!m) throw new CoveredError("not_found");
-    const open = await tx<{ n: number }[]>`
-      select coalesce(sum(stake), 0)::int as n from covered.bets
-      where league_id = ${leagueId} and user_id = ${userId} and status = 'open'`;
-    if (!canRebuy({ balance: m.balance, inPlay: open[0].n, rebuys: m.rebuys }, m.rebuys_on)) throw new CoveredError("no_rebuy");
-    await tx`update covered.members set balance = balance + ${m.starting}, rebuys = rebuys + 1
-             where league_id = ${leagueId} and user_id = ${userId}`;
-    await record(tx, { leagueId, userId, kind: "rebuy", amount: m.starting });
-  });
 }
 
 /* Games ------------------------------------------------------------------ */

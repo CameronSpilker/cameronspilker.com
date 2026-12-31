@@ -10,6 +10,7 @@ import { safeNext } from "@/lib/covered/server/auth";
 import { freshen, settleFinished, syncAll } from "@/lib/covered/server/sync";
 import {
   CoveredError,
+  addChips,
   canManage,
   cancelBet,
   createLeague,
@@ -17,19 +18,18 @@ import {
   leagueForMember,
   markToured,
   placeBet,
-  rebuy,
-  saveLeagueSettings,
+  renameLeague,
   saveProfile,
   setManualLine,
   setManualResult,
 } from "@/lib/covered/server/store";
-import { checkStake, cleanStartingChips, cleanText, cleanUsername } from "@/lib/covered/rules";
+import { checkStake, cleanAddedChips, cleanStartingChips, cleanText, cleanUsername } from "@/lib/covered/rules";
 import { openSlates, SLATES } from "@/lib/covered/slates";
 import { localLogo } from "@/lib/covered/logos";
 import { isAdminEmail } from "@/lib/covered/server/db";
 import { requireAdmin, requireProfile, requireUser } from "./session";
 
-export type FormState = { error?: string; ok?: boolean; games?: number; settled?: number } | null;
+export type FormState = { error?: string; ok?: boolean; added?: number; games?: number; settled?: number } | null;
 
 /* Profile ---------------------------------------------------------------- */
 
@@ -85,20 +85,37 @@ export async function createLeagueAction(_prev: FormState, form: FormData): Prom
   if (!chips) return { error: "chips" };
   const slate = openSlates(Date.now()).find((s) => s.key === String(form.get("slate") ?? ""))?.key;
   if (!slate) return { error: "slate" };
-  const code = await createLeague(user.id, name, slate, chips, form.get("rebuys") === "on");
+  const code = await createLeague(user.id, name, slate, chips);
   redirect(`/covered/l/${code}`);
 }
 
-/** Name and rebuys, for the league's maker (or an admin). Anyone else gets nothing changed. */
+/** The name, for the league's maker (or an admin). Anyone else gets nothing changed. */
 export async function saveLeagueSettingsAction(_prev: FormState, form: FormData): Promise<FormState> {
   const user = await requireProfile();
   const league = await leagueForMember(String(form.get("league") ?? ""), user.id);
   if (!league || !canManage(league, user, isAdminEmail(user.email))) return { error: "generic" };
   const name = cleanText(form.get("name"), 2, 40);
   if (!name) return { error: "name" };
-  await saveLeagueSettings(league.id, { name, rebuysOn: form.get("rebuys") === "on" });
+  await renameLeague(league.id, name);
   revalidatePath(`/covered/l/${league.code}`, "layout");
   return { ok: true };
+}
+
+/** The same chips to every player, from the league's maker (or an admin). */
+export async function addChipsAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const user = await requireProfile();
+  const league = await leagueForMember(String(form.get("league") ?? ""), user.id);
+  if (!league || !canManage(league, user, isAdminEmail(user.email))) return { error: "generic" };
+  const amount = cleanAddedChips(form.get("amount"));
+  if (!amount) return { error: "generic" };
+  try {
+    await addChips(league.id, user.id, amount);
+  } catch (error) {
+    if (error instanceof CoveredError && error.code === "too_many_added") return { error: "limit" };
+    throw error;
+  }
+  revalidatePath("/covered", "layout");
+  return { ok: true, added: amount };
 }
 
 export async function joinLeagueAction(form: FormData): Promise<void> {
@@ -106,19 +123,6 @@ export async function joinLeagueAction(form: FormData): Promise<void> {
   const user = await requireProfile(`/covered/join/${invite}`);
   const code = await joinLeague(invite, user.id);
   redirect(`/covered/l/${code}`);
-}
-
-export async function rebuyAction(form: FormData): Promise<void> {
-  const user = await requireProfile();
-  const code = String(form.get("league") ?? "");
-  const league = await leagueForMember(code, user.id);
-  if (!league) redirect("/covered/home");
-  try {
-    await rebuy(league.id, user.id);
-  } catch (error) {
-    if (!(error instanceof CoveredError)) throw error;
-  }
-  revalidatePath(`/covered/l/${code}`);
 }
 
 /* Bets ------------------------------------------------------------------- */

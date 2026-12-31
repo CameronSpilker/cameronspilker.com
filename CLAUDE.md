@@ -193,11 +193,12 @@ The rules, all in `src/lib/covered` and tested in `covered.test.ts`:
 - A bet keeps the line it was placed at. If the line moved since the slip was
   opened, the bet is refused and the slip shows the new line.
 - Betting on a game closes at kickoff, and a bet can be taken back until then.
-- Everyone starts with the league's chips (1,000 by default). A rebuy is off
-  unless the league turns it on (`rebuys_on`, set when the league is started
-  and changeable in its settings); when on, it is one rebuy of the same
-  amount, only once they are at 0 with nothing in play. Standings rank by
-  profit on settled bets, so a rebuy lifts no one.
+- Everyone starts with the league's chips (1,000 by default). There is
+  no rebuy: the person who started the league (or an admin) can add chips in
+  its settings, always the same amount to every player. `leagues.added_chips`
+  keeps the total per player, and someone who joins later starts with it too.
+  Standings rank by profit on settled bets, so added chips lift no one. An
+  old rebuy still shows as history (`members.rebuys`).
 - Other people's bets on a game stay hidden until it kicks off.
 
 How it stays private and honest:
@@ -216,7 +217,7 @@ How it stays private and honest:
   and `/covered/admin` can set a line or a final score by hand, which the feed
   then leaves alone. A manual change does not regrade bets that already
   settled.
-- Every chip that moves is a row in `covered.ledger` (join, rebuy, stake,
+- Every chip that moves is a row in `covered.ledger` (join, added, stake,
   take back, payout, a loss included at 0), written in the same transaction as
   the balance change by `server/ledger.ts`, with the balance after. A bet taken
   back is deleted from `covered.bets`, so its ledger row keeps what it was. A
@@ -309,7 +310,8 @@ has Replay tour, which opens the league page with `?tour=1`.
 
 `/covered/l/<code>/settings` shows every member the rules, the invite and the
 players; the person who started the league (or an admin) can change its name
-and turn the rebuy on or off there. Starting chips and the slate stay as the
+and add chips for everyone there (`AddChipsForm.tsx`, which asks once more
+before it does). Starting chips and the slate stay as the
 league began.
 
 Betting closes at kickoff, and every open game says so louder as it nears

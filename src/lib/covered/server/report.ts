@@ -60,7 +60,7 @@ export async function inPlayNow(f: ReportFilter): Promise<{ bets: number; chips:
 /** Money columns shared by the league and player tables, over ledger rows `x`. */
 function moneyColumns(sql: postgres.Sql) {
   return sql`
-    coalesce(sum(x.amount) filter (where x.kind in ('join', 'rebuy')), 0)::int as issued,
+    coalesce(sum(x.amount) filter (where x.kind in ('join', 'rebuy', 'added')), 0)::int as issued,
     count(*) filter (where x.kind = 'stake')::int as bets,
     coalesce(-sum(x.amount) filter (where x.kind = 'stake'), 0)::int as wagered,
     coalesce(sum(x.amount) filter (where x.kind = 'take_back'), 0)::int as taken_back,

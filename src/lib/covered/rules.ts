@@ -1,20 +1,22 @@
 /**
- * League rules that are not about a single bet: who may rebuy (when the
- * league allows it), how a stake is checked, and how the standings are ranked.
+ * League rules that are not about a single bet: how many chips can be added
+ * to everyone, how a stake is checked, and how the standings are ranked.
  */
 
 /** Every league picks one. 1,000 is the default: a 100 chip bet still matters. */
 export const STARTING_CHIPS = [1000, 5000, 10000] as const;
 export const DEFAULT_STARTING_CHIPS = 1000;
-export const REBUYS_ALLOWED = 1;
+/** The most chips one press adds to each player, and the most a league ever adds. */
+export const MAX_ADDED_AT_ONCE = 100_000;
+export const MAX_ADDED_TOTAL = 1_000_000;
 
-/**
- * A rebuy is only there if the league turned it on, and only for someone who
- * is out: no chips left and nothing still riding. With a bet still open they
- * may yet win, so they wait for it.
- */
-export function canRebuy(m: { balance: number; inPlay: number; rebuys: number }, rebuysOn: boolean): boolean {
-  return rebuysOn && m.balance === 0 && m.inPlay === 0 && m.rebuys < REBUYS_ALLOWED;
+/** Chips to add to every player: a whole number from 1 to 100,000, commas allowed. */
+export function cleanAddedChips(raw: unknown): number | null {
+  if (typeof raw !== "string") return null;
+  const text = raw.trim().replace(/,/g, "");
+  if (!/^\d{1,6}$/.test(text)) return null;
+  const n = Number(text);
+  return n >= 1 && n <= MAX_ADDED_AT_ONCE ? n : null;
 }
 
 export type StakeCheck = { ok: true; stake: number } | { ok: false; reason: "not_a_number" | "too_small" | "too_big" };
@@ -33,15 +35,15 @@ export type StandingInput = {
   balance: number;
   /** Stakes on bets that have not settled. */
   inPlay: number;
-  /** Chips won or lost on settled bets. A rebuy is not a win. */
+  /** Chips won or lost on settled bets. Chips added are not a win. */
   profit: number;
 };
 
 export type Standing = StandingInput & { rank: number };
 
 /**
- * Ranked by profit, so a rebuy never lifts anyone up the table: it adds chips
- * to spend, not chips won. Ties share a rank.
+ * Ranked by profit, so added chips never lift anyone up the table: they are
+ * chips to spend, not chips won. Ties share a rank.
  */
 export function rankStandings<T extends StandingInput>(rows: T[]): (T & { rank: number })[] {
   const sorted = [...rows].sort((a, b) => b.profit - a.profit || b.balance + b.inPlay - (a.balance + a.inPlay));
