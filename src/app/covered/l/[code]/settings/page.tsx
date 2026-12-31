@@ -107,7 +107,6 @@ export default async function LeagueSettingsPage({ params }: { params: Promise<{
                     <span className="cv-num block text-xs text-[var(--cv-dim)]">
                       @{p.username}
                       {p.userId === league.createdBy && ` · ${t.started}`}
-                      {p.rebuys > 0 && ` · ${t.rebought}`}
                     </span>
                   </span>
                   <span className="text-right">

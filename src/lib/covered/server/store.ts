@@ -267,8 +267,6 @@ export type MemberRow = {
   favTeamLogo: string | null;
   favTeamColor: string | null;
   balance: number;
-  /** 1 for someone who bought back in when leagues could allow it. */
-  rebuys: number;
   inPlay: number;
   profit: number;
   bets: number;
@@ -280,7 +278,7 @@ export async function members(leagueId: string): Promise<MemberRow[]> {
   const rows = await db()<(Omit<MemberRow, "avatarAt"> & { avatarAt: Date | null; favTeamId: string | null })[]>`
     select u.id as "userId", u.display_name as "displayName", u.username, u.avatar_at as "avatarAt",
       u.fav_team_name as "favTeamName", u.fav_team_logo as "favTeamLogo", u.fav_team_id as "favTeamId", u.fav_team_color as "favTeamColor",
-      m.balance, m.rebuys,
+      m.balance,
       coalesce(sum(b.stake) filter (where b.status = 'open'), 0)::int as "inPlay",
       coalesce(sum(b.paid - b.stake) filter (where b.status <> 'open'), 0)::int as profit,
       count(b.id)::int as bets,
@@ -290,7 +288,7 @@ export async function members(leagueId: string): Promise<MemberRow[]> {
     join covered.users u on u.id = m.user_id
     left join covered.bets b on b.league_id = m.league_id and b.user_id = m.user_id
     where m.league_id = ${leagueId}
-    group by u.id, m.balance, m.rebuys, m.joined_at
+    group by u.id, m.balance, m.joined_at
     order by m.joined_at`;
   return rows.map(({ favTeamId, ...r }) => ({
     ...r,

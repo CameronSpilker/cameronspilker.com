@@ -140,7 +140,6 @@ export const covered = {
     started: "Started it",
     you: "You",
     stack: "Stack",
-    rebought: "Rebought once",
   },
 
   /**
